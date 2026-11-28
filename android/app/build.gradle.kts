@@ -4,6 +4,8 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // Google Play upload (`publishReleaseBundle`), used by the release workflow.
+    id("com.github.triplet.play") version "4.1.2"
 }
 
 // Release signing: android/key.properties (gitignored) with storeFile,
@@ -56,6 +58,13 @@ android {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
+}
+
+// Credentials come from ANDROID_PUBLISHER_CREDENTIALS (the service account
+// JSON); track and artifact dir are passed by tools/ci/play-publish.sh.
+// Release notes: src/main/play/release-notes/it-IT/default.txt, written by CI.
+play {
+    defaultToAppBundles.set(true)
 }
 
 kotlin {

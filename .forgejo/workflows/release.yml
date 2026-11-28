@@ -1,6 +1,8 @@
 # Pushing a tag vX.Y.Z[-alpha.N|-beta.N] (see `just release`) builds the signed
-# APK and publishes it as a Forgejo release (alpha/beta marked prerelease), and
-# builds the web app and deploys it to trames.realac.ci.
+# APKs and the Play app bundle (.aab) and publishes them as a Forgejo release
+# (alpha/beta marked prerelease), uploads the bundle to Google Play (alpha ->
+# internal testing, beta -> closed testing, stable -> production), and builds
+# the web app and deploys it to trames.realac.ci.
 name: release
 
 on:
@@ -54,6 +56,10 @@ jobs:
         # One APK per ABI (smaller downloads). Flutter adds 1000 * ABI to the
         # versionCode (armeabi-v7a 1, arm64-v8a 2, x86_64 3).
         run: flutter build apk --release --split-per-abi --build-name="$VERSION_NAME" --build-number="$VERSION_CODE"
+      - name: Build app bundle
+        # For Google Play (upload it to a track by hand). Plain versionCode:
+        # the per-ABI +1000s only apply to split APKs.
+        run: flutter build appbundle --release --build-name="$VERSION_NAME" --build-number="$VERSION_CODE"
       - name: Publish
         env:
           API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
@@ -64,8 +70,17 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "dist/trames-$VERSION_NAME-$abi.apk"
           done
-          (cd dist && sha256sum *.apk > SHA256SUMS)
+          cp build/app/outputs/bundle/release/app-release.aab "dist/trames-$VERSION_NAME.aab"
+          (cd dist && sha256sum *.apk *.aab > SHA256SUMS)
           tools/ci/publish-release.sh dist/*
+      - name: Google Play
+        # After Forgejo, so a Play failure still leaves the release there;
+        # re-run the job to retry (an unfinished upload doesn't use up the
+        # versionCode).
+        env:
+          TAG: ${{ github.ref_name }}
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: tools/ci/play-publish.sh
 
   web:
     runs-on: docker

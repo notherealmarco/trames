@@ -7,16 +7,8 @@ set -euo pipefail
 command -v jq >/dev/null || { apt-get update -qq && apt-get install -y -qq jq >/dev/null; }
 auth=(-H "Authorization: token $TOKEN")
 
-if [[ $TAG == *-* ]]; then
-  prerelease=true
-  prev=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)
-else
-  # Stable notes cover everything since the previous stable release.
-  prerelease=false
-  prev=$(git describe --tags --abbrev=0 --match 'v*' --exclude 'v*-*' "$TAG^" 2>/dev/null || true)
-fi
-notes=$(git log --no-merges --pretty='- %s' "${prev:+$prev..}$TAG")
-[[ -n $prev ]] && notes="Changes since $prev:"$'\n\n'"$notes"
+[[ $TAG == *-* ]] && prerelease=true || prerelease=false
+notes=$(tools/ci/release-notes.sh "$TAG")
 
 id=$(curl -fsS "${auth[@]}" "$API/releases/tags/$TAG" 2>/dev/null | jq -r '.id // empty' || true)
 if [[ -z $id ]]; then

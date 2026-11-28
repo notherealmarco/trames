@@ -7,7 +7,8 @@
 - **main**: only ever fast-forwarded from devel by `just release`; no workflow
   of its own, since every release tag is tested and built anyway.
 - **tags** `vX.Y.Z-alpha.N`, `vX.Y.Z-beta.N`, `vX.Y.Z`: the `release` workflow
-  builds signed per-ABI APKs (arm64-v8a, armeabi-v7a, x86_64) and publishes
+  builds signed per-ABI APKs (arm64-v8a, armeabi-v7a, x86_64) and a
+  signed app bundle (`trames-X.Y.Z.aab`, for Google Play) and publishes
   them to Forgejo releases (alpha/beta as
   prereleases) with a changelog from the commit messages. In parallel the
   `web` job builds the web app and uploads it over SFTP to
@@ -68,5 +69,33 @@ for local builds. CI derives:
    | `ANDROID_KEY_PASSWORD` | key password |
    | `SSH_PRIVATE_KEY` | key of the `pages` SFTP user (web deploy) |
    | `RELEASE_TOKEN` | optional: access token with `write:repository`, only if the automatic token can't create releases |
+   | `PLAY_SERVICE_ACCOUNT_JSON` | contents of the Google Play service account JSON key (see below); without it the Play upload is skipped |
 
 4. Make sure a runner with the `docker` label is available to the repository.
+
+## Google Play
+
+The `release` workflow uploads the app bundle with Gradle Play Publisher
+(`tools/ci/play-publish.sh`):
+
+| Tag | Play track | |
+|---|---|---|
+| `vX.Y.Z-alpha.N` | internal testing | available to internal testers right away |
+| `vX.Y.Z-beta.N` | closed testing (API track `alpha`) | after Google's review |
+| `vX.Y.Z` | production | full rollout after Google's review |
+
+"What's new" (it-IT) is the same commit changelog as the Forgejo release, cut
+to Play's 500 characters. The release name is the version.
+
+One-time setup:
+
+1. Google Cloud Console: enable the **Google Play Android Developer API**,
+   create a service account, and download a JSON key for it.
+2. Play Console -> Users and permissions: invite the service account's email
+   with permission to release to testing tracks and production for this app.
+3. Store the JSON key's contents as the `PLAY_SERVICE_ACCOUNT_JSON` secret.
+4. Upload the first release by hand from the Play Console (the API can only
+   create drafts until the app has been published once), and opt in to Play
+   App Signing there. Uploading `upload.jks` as the app signing key keeps the
+   Play builds and the Forgejo APKs update-compatible; with a Google-generated
+   key they can't update each other.

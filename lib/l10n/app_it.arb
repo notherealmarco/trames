@@ -81,6 +81,8 @@
 
   "startFrom": "Parti da…",
   "fromHint": "Da",
+  "whereFrom": "Da dove parti?",
+  "chooseOriginForJourneys": "Scegli da dove partire per vedere i viaggi",
   "searchPlaceHint": "Cerca un luogo, un indirizzo o una fermata",
   "whereTo": "Dove vuoi andare?",
   "clearDestination": "Cancella destinazione",

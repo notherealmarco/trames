@@ -23,6 +23,7 @@ class RoutePicker extends StatefulWidget {
     required this.fromLabel,
     required this.toLabel,
     required this.fromIsMyLocation,
+    this.fromMissing = false,
     required this.fromSuggestions,
     required this.toSuggestions,
     this.planTime = const PlanTime(),
@@ -40,6 +41,10 @@ class RoutePicker extends StatefulWidget {
   final String fromLabel;
   final String? toLabel;
   final bool fromIsMyLocation;
+
+  /// No origin and no location: the "From" row is outlined in the error
+  /// colour and asks where you start from.
+  final bool fromMissing;
   final M3ESearchSuggestionsBuilder fromSuggestions;
   final M3ESearchSuggestionsBuilder toSuggestions;
   final PlanTime planTime;
@@ -111,10 +116,15 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
                             controller: widget.fromSearch,
                             suggestions: widget.fromSuggestions,
                             viewHint: context.l10n.startFrom,
-                            icon: widget.fromIsMyLocation ? Icons.my_location_rounded : Icons.trip_origin_rounded,
-                            iconColor: cs.primary,
-                            text: widget.fromLabel,
-                            hint: context.l10n.fromHint,
+                            icon: widget.fromMissing
+                                ? Icons.location_off_rounded
+                                : widget.fromIsMyLocation
+                                    ? Icons.my_location_rounded
+                                    : Icons.trip_origin_rounded,
+                            iconColor: widget.fromMissing ? cs.error : cs.primary,
+                            text: widget.fromMissing || widget.fromLabel.isEmpty ? null : widget.fromLabel,
+                            hint: widget.fromMissing ? context.l10n.whereFrom : context.l10n.fromHint,
+                            highlight: widget.fromMissing,
                           ),
                           Divider(height: 1, indent: 56, color: cs.outlineVariant),
                         ]),
@@ -280,6 +290,7 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
     required Color iconColor,
     required String? text,
     required String hint,
+    bool highlight = false,
     Widget? trailing,
   }) {
     final cs = Theme.of(context).colorScheme;
@@ -289,8 +300,14 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
       suggestionsBuilder: suggestions,
       builder: (context, c) => InkWell(
         onTap: c.openView,
-        child: SizedBox(
-          height: _rowHeight,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: highlight ? _rowHeight - 4 : _rowHeight, // same row height with the margin
+          margin: highlight ? const EdgeInsets.fromLTRB(4, 4, 4, 0) : EdgeInsets.zero,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: highlight ? cs.error : Colors.transparent, width: 2),
+          ),
           child: Row(children: [
             const SizedBox(width: 16),
             AnimatedSwitcher(
@@ -305,7 +322,7 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: text == null
-                    ? Theme.of(context).textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant)
+                    ? Theme.of(context).textTheme.bodyLarge?.copyWith(color: highlight ? cs.error : cs.onSurfaceVariant)
                     : emphasized(context).bodyLarge.copyWith(color: cs.onSurface),
               ),
             ),

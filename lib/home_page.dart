@@ -106,6 +106,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   LatLng? here;
   // Named in didChangeDependencies, once the locale is known.
   Place from = Place(name: '', position: kCities.first.fallbackCenter.position, isMyLocation: true);
+
+  /// No location and no origin chosen: journeys wait for the user to pick
+  /// one (the "From" field asks, see [RoutePicker.fromMissing]).
+  Place get _noOrigin => Place(name: '', position: _fallback.position);
+  bool get _originMissing => from.name.isEmpty && !from.isMyLocation && from.onBoard == null;
+
+  /// Still waiting for the first fix (or for the location to fail).
+  bool get _awaitingLocation => from.isMyLocation && here == null && from.onBoard == null;
   Place? to;
   DateTime? planTime;
   bool planArriveBy = false;
@@ -612,12 +620,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         }
       }
     } catch (_) {
-      // Fall back to Termini (also handy when testing from outside Rome).
+      // No location: the user picks the origin (see [_originMissing]).
     }
-    if (here == null) {
-      from = _fallback;
-      fromSearch.text = from.name;
+    if (!mounted) return;
+    if (here == null && from.isMyLocation) {
+      setState(() => from = _noOrigin);
+      fromSearch.text = '';
     }
+    // A destination picked while waiting for the fix: plan (or ask) now.
+    if (to != null) _plan();
     _refreshArea();
   }
 
@@ -960,9 +971,44 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     return true;
   }
 
+  /// Raises the sheet all the way, to show the highlighted "From" field.
+  /// Retried: while the search view closes, the keyboard going away
+  /// re-lays out the sheet every frame, and each time it settles back to
+  /// its current height, cancelling the rise.
+  Future<void> _raiseForOrigin() async {
+    for (var i = 0; i < 6; i++) {
+      if (!mounted || !_originMissing || to == null) return;
+      if (sheet.value == M3EBottomSheetValue.expanded || sheet.value == M3EBottomSheetValue.fullScreen) return;
+      _followSheet(); // the picker opens on the way up (see [_searchArea])
+      await sheet.animateTo(M3EBottomSheetValue.expanded);
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+  }
+
   Future<void> _plan({bool silent = false}) async {
     final dest = to;
     if (dest == null) return;
+    if (_awaitingLocation) {
+      // _initLocation plans once it knows where you are.
+      setState(() {
+        planning = true;
+        error = null;
+        routes = [];
+      });
+      return;
+    }
+    if (_originMissing) {
+      _deselect();
+      setState(() {
+        planning = false;
+        error = null;
+        routes = [];
+        _routeItineraries = [];
+      });
+      _syncLegTopics();
+      if (!silent) _raiseForOrigin();
+      return;
+    }
     _expirePlanTime();
     // The walking pace (setting or newly learned) applies from this search.
     if (useWalkingSpeed(appSettings.walkingSpeedKmh)) walkCache?.clear();
@@ -1238,7 +1284,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   /// Off the bus: journeys start from your location again.
-  void _leaveBoard() => _setOrigin(here != null ? _myLocation(here!) : _fallback);
+  void _leaveBoard() => _setOrigin(here != null ? _myLocation(here!) : _noOrigin);
 
   /// The open line's buses going the shown trip's way (the direction
   /// switch shows the others). Its direction: the loaded trip's, else that
@@ -1574,7 +1620,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         'endpoints',
         _collection([
           // (On board the origin moves with the bus: no fixed dot.)
-          if (to != null && !from.isMyLocation && from.onBoard == null) _point(from.position, {'color': '#43A047'}),
+          if (to != null && !from.isMyLocation && !_originMissing && from.onBoard == null) _point(from.position, {'color': '#43A047'}),
           if (to != null) _point(to!.position, {'color': '#E53935'}),
         ]));
   }
@@ -1658,7 +1704,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final it = selected;
     if (it != null) return [for (final l in it.legs) ...l.points];
     if (line?.trip case final t?) return t.points;
-    if (to != null) return [from.position, to!.position];
+    if (to != null) return [if (!_originMissing) from.position, to!.position];
     // Browsing stops: keep the camera where the user put it.
     return const [];
   }
@@ -1723,7 +1769,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     toSearch.text = p.name;
     _drawNearbyStops();
     _drawEndpoints();
-    _fitTo([from.position, p.position]);
+    if (_originMissing) {
+      map?.animateCamera(CameraUpdate.newLatLng(p.position), duration: const Duration(milliseconds: 450));
+    } else {
+      _fitTo([from.position, p.position]);
+    }
     _plan();
   }
 
@@ -2045,8 +2095,20 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     return items;
   }
 
-  Widget _searchArea() {
-    final expanded = sheetValue == M3EBottomSheetValue.expanded || sheetValue == M3EBottomSheetValue.fullScreen;
+  /// The picker opens (From and time rows) as soon as the sheet is past
+  /// halfway between its initial height (half the screen) and the top,
+  /// while it is still rising, instead of once it has settled; it closes
+  /// on the way down past the same point.
+  Widget _searchArea() => ValueListenableBuilder<double>(
+        valueListenable: _sheetTop,
+        builder: (context, top, _) {
+          final h = MediaQuery.sizeOf(context).height;
+          final highest = h - math.max(72.0, MediaQuery.paddingOf(context).top); // the sheet's top margin
+          return _routePicker(expanded: top > (h * 0.5 + highest) / 2);
+        },
+      );
+
+  Widget _routePicker({required bool expanded}) {
     return RoutePicker(
       expanded: expanded,
       fromSearch: fromSearch,
@@ -2054,6 +2116,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       fromLabel: from.name,
       toLabel: to?.name,
       fromIsMyLocation: from.isMyLocation,
+      fromMissing: _originMissing && to != null,
       fromSuggestions: (_, c) => _suggestions(c, isFrom: true),
       toSuggestions: (_, c) => _suggestions(c, isFrom: false),
       planTime: _planWhen,
@@ -2070,14 +2133,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         _plan();
       },
       onClear: _clearDestination,
-      onSwap: _swap,
+      onSwap: _originMissing ? null : _swap,
     );
   }
 
   void _swap() {
     final dest = to;
     // A bus you're on can't be where you go.
-    if (dest == null || from.onBoard != null) return;
+    if (dest == null || from.onBoard != null || _originMissing) return;
     final origin = from;
     _deselect();
     setState(() {
@@ -2486,6 +2549,20 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   List<Widget> _routeSlivers() {
+    if (_originMissing) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              context.l10n.chooseOriginForJourneys,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+      ];
+    }
     return [
       SliverToBoxAdapter(
         child: SheetSectionHeader(

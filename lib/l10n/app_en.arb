@@ -100,6 +100,9 @@
 
   "startFrom": "Start from…",
   "fromHint": "From",
+  "whereFrom": "Where are you starting from?",
+  "@whereFrom": {"description": "The From field when location is unavailable and no origin is chosen."},
+  "chooseOriginForJourneys": "Choose where you're starting from to see journeys",
   "searchPlaceHint": "Search a place, address or stop",
   "whereTo": "Where to?",
   "clearDestination": "Clear destination",

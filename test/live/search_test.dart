@@ -15,6 +15,10 @@ void main() {
     expect(r.first.name, 'NOMENTANA/REGINA MARGHERITA');
     expect(r.first.station, isFalse);
   });
+  test('stop number without an active city: every feed around, not only the nearest stop\'s', () async {
+    final r = await createBackend().places.search('71502', near: const LatLng(41.9010, 12.5010)); // Termini
+    expect(r.first.stopId, 'it-Lazio-Rome_71502');
+  });
   test('metro station is a station, bus stop is not', () async {
     final r = await b.places.search('termini', near: const LatLng(41.90, 12.50));
     expect(r.firstWhere((p) => p.stopId == 'it-Lazio-Rome_AD12').station, isTrue);

@@ -431,11 +431,26 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
   }
 
   Future<Place?> _stopByCode(String code, LatLng? near) async {
+    // Every feed with stops around [near] (Rome's, Cotral's, ...), else
+    // the active city's: works in any city Transitous covers.
+    final feeds = stopCodeFeeds(near == null ? const [] : await _feedsNear(near), homeFeedId);
+    final found = await Future.wait([for (final f in feeds) _stopIn(f, code)]);
+    return found.nonNulls.firstOrNull; // in the feeds' order
+  }
+
+  /// The feeds to look a stop number up in, in order: those of the stops
+  /// around (nearest first), the active city's first among them when it
+  /// is one (you're looking at it), else last.
+  static List<String> stopCodeFeeds(List<String> near, String? home) => [
+        if (home != null && near.contains(home)) home,
+        for (final f in near)
+          if (f != home) f,
+        if (home != null && !near.contains(home)) home,
+      ];
+
+  /// Stop [code] of [feed]; null when it has none.
+  Future<Place?> _stopIn(String feed, String code) async {
     try {
-      // The active city's feed, else whichever feed the stops around [near]
-      // belong to (works in any city Transitous covers, no config needed).
-      final feed = homeFeedId ?? (near == null ? null : await _feedNear(near));
-      if (feed == null) return null;
       final d = await _get('/api/v6/stop', {'stopId': '${feed}_$code'}) as Map<String, dynamic>;
       final p = d['place'] as Map<String, dynamic>;
       final modes = ((p['modes'] as List?) ?? const []).cast<String>();
@@ -447,25 +462,28 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
         station: modes.any((m) => m != 'BUS' && m != 'TRAM' && m != 'COACH'),
       );
     } catch (_) {
-      return null; // not a stop number here
+      return null; // not a stop number of that feed
     }
   }
 
-  final _feeds = <String, String?>{};
+  final _feeds = <String, List<String>>{};
 
-  /// Feed id of the nearest stop around [p] ("it-Lazio-Rome" from
-  /// "it-Lazio-Rome_71502"), cached per ~1 km cell.
-  Future<String?> _feedNear(LatLng p) async {
+  /// Feed ids of the stops around [p], nearest first ("it-Lazio-Rome" from
+  /// "it-Lazio-Rome_71502"), at most 4, cached per ~1 km cell.
+  Future<List<String>> _feedsNear(LatLng p) async {
     final cell = '${p.latitude.toStringAsFixed(2)},${p.longitude.toStringAsFixed(2)}';
-    if (_feeds.containsKey(cell)) return _feeds[cell];
-    String? feed;
+    if (_feeds[cell] case final cached?) return cached;
+    final feeds = <String>[];
     try {
-      final stops = await nearbyStops(p);
-      final id = stops.firstOrNull?.id;
-      final cut = id?.lastIndexOf('_') ?? -1;
-      feed = cut > 0 ? id!.substring(0, cut) : null;
-    } catch (_) {}
-    return _feeds[cell] = feed;
+      for (final s in await nearbyStops(p)) {
+        final cut = s.id.lastIndexOf('_');
+        if (cut > 0 && !feeds.contains(s.id.substring(0, cut))) feeds.add(s.id.substring(0, cut));
+        if (feeds.length == 4) break;
+      }
+    } catch (_) {
+      return feeds; // not cached: try again next time
+    }
+    return _feeds[cell] = feeds;
   }
 
   Future<List<Place>> _geocode(String query, {LatLng? near, String? type}) async {

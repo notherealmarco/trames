@@ -116,14 +116,36 @@ class TramiteClient {
   DateTime? _coverageAt;
   Future<void>? _loading;
 
+  /// Each source's area (the bounds of its stops) by prefix; null when
+  /// Tramite didn't give one (an older Tramite, or a timetable still
+  /// loading).
+  Map<String, LatLngBounds?> _areas = const {};
+
   /// Id prefixes of the sources Tramite serves, e.g. `it-Lazio-Rome`.
   List<String> get prefixes => _prefixes;
+
+  /// The prefixes of the sources whose area holds [point], within [margin]
+  /// degrees (~5 km). A source of unknown area counts as holding it.
+  List<String> prefixesAt(LatLng point, {double margin = 0.05}) => [
+        for (final p in _prefixes)
+          if (_areas[p] case final a
+              when a == null ||
+                  (point.latitude >= a.southwest.latitude - margin &&
+                      point.latitude <= a.northeast.latitude + margin &&
+                      point.longitude >= a.southwest.longitude - margin &&
+                      point.longitude <= a.northeast.longitude + margin))
+            p,
+      ];
 
   /// Asks Tramite what it covers (once, again after a failure). Until it
   /// answers, nothing counts as covered and everything goes to Transitous.
   Future<void> loadCoverage() {
     final at = _coverageAt;
-    if (_prefixes.isNotEmpty || (at != null && DateTime.now().difference(at) < const Duration(seconds: 30))) {
+    final since = at == null ? null : DateTime.now().difference(at);
+    // Known: asked again only when an area was missing, every few minutes.
+    final complete = _prefixes.isNotEmpty && !_areas.values.contains(null);
+    if (complete ||
+        (since != null && since < (_prefixes.isEmpty ? const Duration(seconds: 30) : const Duration(minutes: 5)))) {
       return Future.value();
     }
     return _loading ??= () async {
@@ -131,6 +153,15 @@ class TramiteClient {
         final list = await _get('/v1/sources') as List;
         final sources = list.cast<Map<String, dynamic>>();
         _prefixes = [for (final s in sources) ?s['idPrefix'] as String?];
+        _areas = {
+          for (final s in sources)
+            if (s['idPrefix'] case final String p)
+              p: switch (s['bbox']) {
+                [final num a, final num b, final num c, final num d] =>
+                  LatLngBounds(southwest: LatLng(a.toDouble(), b.toDouble()), northeast: LatLng(c.toDouble(), d.toDouble())),
+                _ => null,
+              },
+        };
         lineOverrides.set({
           for (final s in sources)
             if (s['idPrefix'] case final String p)
@@ -187,6 +218,13 @@ class TramiteClient {
   static String lineId(String prefix, String number) => '${prefix}_$number';
 
   // ---- one-shot requests ----
+
+  /// Today's rides numbered [number] (trip_short_name: a train number,
+  /// "12633"), each a whole trip, in departure order (search).
+  Future<List<TramiteTrip>> tripsByNumber(String number) async {
+    final list = await _get('/v1/trips?number=${Uri.encodeQueryComponent(number)}') as List;
+    return [for (final j in list) ?parseTrip(j)];
+  }
 
   /// Live buses of a line right now (line search, the line view's directions).
   Future<List<({Vehicle vehicle, String? color})>> lineVehicles(String lineId) async {
@@ -333,10 +371,19 @@ class TramiteClient {
         stopId: stops.where((s) => s.sequence == seq).firstOrNull?.stopId,
       );
     }
+    final mode = modeOfRouteType(data['routeType'] as int?);
     return TramiteTrip(
       tripId: data['gtfsTripId'] as String?,
       backendTripId: data['tripId'] as String?,
       line: _line(data) ?? '?',
+      mode: mode,
+      color: lineColors(
+              mode: mode,
+              line: data['routeShortName'] as String?,
+              color: data['routeColor'] as String?,
+              textColor: data['routeTextColor'] as String?,
+              id: data['tripId'] as String? ?? data['routeId'] as String?)
+          .color,
       cancelled: data['cancelled'] == true,
       stops: stops,
       bus: bus,
@@ -437,12 +484,18 @@ class TramiteTrip {
     this.bus,
     this.busSequence,
     this.started,
+    this.mode = 'BUS',
+    this.color,
   });
 
   /// Raw GTFS trip_id, and the id in Transitous form.
   final String? tripId;
   final String? backendTripId;
   final String line;
+
+  /// BUS, RAIL, ... (see [modeOfRouteType]) and the line colour ("#RRGGBB").
+  final String mode;
+  final String? color;
   final bool cancelled;
 
   /// Every stop in order (a stop on the trip twice is here twice).

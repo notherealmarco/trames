@@ -11,6 +11,15 @@ void main() {
     expect(MotisClient.rawTripId(null), isNull);
   });
 
+  test('stop numbers: feeds around the map first, the active city first when among them', () {
+    const rome = 'it-Lazio-Rome', cotral = 'it-Lazio-Cotral', bo = 'it-Emilia-Romagna-TPER-Bologna';
+    expect(MotisClient.stopCodeFeeds([cotral, rome], rome), [rome, cotral], reason: 'looking at Rome, city Rome');
+    expect(MotisClient.stopCodeFeeds([bo], rome), [bo, rome], reason: 'looking at Bologna, city Rome');
+    expect(MotisClient.stopCodeFeeds([cotral, rome], null), [cotral, rome]);
+    expect(MotisClient.stopCodeFeeds([], rome), [rome], reason: 'no stops around: the city');
+    expect(MotisClient.stopCodeFeeds([], null), isEmpty);
+  });
+
   test('polyline precision 6', () {
     // (38.5, -120.2) encoded at precision 6
     final p = decodePolyline('_izlhA~rlgdF', precision: 6);

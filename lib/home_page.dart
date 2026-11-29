@@ -2032,18 +2032,30 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     await Future<void>.delayed(const Duration(milliseconds: 250));
     if (c.text.trim() != q) return items; // a newer query is on its way
     // A line with buses running right now ("492", "n6"): open the line
-    // view. Asked to Tramite, exact number, for each source it covers.
-    if (!isFrom && q.length <= 6 && !q.contains(' ') && backend.trips != null && tramite.prefixes.isNotEmpty) {
+    // view. Asked to Tramite, exact number, for each source whose area
+    // holds the map's centre (the city on screen; others' "11" aren't
+    // shown, nor woken up), nearest first.
+    final center = map?.cameraPosition?.target ?? here ?? _fallback.position;
+    // A ride number ("12633"): today's trains with it, wherever the map
+    // is (asked alongside the line, shown after it).
+    final byNumber = !isFrom && RegExp(r'^\d{3,6}$').hasMatch(q) && tramite.prefixes.any(kTripNumberFeeds.contains)
+        ? tramite.tripsByNumber(q).catchError((Object _) => <TramiteTrip>[])
+        : null;
+    final sources = tramite.prefixesAt(center);
+    if (!isFrom && q.length <= 6 && !q.contains(' ') && backend.trips != null && sources.isNotEmpty) {
       final found = await Future.wait([
-        for (final p in tramite.prefixes)
+        for (final p in sources)
           // A friendly name ("MA") finds its line ("MEA").
           if (TramiteClient.lineId(p, lineOverrides.lineOfFriendlyName(p, q) ?? q) case final id)
             tramite.lineVehicles(id).then((buses) => (id: id, buses: buses))
               .catchError((Object _) => (id: '', buses: <({Vehicle vehicle, String? color})>[])),
       ]);
       if (c.text.trim() != q) return items;
-      for (final (:id, :buses) in found) {
-        if (buses.isEmpty) continue;
+      double nearest(List<({Vehicle vehicle, String? color})> buses) =>
+          buses.map((b) => distanceMeters(b.vehicle.position, center)).reduce(math.min);
+      final lines = found.where((f) => f.buses.isNotEmpty).toList()
+        ..sort((a, b) => nearest(a.buses).compareTo(nearest(b.buses)));
+      for (final (:id, :buses) in lines) {
         final first = buses.first.vehicle;
         final name = first.routeShortName ?? q;
         final colors = lineColors(mode: first.mode, line: name, id: id, color: buses.first.color);
@@ -2058,10 +2070,34 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         ));
       }
     }
+    if (byNumber != null) {
+      final rides = (await byNumber).where((t) => showsTripNumber(t.backendTripId) && t.stops.isNotEmpty);
+      if (c.text.trim() != q) return items;
+      for (final t in rides) {
+        final first = t.stops.first, last = t.stops.last;
+        items.add(ListTile(
+          leading: LinePill.of(
+              line: t.line.split(' ').first,
+              mode: t.mode,
+              colors: lineColors(mode: t.mode, line: t.line, id: t.backendTripId, color: t.color)),
+          title: Text(t.line),
+          subtitle: Text('${titleCase(first.name)} ${hm(first.scheduledDeparture)} → ${titleCase(last.name)} ${hm(last.scheduledArrival)}'),
+          onTap: () {
+            c.closeView('');
+            _openLine(
+              name: t.line,
+              mode: t.mode,
+              tripId: t.backendTripId,
+              hint: (stopId: first.stopId, at: first.scheduledDeparture),
+            );
+          },
+        ));
+      }
+    }
     if (q.length < 2) return items;
     try {
-      final reference = here ?? map?.cameraPosition?.target ?? _fallback.position;
-      final ranked = rankByProximity(await backend.places.search(q, near: reference), reference);
+      // Around the map's centre (the city on screen), as the line search.
+      final ranked = rankByProximity(await backend.places.search(q, near: center), center);
       // A typed stop number means that exact pole: no twins then.
       final results = RegExp(r'^\d+$').hasMatch(q) ? ranked : await _withTwinStops(ranked);
       if (c.text.trim() != q) return items;

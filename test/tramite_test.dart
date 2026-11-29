@@ -91,6 +91,39 @@ void main() {
     expect(TramiteClient.tripTopic('T', lineId: 'p_60', stopId: 'p_A'), 'trip=T,line=p_60,stop=p_A');
   });
 
+  test('rides by number: whole trips with their line, mode and colour', () async {
+    Uri? asked;
+    final t = TramiteClient(
+      baseUrl: 'https://tramite.test',
+      client: MockClient((req) async {
+        asked = req.url;
+        Map<String, dynamic> st(String id, int seq, String time) => {
+              'stopId': 'it-trenitalia_$id', 'name': id, 'lat': 41.9, 'lon': 12.5, 'stopSequence': seq,
+              'scheduledArrival': time, 'arrival': time, 'scheduledDeparture': time, 'departure': time,
+              'realTime': false, 'departureTimestampReason': 'NO_RT_DATA',
+            };
+        return http.Response(
+            jsonEncode([
+              {
+                'tripId': '20261129_17:05_it-trenitalia_12633', 'gtfsTripId': '12633', 'routeShortName': 'REG',
+                'tripShortName': '12633', 'routeType': 2, 'routeColor': '00843D',
+                'stopTimes': [st('S08409', 1, '2026-11-29T16:05:00Z'), st('S09218', 9, '2026-11-29T18:20:00Z')],
+              },
+            ]),
+            200);
+      }),
+    );
+    final rides = await t.tripsByNumber('12633');
+    expect(asked?.path, '/v1/trips');
+    expect(asked?.queryParameters['number'], '12633');
+    final r = rides.single;
+    expect(r.line, 'REG 12633', reason: 'Trenitalia shows its train numbers');
+    expect(r.mode, 'RAIL');
+    expect(r.color, isNotNull);
+    expect(r.backendTripId, '20261129_17:05_it-trenitalia_12633');
+    expect(r.stops.length, 2);
+  });
+
   test('vehicles with their line colour', () {
     final vs = TramiteClient.parseVehicles([
       {'source': 'rome', 'id': '5039', 'routeShortName': '60', 'routeColor': 'D02F2F', 'gtfsTripId': '0#2384-15',
@@ -122,6 +155,31 @@ void main() {
     expect(TramiteClient.departuresTopic('it-Lazio-Rome_71527', tripId: 'T'), 'departures=it-Lazio-Rome_71527,trip=T');
     expect(TramiteClient.departuresTopic('it-Lazio-Cotral_f13889', tripId: 'T', lineId: 'it-Lazio-Cotral_MR1A'),
         'departures=it-Lazio-Cotral_f13889,trip=T,line=it-Lazio-Cotral_MR1A');
+  });
+
+  test('coverage: sources whose area holds a place', () async {
+    var calls = 0;
+    final t = TramiteClient(
+      baseUrl: 'https://tramite.test',
+      client: MockClient((req) async {
+        calls++;
+        return http.Response(
+            jsonEncode([
+              {'id': 'rome', 'idPrefix': 'it-Lazio-Rome', 'bbox': [41.6, 12.2, 42.1, 12.9]},
+              {'id': 'tper-bo', 'idPrefix': 'it-Emilia-Romagna-TPER-Bologna', 'bbox': [44.1, 10.9, 44.8, 11.8]},
+              {'id': 'trenitalia', 'idPrefix': 'it-trenitalia', 'bbox': [36.6, 6.6, 47.1, 18.5]},
+              {'id': 'new', 'idPrefix': 'it-New'}, // timetable still loading: no area yet
+            ]),
+            200);
+      }),
+    );
+    await t.loadCoverage();
+    expect(t.prefixesAt(const LatLng(41.90, 12.49)), ['it-Lazio-Rome', 'it-trenitalia', 'it-New']);
+    expect(t.prefixesAt(const LatLng(44.49, 11.34)), ['it-Emilia-Romagna-TPER-Bologna', 'it-trenitalia', 'it-New']);
+    expect(t.prefixesAt(const LatLng(42.13, 12.49)), contains('it-Lazio-Rome'), reason: 'within the margin');
+    expect(t.prefixesAt(const LatLng(45.46, 9.19)), ['it-trenitalia', 'it-New'], reason: 'Milan: national only');
+    await t.loadCoverage();
+    expect(calls, 1, reason: 'a missing area is asked again only after a few minutes');
   });
 
   test('coverage: unreachable Tramite covers nothing', () async {

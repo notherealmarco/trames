@@ -1367,7 +1367,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
-  /// Search result "timetable" button: show that stop's departures, like
+  /// A stop tapped in the single search bar: show its departures, like
   /// tapping its pin.
   void _openStopTimetable(Place p) {
     _openStop(
@@ -1897,9 +1897,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   // ---------- search ----------
 
-  /// A search result or favourite: icon by kind, timetable button for stops,
-  /// star to (un)favourite; tap sets it as origin / destination.
-  Widget _placeTile(M3ESearchController c, Place p, {required bool isFrom}) {
+  /// A search result or favourite: icon by kind, star to (un)favourite. Tap
+  /// sets it as origin / destination; from the single search bar
+  /// ([fromSearchBar]) a stop opens its departures instead (directions are
+  /// one tap away there).
+  Widget _placeTile(M3ESearchController c, Place p, {required bool isFrom, bool fromSearchBar = false}) {
     final cs = Theme.of(context).colorScheme;
     final isStop = p.kind == PlaceKind.stop;
     return ListTile(
@@ -1916,35 +1918,28 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (isStop && p.stopId != null)
-          M3EIconButton(
-            icon: const Icon(Icons.departure_board_rounded),
-            tooltip: context.l10n.departuresFromThisStop,
-            variant: M3EIconButtonVariant.tonal,
-            onPressed: () {
-              c.closeView(isFrom ? from.name : (to?.name ?? ''));
-              _openStopTimetable(p);
+      trailing: ListenableBuilder(
+        listenable: favorites,
+        builder: (context, _) {
+          final fav = favorites.isFavorite(p);
+          return M3EIconButton(
+            icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: fav ? cs.primary : null),
+            tooltip: fav ? context.l10n.removeFavourite : context.l10n.addFavourite,
+            variant: M3EIconButtonVariant.standard,
+            onPressed: () async {
+              HapticFeedback.selectionClick();
+              final place = await _located(p);
+              if (place != null) favorites.toggle(place);
             },
-          ),
-        ListenableBuilder(
-          listenable: favorites,
-          builder: (context, _) {
-            final fav = favorites.isFavorite(p);
-            return M3EIconButton(
-              icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: fav ? cs.primary : null),
-              tooltip: fav ? context.l10n.removeFavourite : context.l10n.addFavourite,
-              variant: M3EIconButtonVariant.standard,
-              onPressed: () async {
-                HapticFeedback.selectionClick();
-                final place = await _located(p);
-                if (place != null) favorites.toggle(place);
-              },
-            );
-          },
-        ),
-      ]),
+          );
+        },
+      ),
       onTap: () async {
+        if (fromSearchBar && isStop && p.stopId != null) {
+          c.closeView(to?.name ?? '');
+          _openStopTimetable(p);
+          return;
+        }
         c.closeView(p.name);
         final place = await _located(p);
         if (place == null || !mounted) return;
@@ -2001,7 +1996,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     ];
   }
 
-  Future<Iterable<Widget>> _suggestions(M3ESearchController c, {required bool isFrom}) async {
+  /// [fromSearchBar]: the destination field while it is the single search
+  /// bar (see [_placeTile]).
+  Future<Iterable<Widget>> _suggestions(M3ESearchController c, {required bool isFrom, bool fromSearchBar = false}) async {
     final q = c.text.trim();
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n; // also after the awaits below
@@ -2025,7 +2022,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       ]) {
         if (list.isEmpty) continue;
         items.add(_SuggestionHeader(title));
-        items.addAll(list.map((p) => _placeTile(c, p, isFrom: isFrom)));
+        items.addAll(list.map((p) => _placeTile(c, p, isFrom: isFrom, fromSearchBar: fromSearchBar)));
       }
       return items;
     }
@@ -2120,6 +2117,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     station: p.station,
                   ),
             isFrom: isFrom,
+            fromSearchBar: fromSearchBar,
           )));
       // Credit the place search where its data is shown, as it requires.
       for (final credit in {for (final p in unique) ?p.credit}) {
@@ -2154,7 +2152,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       fromIsMyLocation: from.isMyLocation,
       fromMissing: _originMissing && to != null,
       fromSuggestions: (_, c) => _suggestions(c, isFrom: true),
-      toSuggestions: (_, c) => _suggestions(c, isFrom: false),
+      // Collapsed with no destination: the single search bar.
+      toSuggestions: (_, c) => _suggestions(c, isFrom: false, fromSearchBar: !expanded && to == null),
       planTime: _planWhen,
       timeLocked: from.onBoard != null,
       onTimeLocked: () => ScaffoldMessenger.of(context)

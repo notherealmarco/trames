@@ -49,13 +49,13 @@ String planTimeLabel(BuildContext context, PlanTime p) {
   return p.arriveBy ? l.arriveOnBy(day, hm) : l.leaveOnAt(day, hm);
 }
 
-/// The collapsed bar's chip: null for "now", else "14:59",
-/// "entro 14:59", "domani 14:59", "entro mer 25 14:59". The month is added
-/// only past a month from today, where the weekday and number repeat.
-String? planTimeShort(BuildContext context, PlanTime p) {
-  final time = p.time;
-  if (time == null) return null;
+/// The collapsed bar's chip: "ora" for now, else "14:59", "entro 14:59",
+/// "domani 14:59", "entro mer 25 14:59". The month is added only past a
+/// month from today, where the weekday and number repeat.
+String planTimeShort(BuildContext context, PlanTime p) {
   final l = context.l10n;
+  final time = p.time;
+  if (time == null) return l.now;
   final hm = MaterialLocalizations.of(context)
       .formatTimeOfDay(TimeOfDay.fromDateTime(time), alwaysUse24HourFormat: _use24h(context));
   final days = _daysBetween(DateTime.now(), time);

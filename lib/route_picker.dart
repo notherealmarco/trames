@@ -134,15 +134,18 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
                   _anchor(
                     controller: widget.toSearch,
                     suggestions: widget.toSuggestions,
-                    viewHint: context.l10n.searchPlaceHint,
+                    // The single search bar also finds lines and opens a
+                    // stop's departures; the route field picks a destination.
+                    viewHint: widget.expanded || widget.toLabel != null ? context.l10n.searchPlaceHint : context.l10n.searchAnythingHint,
                     // Search glyph while it is a plain search pill, a pin once it is a route field.
                     icon: p > 0.5 || widget.toLabel != null ? Icons.place_rounded : Icons.search_rounded,
                     iconColor: p > 0.5 || widget.toLabel != null ? cs.error : cs.onSurfaceVariant,
                     text: widget.toLabel,
-                    hint: context.l10n.whereTo,
+                    hint: p > 0.5 ? context.l10n.whereTo : context.l10n.searchBarHint, // short: fits beside the time chip
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      // Clock (or the chosen time) while collapsed: opens the
-                      // sheet, then gives way to the time row and swap button.
+                      // Time chip ("ora" or the chosen time) while collapsed: opens the
+                      // sheet and the time picker, then gives way to the time row
+                      // and swap button.
                       if (p < 0.95 && !widget.timeLocked)
                         ClipRect(
                           child: Align(
@@ -206,17 +209,11 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
     );
   }
 
-  /// Clock alone for "now"; a tonal chip with the time once it is changed.
+  /// A tonal chip with the clock and the time: "ora" for now, else the
+  /// time chosen.
   Widget _timeChip() {
     final cs = Theme.of(context).colorScheme;
     final short = planTimeShort(context, widget.planTime);
-    if (short == null) {
-      return IconButton(
-        tooltip: context.l10n.planTimeTitle,
-        icon: Icon(Icons.schedule_rounded, color: cs.onSurfaceVariant),
-        onPressed: widget.onOpen,
-      );
-    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Material(
@@ -224,7 +221,11 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: widget.onOpen,
+          // Opens the sheet (time row, From row) and the time picker on top.
+          onTap: () {
+            widget.onOpen?.call();
+            _pickTime();
+          },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -241,19 +242,23 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
     );
   }
 
+  Future<void> _pickTime() async {
+    final picked = await showPlanTimeDialog(context, widget.planTime);
+    if (picked != null && mounted) widget.onPlanTimeChanged?.call(picked);
+  }
+
   Widget _timeRow() {
     final cs = Theme.of(context).colorScheme;
     final locked = widget.timeLocked;
     // Disabled content: onSurface at 38% (M3).
     final disabled = cs.onSurface.withValues(alpha: 0.38);
     return InkWell(
-      onTap: () async {
+      onTap: () {
         if (locked) {
           widget.onTimeLocked?.call();
           return;
         }
-        final picked = await showPlanTimeDialog(context, widget.planTime);
-        if (picked != null && mounted) widget.onPlanTimeChanged?.call(picked);
+        _pickTime();
       },
       child: SizedBox(
         height: 48,

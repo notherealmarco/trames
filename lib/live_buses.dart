@@ -92,7 +92,11 @@ class LiveBusTracker {
       final existing = buses[key];
       if (existing == null) {
         buses[key] = TrackedBus(vehicle, color);
-      } else if (existing.vehicle.timestamp != vehicle.timestamp || existing.color != color) {
+      } else if (existing.vehicle.timestamp != vehicle.timestamp ||
+          existing.vehicle.position != vehicle.position ||
+          existing.color != color) {
+        // A new position with the same fix time: Tramite's estimate moved
+        // it (position_estimate).
         existing.update(vehicle, color);
       }
     }

@@ -47,6 +47,7 @@ void main() {
           'lat': 41.946,
           'lon': 12.554,
           'timestamp': '2026-11-13T13:43:36Z',
+          'occupancyStatus': 'STANDING_ROOM_ONLY',
         }),
         stopTime('0#2363-9', '2026-11-13T13:49:00Z', '2026-11-13T13:56:06Z', reason: 'INFERRED', vehicle: {'id': '5088'}),
         stopTime('0#2346-14', '2026-11-13T13:56:00Z', '2026-11-13T13:56:00Z'),
@@ -59,6 +60,9 @@ void main() {
     expect(rows[0].departure.stopId, 'it-Lazio-Rome_71527');
     expect(rows[1].inferred, isTrue);
     expect(rows[1].bus, isNull, reason: 'an inferred bus is on another trip: no position here');
+    expect(rows[0].departure.occupancy, Occupancy.fewSeats);
+    expect(rows[0].bus?.occupancy, Occupancy.fewSeats);
+    expect(rows[1].departure.occupancy, isNull, reason: 'none reported');
     expect(rows[1].departure.time.difference(rows[1].scheduled), const Duration(seconds: 426));
     final board = TramiteClient.parseBoard({'stopTimes': [stopTime('a', '2026-11-13T13:33:00Z', '2026-11-13T13:33:00Z')]}, stop);
     expect(board.single.line, '60');
@@ -124,13 +128,26 @@ void main() {
     expect(r.stops.length, 2);
   });
 
+  test('occupancy: GTFS-RT statuses in four steps', () {
+    expect(Occupancy.parse('EMPTY'), Occupancy.manySeats);
+    expect(Occupancy.parse('MANY_SEATS_AVAILABLE'), Occupancy.manySeats);
+    expect(Occupancy.parse('FEW_SEATS_AVAILABLE'), Occupancy.fewSeats);
+    expect(Occupancy.parse('STANDING_ROOM_ONLY'), Occupancy.fewSeats);
+    expect(Occupancy.parse('CRUSHED_STANDING_ROOM_ONLY'), Occupancy.crowded);
+    expect(Occupancy.parse('FULL'), Occupancy.crowded);
+    expect(Occupancy.parse('NOT_ACCEPTING_PASSENGERS'), Occupancy.notBoarding);
+    expect(Occupancy.parse('NO_DATA_AVAILABLE'), isNull);
+    expect(Occupancy.parse(null), isNull);
+  });
+
   test('vehicles with their line colour', () {
     final vs = TramiteClient.parseVehicles([
       {'source': 'rome', 'id': '5039', 'routeShortName': '60', 'routeColor': 'D02F2F', 'gtfsTripId': '0#2384-15',
         'tripId': '20261113_14:33_it-Lazio-Rome_0#2384-15', 'directionId': 1, 'lat': 41.946, 'lon': 12.554,
-        'currentStopSequence': 1, 'timestamp': '2026-11-13T13:43:36Z'},
+        'currentStopSequence': 1, 'timestamp': '2026-11-13T13:43:36Z', 'occupancyStatus': 'NOT_ACCEPTING_PASSENGERS'},
     ]);
     expect(vs.single.color, '#D02F2F');
+    expect(vs.single.vehicle.occupancy, Occupancy.notBoarding);
     expect(vs.single.vehicle.backendTripId, '20261113_14:33_it-Lazio-Rome_0#2384-15');
     expect(vs.single.vehicle.started, isFalse);
   });

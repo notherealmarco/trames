@@ -262,6 +262,7 @@ class TramiteClient {
         stopSequence: j['currentStopSequence'] as int?,
         stopId: j['stopId'] as String?,
         mode: mode,
+        occupancy: Occupancy.parse(j['occupancyStatus']),
       ),
       color: lineColors(
               mode: mode,
@@ -308,6 +309,7 @@ class TramiteClient {
       certainty: certaintyOf(s, time.difference(sched)),
       routeColor: s['routeColor'] as String?,
       routeTextColor: s['routeTextColor'] as String?,
+      occupancy: Occupancy.parse(v?['occupancyStatus']),
     );
     Vehicle? bus;
     if (v != null && v['lat'] != null && v['timestamp'] != null) {
@@ -323,6 +325,7 @@ class TramiteClient {
         directionId: s['directionId'] as int?,
         stopSequence: v['currentStopSequence'] as int?,
         mode: modeOfRouteType(s['routeType'] as int?),
+        occupancy: Occupancy.parse(v['occupancyStatus']),
       );
     }
     return TramiteRow(
@@ -369,6 +372,7 @@ class TramiteClient {
         directionId: data['directionId'] as int?,
         stopSequence: seq,
         stopId: stops.where((s) => s.sequence == seq).firstOrNull?.stopId,
+        occupancy: Occupancy.parse(v['occupancyStatus']),
       );
     }
     final mode = modeOfRouteType(data['routeType'] as int?);

@@ -497,8 +497,12 @@ class Departure {
     this.stopId,
     this.routeColor,
     this.routeTextColor,
+    this.occupancy,
   });
   final DateTime time;
+
+  /// How crowded its bus is now, when the feed says (live buses only).
+  final Occupancy? occupancy;
 
   /// Its line's colours as the backend says (GTFS hex), when it does.
   final String? routeColor;
@@ -526,7 +530,8 @@ class Departure {
       certainty: certainty,
       stopId: stopId,
       routeColor: routeColor,
-      routeTextColor: routeTextColor);
+      routeTextColor: routeTextColor,
+      occupancy: occupancy);
   final bool realtime;
   final int? delaySeconds;
   final String? tripId;
@@ -566,9 +571,13 @@ class Vehicle {
     this.backendTripId,
     this.stopId,
     this.mode = 'BUS',
+    this.occupancy,
   });
 
   final String id;
+
+  /// How crowded it is now, when the feed says.
+  final Occupancy? occupancy;
   final String label;
 
   /// BUS, TRAM, ... (see [modeOfRouteType]).
@@ -598,6 +607,27 @@ class Vehicle {
   final LatLng position;
   final DateTime timestamp;
   final double? bearing;
+}
+
+/// How crowded a vehicle is, from GTFS-RT OccupancyStatus in four steps:
+/// seats free (EMPTY, MANY_SEATS_AVAILABLE), few or standing
+/// (FEW_SEATS_AVAILABLE, STANDING_ROOM_ONLY), crowded
+/// (CRUSHED_STANDING_ROOM_ONLY, FULL), not boarding
+/// (NOT_ACCEPTING_PASSENGERS).
+enum Occupancy {
+  manySeats,
+  fewSeats,
+  crowded,
+  notBoarding;
+
+  /// From a GTFS-RT OccupancyStatus name; null when absent or unknown.
+  static Occupancy? parse(Object? status) => switch (status) {
+        'EMPTY' || 'MANY_SEATS_AVAILABLE' => manySeats,
+        'FEW_SEATS_AVAILABLE' || 'STANDING_ROOM_ONLY' => fewSeats,
+        'CRUSHED_STANDING_ROOM_ONLY' || 'FULL' => crowded,
+        'NOT_ACCEPTING_PASSENGERS' => notBoarding,
+        _ => null,
+      };
 }
 
 /// How sure we are that a departure will actually come, least sure first

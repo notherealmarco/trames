@@ -266,7 +266,14 @@ class NearbyDepartureRow extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            LinePill.of(line: row.label, mode: row.mode, colors: row.colors, large: true),
+            // How crowded the next bus is, beside its line.
+            Row(children: [
+              LinePill.of(line: row.label, mode: row.mode, colors: row.colors, large: true),
+              if (shownOccupancy(row.next.first.occupancy, certainty) case final o?) ...[
+                const SizedBox(width: 10),
+                OccupancyIcon(o, size: 24),
+              ],
+            ]),
             const SizedBox(height: 4),
             Row(children: [
               Icon(Icons.arrow_forward_rounded, size: 16, color: cs.onSurface),
@@ -358,6 +365,47 @@ String describeCertainty(AppLocalizations l, Certainty c) => switch (c) {
       Certainty.moving => l.certaintyMoving,
     };
 
+/// [o] when it is worth showing: only for a live bus (on its way or about
+/// to leave). An estimated time's bus is still on another trip.
+Occupancy? shownOccupancy(Occupancy? o, Certainty c) =>
+    c == Certainty.moving || c == Certainty.waiting ? o : null;
+
+/// Occupancy colours: green (live's), orange, red. The orange is kept well
+/// apart from the "not departed" yellow.
+Color occupancyColor(BuildContext context, Occupancy o) {
+  final cs = Theme.of(context).colorScheme;
+  final dark = cs.brightness == Brightness.dark;
+  return switch (o) {
+    Occupancy.manySeats => liveColor(context),
+    Occupancy.fewSeats => (dark ? const Color(0xFFFFA05A) : const Color(0xFFC25400)).harmonizeWith(cs.primary),
+    Occupancy.crowded || Occupancy.notBoarding =>
+      (dark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E)).harmonizeWith(cs.primary),
+  };
+}
+
+/// For screen readers (and the legend's titles).
+String describeOccupancy(AppLocalizations l, Occupancy o) => switch (o) {
+      Occupancy.manySeats => l.occupancyManySeats,
+      Occupancy.fewSeats => l.occupancyFewSeats,
+      Occupancy.crowded => l.occupancyCrowded,
+      Occupancy.notBoarding => l.occupancyNotBoarding,
+    };
+
+/// People in the occupancy colour; crossed out when it takes no one.
+class OccupancyIcon extends StatelessWidget {
+  const OccupancyIcon(this.occupancy, {super.key, this.size});
+  final Occupancy occupancy;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+        occupancy == Occupancy.notBoarding ? Icons.group_off_rounded : Icons.people_rounded,
+        size: size,
+        color: occupancyColor(context, occupancy),
+        semanticLabel: describeOccupancy(context.l10n, occupancy),
+      );
+}
+
 /// Info button opening [showCertaintyLegend].
 class CertaintyLegendButton extends StatelessWidget {
   const CertaintyLegendButton({super.key});
@@ -415,6 +463,37 @@ Future<void> showCertaintyLegend(BuildContext context) {
           entry(Certainty.scheduled, l.legendScheduledTitle, l.legendScheduledBody),
           const SizedBox(height: 8),
           Text(l.legendArrivalNote, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+          const SizedBox(height: 24),
+          Text(l.legendOccupancyTitle, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
+          const SizedBox(height: 4),
+          for (final (o, body) in [
+            (Occupancy.manySeats, null),
+            (Occupancy.fewSeats, l.legendFewSeatsBody),
+            (Occupancy.crowded, l.legendCrowdedBody),
+            (Occupancy.notBoarding, null),
+          ])
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                  width: 80,
+                  child: Align(alignment: Alignment.topRight, child: ExcludeSemantics(child: OccupancyIcon(o, size: 28))),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(describeOccupancy(l, o),
+                        style: emphasized(context).titleSmall.copyWith(color: occupancyColor(context, o))),
+                    if (body != null) ...[
+                      const SizedBox(height: 2),
+                      Text(body, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    ],
+                  ]),
+                ),
+              ]),
+            ),
+          const SizedBox(height: 8),
+          Text(l.legendOccupancyNote, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
         ]),
         actions: [
           M3EButton(label: Text(l.gotIt), onPressed: () => Navigator.of(context).pop()),
@@ -631,6 +710,11 @@ class LegRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               LinePill(line: leg.label, mode: leg.mode, color: color, textColor: hexColor(leg.colors.text), large: true),
+              // How crowded its bus is, beside its line.
+              if (shownOccupancy(bus?.vehicle.occupancy, certainty) case final o?) ...[
+                const SizedBox(width: 8),
+                OccupancyIcon(o, size: 24),
+              ],
               const SizedBox(width: 10),
               Expanded(
                 child: Text(titleCase(leg.headsign ?? ''),

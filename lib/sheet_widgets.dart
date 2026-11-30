@@ -323,31 +323,29 @@ Color liveColor(BuildContext context) {
 
 /// Color of a time by how sure it is that the bus comes (not by how late it
 /// runs: what matters is the wait): green when the bus is on its way, yellow
-/// when it hasn't started its trip yet, red when a bus coming back from the
-/// other direction should make it, grey for timetable only. Purple marks a
-/// time the app worked out itself (bus coming back too late for the
-/// timetable): a fixed violet, barely harmonized, so it never reads as the
-/// app's own (wallpaper) accent.
+/// when it hasn't started its trip yet, grey for timetable only. Purple
+/// when a bus coming back from the other direction should make it, in time
+/// or late (one colour for both: two were confusing): a fixed violet, barely
+/// harmonized, so it never reads as the app's own (wallpaper) accent.
 /// Light/dark tones keep text contrast on the sheet's surfaces.
 Color certaintyColor(BuildContext context, Certainty c) {
   final cs = Theme.of(context).colorScheme;
   final dark = cs.brightness == Brightness.dark;
   return switch (c) {
     Certainty.scheduled => cs.onSurfaceVariant,
-    Certainty.estimated => Color.lerp(dark ? const Color(0xFFC9A7FF) : const Color(0xFF6B3FD4), cs.primary, 0.1)!,
-    Certainty.returning => (dark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E)).harmonizeWith(cs.primary),
+    Certainty.estimated || Certainty.returning =>
+      Color.lerp(dark ? const Color(0xFFC9A7FF) : const Color(0xFF6B3FD4), cs.primary, 0.1)!,
     Certainty.waiting => (dark ? const Color(0xFFE9C46A) : const Color(0xFF7A5D00)).harmonizeWith(cs.primary),
     Certainty.moving => liveColor(context),
   };
 }
 
 /// Icon next to a time: live signal (bus on its way), departure board (bus +
-/// clock: not left yet), U-turn (a bus coming back around), sparkles (our
-/// estimate); none on plain timetable.
+/// clock: not left yet), sparkles (our estimate: a bus coming back around);
+/// none on plain timetable.
 IconData? certaintyIcon(Certainty c) => switch (c) {
       Certainty.scheduled => null,
-      Certainty.estimated => Icons.auto_awesome_rounded,
-      Certainty.returning => Icons.u_turn_left_rounded,
+      Certainty.estimated || Certainty.returning => Icons.auto_awesome_rounded,
       Certainty.waiting => Icons.departure_board_rounded,
       Certainty.moving => Icons.sensors_rounded,
     };
@@ -355,11 +353,76 @@ IconData? certaintyIcon(Certainty c) => switch (c) {
 /// For screen readers.
 String describeCertainty(AppLocalizations l, Certainty c) => switch (c) {
       Certainty.scheduled => l.certaintyScheduled,
-      Certainty.estimated => l.certaintyEstimated,
-      Certainty.returning => l.certaintyReturning,
+      Certainty.estimated || Certainty.returning => l.certaintyEstimated,
       Certainty.waiting => l.certaintyWaiting,
       Certainty.moving => l.certaintyMoving,
     };
+
+/// Info button opening [showCertaintyLegend].
+class CertaintyLegendButton extends StatelessWidget {
+  const CertaintyLegendButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => M3EIconButton(
+        icon: const Icon(Icons.info_outline_rounded),
+        tooltip: context.l10n.legendTitle,
+        variant: M3EIconButtonVariant.standard,
+        onPressed: () => showCertaintyLegend(context),
+      );
+}
+
+/// What the time colours mean: each one with a sample time drawn as in the
+/// lists (same icon, colour and style) and what it says about the ride.
+Future<void> showCertaintyLegend(BuildContext context) {
+  final l = context.l10n;
+  final sample = DateTime(2000, 1, 1, 14, 32);
+  return M3EDialog.show<void>(
+    context,
+    dialog: Builder(builder: (context) {
+      final cs = Theme.of(context).colorScheme;
+      final tt = Theme.of(context).textTheme;
+      Widget entry(Certainty c, String title, String body) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 80,
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: ExcludeSemantics(
+                    child: c == Certainty.scheduled
+                        ? Text(hm(sample),
+                            style: emphasized(context).headlineSmall.copyWith(color: certaintyColor(context, c), height: 1))
+                        : LiveMinutes(minutes: 5, certainty: c, style: emphasized(context).headlineLarge),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: emphasized(context).titleSmall.copyWith(color: certaintyColor(context, c))),
+                  const SizedBox(height: 2),
+                  Text(body, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                ]),
+              ),
+            ]),
+          );
+      return M3EDialog(
+        title: l.legendTitle,
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          entry(Certainty.moving, l.legendMovingTitle, l.legendMovingBody),
+          entry(Certainty.waiting, l.legendWaitingTitle, l.legendWaitingBody),
+          entry(Certainty.estimated, l.legendEstimatedTitle, l.legendEstimatedBody),
+          entry(Certainty.scheduled, l.legendScheduledTitle, l.legendScheduledBody),
+          const SizedBox(height: 8),
+          Text(l.legendArrivalNote, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        ]),
+        actions: [
+          M3EButton(label: Text(l.gotIt), onPressed: () => Navigator.of(context).pop()),
+        ],
+      );
+    }),
+  );
+}
 
 /// One itinerary in the route list.
 ///

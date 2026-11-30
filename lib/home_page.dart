@@ -2391,7 +2391,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// Which section a route goes in, by how sure each ride's time is:
   ///  * live: every ride is on its way or waiting to start (green, yellow);
   ///    the metro counts as live (no feed, but frequent and reliable);
-  ///  * predicted: some ride's time is our estimate (red, purple);
+  ///  * predicted: some ride's time is our estimate (purple);
   ///  * scheduled: the rest (some ride is timetable only).
   /// A journey that misses a connection stays where its rides put it (the
   /// section says how sure the times are, not whether they can be made).
@@ -2483,6 +2483,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               padding: EdgeInsets.symmetric(horizontal: 8),
               child: SizedBox(width: 24, height: 24, child: M3ELoadingIndicator(size: 24)),
             ),
+          const CertaintyLegendButton(),
           // Favourite this exact stop (same store as the stars in search).
           ListenableBuilder(
             listenable: favorites,
@@ -2530,9 +2531,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 : here == null
                     ? context.l10n.departuresNearTermini
                     : context.l10n.departuresNearYou,
-            trailing: nearbyLoading && nearby.isNotEmpty
-                ? const SizedBox(width: 24, height: 24, child: M3ELoadingIndicator(size: 24))
-                : null,
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (nearbyLoading && nearby.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: SizedBox(width: 24, height: 24, child: M3ELoadingIndicator(size: 24)),
+                ),
+              const CertaintyLegendButton(),
+            ]),
           ),
         ),
       if (error != null) _errorBox(error!),

@@ -729,11 +729,12 @@ class LegRow extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 8),
-            Text(
-                leg.onBoard
-                    ? context.l10n.itineraryGetOff(titleCase(leg.toName))
-                    : '${titleCase(leg.fromName)} → ${titleCase(leg.toName)}',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
+            _LegStops(
+              from: leg.onBoard ? null : titleCase(leg.fromName),
+              to: leg.onBoard ? context.l10n.itineraryGetOff(titleCase(leg.toName)) : titleCase(leg.toName),
+              color: color,
+            ),
+            const SizedBox(height: 2),
             Text(
               context.l10n.legSummary(stopsLeft ?? leg.intermediateStops, mins, hm(leg.end)),
               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
@@ -774,6 +775,71 @@ class LegRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Where a ride is boarded and left, one stop per line, as a piece of the
+/// line's map: a ring where you get on, a dashed line in the line's colour,
+/// a dot where you get off. On board ([from] null) just the dot.
+class _LegStops extends StatelessWidget {
+  const _LegStops({required this.from, required this.to, required this.color});
+  final String? from;
+  final String to;
+  final Color color;
+
+  static const _rail = 16.0; // icon column
+  static const _gap = 8.0; // between the two stops
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.bodyMedium!.copyWith(color: cs.onSurface);
+    // One text line's height: the icons sit centred on the first line, also
+    // when a long name wraps.
+    final line = MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14) * (style.height ?? 1.43);
+    Widget stop(IconData icon, double size, String name, {bool rail = false, double bottom = 0}) => IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              width: _rail,
+              child: Column(children: [
+                SizedBox(height: line, child: Center(child: Icon(icon, size: size, color: color))),
+                // Down to the next stop's dot, past this name's other lines.
+                if (rail) Expanded(child: CustomPaint(painter: _DashedRail(color))),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(padding: EdgeInsets.only(bottom: bottom), child: Text(name, style: style)),
+            ),
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (from case final f?) stop(Icons.trip_origin_rounded, 14, f, rail: true, bottom: _gap),
+      stop(Icons.circle, 10, to),
+    ]);
+  }
+}
+
+/// A vertical dashed line, 2 px wide, centred.
+class _DashedRail extends CustomPainter {
+  _DashedRail(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final x = size.width / 2;
+    const dash = 3.0, space = 3.0;
+    // Leave a little air under the ring and above the dot.
+    for (var y = 2.0; y + dash <= size.height - 1; y += dash + space) {
+      canvas.drawLine(Offset(x, y), Offset(x, y + dash), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRail old) => old.color != color;
 }
 
 /// One line sequence in the route list: its best trip in full, small tags

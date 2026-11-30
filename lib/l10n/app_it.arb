@@ -79,6 +79,8 @@
   "itineraryLeave": "Parti {when}",
   "tooLateForFirstStop": "Non fai in tempo ad arrivare alla fermata",
   "missedConnectionLive": "Coincidenza persa",
+  "rideAlreadyLeft": "Il {line} delle {time} è già passato da {stop}",
+  "rideCancelled": "Questa corsa è soppressa",
   "missedConnectionWarning": "Un bus è in ritardo: coincidenza probabilmente persa",
   "arrive": "arrivo",
 

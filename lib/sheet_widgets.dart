@@ -663,8 +663,15 @@ class LegRow extends StatelessWidget {
       this.bus,
       this.waitMinutes,
       this.stopsLeft,
-      this.certainty = Certainty.scheduled});
+      this.certainty = Certainty.scheduled,
+      this.gone = false,
+      this.cancelled = false});
   final Leg leg;
+
+  /// Can't be caught any more: its bus has passed the stop, or ([cancelled])
+  /// the ride is cancelled. Said under it, in the error colour.
+  final bool gone;
+  final bool cancelled;
 
   /// On the bus you're on: the stops before yours, counted from where the
   /// bus is now (else the leg's own count, from when it was planned).
@@ -731,6 +738,21 @@ class LegRow extends StatelessWidget {
               context.l10n.legSummary(stopsLeft ?? leg.intermediateStops, mins, hm(leg.end)),
               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
+            if (gone) ...[
+              const SizedBox(height: 4),
+              Row(children: [
+                Icon(Icons.warning_amber_rounded, size: 14, color: cs.error),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    cancelled
+                        ? context.l10n.rideCancelled
+                        : context.l10n.rideAlreadyLeft(leg.label, hm(leg.start), titleCase(leg.fromName)),
+                    style: tt.labelMedium?.copyWith(color: cs.error),
+                  ),
+                ),
+              ]),
+            ],
             if (bus != null || leg.realtime) ...[
               const SizedBox(height: 4),
               Text(

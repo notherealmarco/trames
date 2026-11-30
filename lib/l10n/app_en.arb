@@ -89,6 +89,9 @@
   "@itineraryLeave": {"description": "'when' is 'now' or 'in 5 min'.", "placeholders": {"when": {"type": "String"}}},
   "tooLateForFirstStop": "You can't reach the stop in time",
   "missedConnectionLive": "Missed connection",
+  "rideAlreadyLeft": "The {line} at {time} has already left {stop}",
+  "rideCancelled": "This ride is cancelled",
+  "@rideAlreadyLeft": {"placeholders": {"line": {"type": "String"}, "time": {"type": "String"}, "stop": {"type": "String"}}},
   "missedConnectionWarning": "A bus runs late: likely misses a connection",
   "arrive": "arrive",
 

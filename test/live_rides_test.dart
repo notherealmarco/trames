@@ -123,6 +123,55 @@ void main() {
     expect(r.missedConnection, isFalse);
   });
 
+  group('a ride the user swiped to', () {
+    final later88 = LegAlternative([_walk(4, 8), _ride('88', 'd', 8, 13), _walk(13, 15)]);
+    Itinerary trip() => Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
+          _walk(0, 4),
+          _ride('88', 'a', 4, 10, alts: [later88]),
+          _walk(10, 12),
+          _ride('60', 'b', 15, 40),
+          _walk(40, 43),
+        ]);
+    Itinerary picked() {
+      final tv = TripVariants(trip(), clock: () => _t0)..choose(0, 1);
+      return tv.current;
+    }
+
+    test('gone: stays, not swapped away nor flagged', () {
+      final r = applyLiveTimes(picked(), _live({'d': null}), clock: () => _t0, pinned: {0});
+      expect(rides(r), '88@8 60@15');
+      expect(r.missedConnection, isFalse);
+      // Still offered (it's the one in use), where it was.
+      final tv = TripVariants(r.base!, choices: r.rideChoices, clock: () => _t0,
+          alwaysOffer: {for (final l in r.transitLegs) rideKey(l)});
+      expect(tv.variantCount(0), 2);
+      expect(rides(tv.current), '88@8 60@15');
+    });
+
+    test('not pinned (the app\'s pick): repaired as before', () {
+      final r = applyLiveTimes(picked(), _live({'d': null}), clock: () => _t0);
+      expect(rides(r), '88@4 60@15');
+    });
+  });
+
+  test('a gone alternative is no longer offered, even with nothing else moving', () {
+    final later88 = LegAlternative([_walk(4, 8), _ride('88', 'd', 8, 13), _walk(13, 15)]);
+    final it = TripVariants(
+            Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
+              _walk(0, 4),
+              _ride('88', 'a', 4, 10, alts: [later88]),
+              _walk(10, 12),
+              _ride('60', 'b', 15, 40),
+              _walk(40, 43),
+            ]),
+            clock: () => _t0)
+        .current;
+    final r = applyLiveTimes(it, _live({'d': null}), clock: () => _t0);
+    expect(identical(r, it), isFalse);
+    expect(TripVariants(r.base!, choices: r.rideChoices, clock: () => _t0).variantCount(0), 1);
+    expect(rides(r), '88@4 60@15');
+  });
+
   test('first bus gone: its next bus, else flagged and dropped from the list', () {
     final later88 = LegAlternative([_walk(4, 8), _ride('88', 'd', 8, 13), _walk(13, 15)]);
     final it = Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [

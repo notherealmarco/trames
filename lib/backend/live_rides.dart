@@ -8,10 +8,14 @@ import 'walk_rules.dart';
 /// caught any more ([gone]: its bus has passed the boarding stop, the trip
 /// is cancelled or skips it).
 class LiveRide {
-  const LiveRide({this.start, this.end, this.gone = false});
+  const LiveRide({this.start, this.end, this.gone = false, this.cancelled = false});
   final DateTime? start;
   final DateTime? end;
+
+  /// Can't be caught: cancelled ([cancelled]: the trip, or its stop), or
+  /// its bus has passed the stop.
   final bool gone;
+  final bool cancelled;
 }
 
 /// Tramite's trip is another run than the planner's ride when their
@@ -42,7 +46,8 @@ LiveRide? liveRideFor(Leg leg, TramiteTrip? trip) {
   if (b == null) return null;
   final board = trip.stops[b];
   if (board.scheduledDeparture.difference(leg.scheduledStart).abs() > _sameRun) return null;
-  if (trip.cancelled || board.cancelled || trip.passed(board)) return const LiveRide(gone: true);
+  if (trip.cancelled || board.cancelled) return const LiveRide(gone: true, cancelled: true);
+  if (trip.passed(board)) return const LiveRide(gone: true);
   final a = trip.visit(leg.toStopId, leg.scheduledEnd, from: b + 1, arrival: true);
   final alight = a == null ? null : trip.stops[a];
   bool usable(TramiteTripStop s) => s.plausible && (s.realtime || (s.inferred && !leg.realtime));
@@ -85,7 +90,12 @@ bool firstRideGone(Itinerary it, LiveRide? Function(Leg ride) liveOf) {
 /// surest, then with the surest rides overall, then arriving earliest.
 /// Walking is not tried. Unchanged when no ride has a surer alternative.
 ///
-/// Returns [it] itself when nothing moves and no ride is gone.
+/// Rides in [pinned] slots (picked by the user) are never changed: one that
+/// is gone stays, its slot left out of the repair (the leg says it's gone).
+/// Gone alternatives are dropped, except the rides [it] uses.
+///
+/// Returns [it] itself when nothing moves, no ride is gone and no
+/// alternative is dropped.
 Itinerary applyLiveTimes(
   Itinerary it,
   LiveRide? Function(Leg ride) liveOf, {
@@ -97,9 +107,13 @@ Itinerary applyLiveTimes(
   bool earlier = false,
   bool surest = false,
   int Function(Leg ride)? sureness,
+  Set<int> pinned = const {},
 }) {
   final base = it.base ?? it;
   var moved = false;
+  // The rides in use stay among the variants even when gone.
+  final inUse = {for (final l in it.transitLegs) rideKey(l)};
+  var dropped = false;
   bool gone(Leg ride) => liveOf(ride)?.gone ?? false;
   Leg live(Leg l) {
     if (!l.transit) return l;
@@ -109,21 +123,31 @@ Itinerary applyLiveTimes(
     return at;
   }
 
-  final legs = [
-    for (final l in base.legs)
-      l.transit
-          ? live(l).withAlternatives([
-              for (final a in l.alternatives)
-                if (!gone(a.ride)) LegAlternative([for (final x in a.legs) live(x)]),
-            ])
-          : l,
-  ];
-  if (!moved && !earlier && !surest && !it.transitLegs.any(gone)) return it;
+  List<LegAlternative> stillThere(Leg l) {
+    final out = <LegAlternative>[];
+    for (final a in l.alternatives) {
+      if (gone(a.ride) && !inUse.contains(rideKey(a.ride))) {
+        dropped = true;
+        continue;
+      }
+      out.add(LegAlternative([for (final x in a.legs) live(x)]));
+    }
+    return out;
+  }
+
+  final legs = [for (final l in base.legs) l.transit ? live(l).withAlternatives(stillThere(l)) : l];
+  if (!moved && !dropped && !earlier && !surest && !it.transitLegs.any(gone)) return it;
   final liveBase = Itinerary(
       start: base.start, end: base.end, legs: legs, transfers: base.transfers, hiddenBecause: base.hiddenBecause);
 
   final tv = TripVariants(liveBase,
-      walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, policy: policy, clock: clock, when: when);
+      walks: walks,
+      walkSlots: it.walkSlots,
+      choices: it.rideChoices,
+      policy: policy,
+      clock: clock,
+      when: when,
+      alwaysOffer: inUse);
 
   int rideCount(int slot) => tv.variantCount(slot) - (tv.walkIndex(slot) == null ? 0 : 1);
 
@@ -158,15 +182,18 @@ Itinerary applyLiveTimes(
   final had = tv.choices;
   bool allowed(int slot, int variant) {
     if (variant == had[slot]) return true;
+    if (pinned.contains(slot)) return false;
     if (tv.beforeLeave(slot, variant)) return false;
     if (!tv.isWalk(slot, variant) || it.walkSlots.contains(slot)) return true;
     final cap = policy.maxRideWalk;
     return cap == null || tv.walkDurationOf(slot) <= cap;
   }
 
+  // A pinned ride that is gone is the user's call: not repaired.
   List<int> goneSlots() => [
         for (var s = 0; s < tv.slotCount; s++)
-          if (chosen(s) case final ride? when gone(ride)) s,
+          if (!pinned.contains(s))
+            if (chosen(s) case final ride? when gone(ride)) s,
       ];
   bool ok() => tv.feasible && goneSlots().isEmpty;
   if (!moved && !it.transitLegs.any(gone) && !ok()) return it; // nothing live to re-plan around
@@ -281,7 +308,7 @@ Itinerary applyLiveTimes(
   if (ok()) {
     if (surest) takeSurest();
     if (earlier) takeEarlier();
-    return !moved && _sameChoices(tv.current, it) ? it : tv.current;
+    return !moved && !dropped && _sameChoices(tv.current, it) ? it : tv.current;
   }
 
   // Repair: a gone ride and the rides after it, and the rides after one

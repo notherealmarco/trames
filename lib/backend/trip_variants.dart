@@ -31,6 +31,9 @@ import 'walk_rules.dart';
 ///
 /// Walk routes come from [walks]; routes not fetched yet are estimated and
 /// listed in [missingWalks] so the caller can fetch them and [refresh].
+/// A ride's identity across live updates: its trip and timetable time.
+String rideKey(Leg ride) => '${ride.tripId}@${ride.planned.toIso8601String()}';
+
 class TripVariants {
   TripVariants(
     this.base, {
@@ -40,6 +43,7 @@ class TripVariants {
     this.policy = kWalkPolicy,
     DateTime Function()? clock,
     this.when = const PlanTime(),
+    Set<String> alwaysOffer = const {},
   }) : _clock = clock ?? DateTime.now {
     // Rides to swap to: any you can still catch from now. Planning for
     // later, those before the time chosen are offered too (you choose to
@@ -63,7 +67,10 @@ class TripVariants {
       final versions = <String, List<List<Leg>>>{};
       if (keep(leg)) versions[ownBus] = [base.legs.sublist(start, end + 1)];
       for (final alt in leg.alternatives) {
-        if (pinned || !keep(alt.ride) || !alt.reachableFrom(now)) continue;
+        // The rides in use ([alwaysOffer]) stay even when you can't make
+        // them any more: the user picked one, the leg says it's gone.
+        if (pinned || !keep(alt.ride)) continue;
+        if (!alt.reachableFrom(now) && !alwaysOffer.contains(rideKey(alt.ride))) continue;
         final b = bus(alt.ride);
         if (b == ownBus && !keep(leg)) continue; // a hidden ride's bus isn't offered
         (versions[b] ??= []).add(alt.legs);

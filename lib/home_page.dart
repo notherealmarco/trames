@@ -301,15 +301,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       }
       return;
     }
-    // The open journey moves with its buses, keeping the rides chosen.
-    final now = applyLiveTimes(v.current, _liveOf, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
+    // The open journey moves with its buses, keeping the rides chosen: a
+    // ride you swiped to is never changed for you (it says when it's gone).
+    final now = applyLiveTimes(v.current, _liveOf,
+        walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, pinned: _pinnedSlots);
     if (!identical(now, v.current)) {
       variants = TripVariants(now.base!,
           walks: walkCache,
           walkSlots: now.walkSlots,
           choices: now.rideChoices,
           policy: appSettings.walkPolicy,
-          when: _planWhen);
+          when: _planWhen,
+          alwaysOffer: {for (final l in now.transitLegs) rideKey(l)});
       final swapped = !_sameRides(now, selected!);
       selected = now;
       if (swapped) {
@@ -1811,8 +1814,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _refreshArea(silent: true);
   }
 
+  /// Slots of the open journey whose ride the user swiped to: live updates
+  /// never change them (see [applyLiveTimes] `pinned`).
+  Set<int> _pinnedSlots = {};
+
   void _select(Itinerary it) {
     HapticFeedback.selectionClick();
+    _pinnedSlots = {};
     // A maximized sheet would hide the trip: bring it down so map and legs share the screen.
     if (sheetValue == M3EBottomSheetValue.expanded || sheetValue == M3EBottomSheetValue.fullScreen) {
       sheet.animateTo(M3EBottomSheetValue.collapsed);
@@ -1864,6 +1872,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final v = variants;
     if (v == null) return;
     final kept = v.choose(slot, variant);
+    // The others went back to their own rides when the mix didn't work.
+    _pinnedSlots = {if (kept) ..._pinnedSlots, slot};
     setState(() => selected = v.current);
     _syncLegTopics();
     _loadTripPaths(v.current);
@@ -1879,6 +1889,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   void _deselect() {
     if (selected == null) return;
+    _pinnedSlots = {};
     setState(() {
       selected = null;
       variants = null;
@@ -2814,6 +2825,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             bus: tracker.buses[l.tripId],
             waitMinutes: wait,
             certainty: _trackedCertainty(l.realtime, l.tripId),
+            gone: l.transit && !l.onBoard && (_liveOf(l)?.gone ?? false),
+            cancelled: l.transit && (_liveOf(l)?.cancelled ?? false),
           );
           final v = variants;
           final slot = v?.slotOfLeg(i);

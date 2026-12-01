@@ -661,6 +661,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           if (from.isMyLocation) from = _myLocation(here!);
         });
         _showWebPuck(pos);
+        _boardDetector.addPosition(LatLng(pos.latitude, pos.longitude), pos.timestamp, accuracy: pos.accuracy);
         _checkBoarding();
         appSettings.observeWalking(
           WalkFix(
@@ -677,12 +678,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
-  /// A bus has stayed near you while you moved: ask whether you're on it.
+  /// A bus's fixes have kept landing where you were while you moved: ask
+  /// whether you're on it.
   void _checkBoarding() {
-    final p = here;
-    if (p == null || from.onBoard != null || _boardQuestion != null) return;
+    if (here == null || from.onBoard != null || _boardQuestion != null) return;
     final all = {...areaBuses.tracker.buses, ...tracker.buses};
-    final id = _boardDetector.update(p, {for (final e in all.entries) e.key: e.value.drawn}, DateTime.now());
+    final id = _boardDetector.update({
+      for (final MapEntry(:key, value: b) in all.entries)
+        key: (fix: b.vehicle.fix, fixTime: b.vehicle.timestamp, drawn: b.drawn),
+    }, DateTime.now());
     final v = id == null ? null : all[id]?.vehicle;
     if (v == null || v.routeShortName == null || v.backendTripId == null) return;
     HapticFeedback.mediumImpact();

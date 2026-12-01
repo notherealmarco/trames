@@ -572,6 +572,7 @@ class Vehicle {
     this.stopId,
     this.mode = 'BUS',
     this.occupancy,
+    this.gpsPosition,
   });
 
   final String id;
@@ -605,6 +606,13 @@ class Vehicle {
   final String? tripId;
   final String? routeShortName;
   final LatLng position;
+
+  /// Its last GPS fix (taken at [timestamp]) when [position] is Tramite's
+  /// estimate of where it is now (position_estimate); else null.
+  final LatLng? gpsPosition;
+
+  /// Where its GPS put it at [timestamp].
+  LatLng get fix => gpsPosition ?? position;
   final DateTime timestamp;
   final double? bearing;
 }

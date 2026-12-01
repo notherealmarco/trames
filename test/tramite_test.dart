@@ -150,6 +150,14 @@ void main() {
     expect(vs.single.vehicle.occupancy, Occupancy.notBoarding);
     expect(vs.single.vehicle.backendTripId, '20261113_14:33_it-Lazio-Rome_0#2384-15');
     expect(vs.single.vehicle.started, isFalse);
+    expect(vs.single.vehicle.fix, vs.single.vehicle.position);
+  });
+
+  test('an estimated position keeps its GPS fix apart', () {
+    final v = TramiteClient.parseVehicle({'id': '5039', 'lat': 41.95, 'lon': 12.56, 'estimated': true,
+      'gpsLat': 41.946, 'gpsLon': 12.554, 'timestamp': '2026-11-13T13:43:36Z'}).vehicle;
+    expect(v.position, const LatLng(41.95, 12.56));
+    expect(v.fix, const LatLng(41.946, 12.554));
   });
 
   test('coverage: by id prefix, for stops, lines and trips', () async {

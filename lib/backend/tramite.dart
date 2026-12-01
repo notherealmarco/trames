@@ -236,6 +236,11 @@ class TramiteClient {
 
   static DateTime _time(String s) => DateTime.parse(s).toLocal();
 
+  /// The GPS fix behind an estimated position (gpsLat/gpsLon), if any.
+  static LatLng? _gps(Map<String, dynamic> v) => v['estimated'] == true && v['gpsLat'] != null
+      ? LatLng((v['gpsLat'] as num).toDouble(), (v['gpsLon'] as num).toDouble())
+      : null;
+
   /// What passengers call a ride (a stop time, trip or vehicle): its line,
   /// with its trip number where the operator shows it (see rideLabel).
   static String? _line(Map<String, dynamic> j) {
@@ -263,6 +268,7 @@ class TramiteClient {
         stopId: j['stopId'] as String?,
         mode: mode,
         occupancy: Occupancy.parse(j['occupancyStatus']),
+        gpsPosition: _gps(j),
       ),
       color: lineColors(
               mode: mode,
@@ -326,6 +332,7 @@ class TramiteClient {
         stopSequence: v['currentStopSequence'] as int?,
         mode: modeOfRouteType(s['routeType'] as int?),
         occupancy: Occupancy.parse(v['occupancyStatus']),
+        gpsPosition: _gps(v),
       );
     }
     return TramiteRow(
@@ -373,6 +380,7 @@ class TramiteClient {
         stopSequence: seq,
         stopId: stops.where((s) => s.sequence == seq).firstOrNull?.stopId,
         occupancy: Occupancy.parse(v['occupancyStatus']),
+        gpsPosition: _gps(v),
       );
     }
     final mode = modeOfRouteType(data['routeType'] as int?);

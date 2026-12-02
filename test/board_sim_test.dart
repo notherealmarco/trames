@@ -8,6 +8,8 @@
 //                                          TRAMITE_REPLAY_RIDERS)
 //   BOARD_SIM_SET="matchMeters=80 radius=600 ..." (optional: other settings;
 //                                          busGps: bus GPS error, m, default 12)
+//   (switch=1: an unanswered question switches to a guess based on a fix;
+//    switch=2: to any other guess. Default 0: it stays.)
 //   BOARD_SIM_OUT=<file.tsv>              (optional: one line per passenger)
 //
 // The phone: a position every ~5 s (some lost), only once it moved 10 m
@@ -79,6 +81,22 @@ class _Outcome {
   String? firstAskBus, sureBus, firstVia;
   bool sureRight = false;
   int wrongAsks = 0;
+
+  /// Not answering: the question shown over time (seconds, right bus?),
+  /// when it may switch to a better guess (BOARD_SIM_SET switch=1|2).
+  final shown = <(double, bool)>[];
+  int switches = 0, badSwitches = 0;
+  String? shownBus;
+  bool shownFix = false;
+
+  bool? rightAt(double t) {
+    bool? r;
+    for (final (at, ok) in shown) {
+      if (at > t) break;
+      r = ok;
+    }
+    return r;
+  }
 }
 
 void main() {
@@ -96,6 +114,7 @@ void main() {
     double opt(String k, double d) => set[k] ?? d;
     // The app's area: 500 m, moved every 200 m, so at worst 300 m around you.
     final radius = opt('radius', 300);
+    final switchMode = opt('switch', 0).round();
 
     // Passengers.
     final riders = {
@@ -191,7 +210,22 @@ void main() {
           o.firstAskBus = g.id;
           o.firstVia = d.lastVia;
         }
-        if (!answer) return; // the question stays: nothing else is asked
+        if (!answer) {
+          // The question stays; it may switch to a guess based on a fix.
+          final viaFix = (d.lastVia ?? '').startsWith('fix');
+          if (o.shownBus == null) {
+            o.shownBus = g.id;
+            o.shownFix = viaFix;
+            o.shown.add((rel, right));
+          } else if (g.id != o.shownBus && (switchMode == 2 || switchMode == 1 && viaFix && !o.shownFix)) {
+            if (r.own.contains(o.shownBus) && !right) o.badSwitches++;
+            o.switches++;
+            o.shownBus = g.id;
+            o.shownFix = viaFix;
+            o.shown.add((rel, right));
+          }
+          return;
+        }
         if (right) {
           o.rightAsk = rel;
           done = true;
@@ -270,6 +304,9 @@ void main() {
       ..writeln('  wrong questions before the right one: ${rides.fold<int>(0, (s, x) => s + x.$2.wrongAsks)} in ${rides.where((x) => x.$2.wrongAsks > 0).length} rides')
       ..writeln('  never asked about its bus: ${pc(n - asked.length)}')
       ..writeln('  not answering, boarded on its bus: ${pc(sures.length)}, ${q([for (final x in sures) x.$3.sure!])}')
+      ..writeln('  not answering, question shown about its bus at 30 / 60 / 120 s: '
+          '${[30.0, 60.0, 120.0].map((t) => pc(rides.where((x) => x.$3.rightAt(t) == true).length)).join(' / ')}'
+          '; switches ${rides.fold<int>(0, (s, x) => s + x.$3.switches)}, from the right bus to a wrong one ${rides.fold<int>(0, (s, x) => s + x.$3.badSwitches)}')
       ..writeln('BOARDED ON THE WRONG BUS: ${wrongSure.length}${wrongSure.isEmpty ? '' : ' (rides ${wrongSure.map((x) => '${x.$1.id} ${x.$1.kind}').join(', ')})'}');
     for (final kind in ['wait', 'walk', 'indoor']) {
       final xs = byKind[kind] ?? [];

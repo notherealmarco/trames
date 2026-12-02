@@ -51,6 +51,14 @@ class LineState {
   /// its id (another timetable version; see TripDetails.sameRun).
   Map<String, RunHint> runHints = {};
 
+  /// The shown trip's live arrival at each of [stops], where Tramite has
+  /// one (its bus's own: see busPlaceOnTrip).
+  List<DateTime?> get liveArrivals {
+    final t = trip, seen = live;
+    if (t == null || seen == null) return const [];
+    return [for (final m in matchTripStops(t.stops, seen)) m != null && m.plausible && m.realtime ? m.arrival : null];
+  }
+
   /// The stop each bus was last shown at, by bus and shown trip (see
   /// keepAtStop).
   final atStop = <String, int>{};
@@ -81,7 +89,7 @@ List<Widget> lineSlivers(
   final places = <BusOnList>[
     if (trip != null) ...[
       if (bus != null)
-        if (busPlaceOnTrip(stops, bus) case final p?)
+        if (busPlaceOnTrip(stops, bus, arrivals: s.liveArrivals, now: DateTime.now()) case final p?)
           if (keepAtStop(s.atStop, '${bus.id}|${s.tripId}', p) case final kept)
             (index: kept.index, atStop: kept.atStop, color: _busColor(context, certainty)),
       // Another trip's bus: placed by the stop it's at or heading to, which

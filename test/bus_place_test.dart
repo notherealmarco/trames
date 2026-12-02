@@ -66,6 +66,19 @@ void main() {
     expect(keepAtStop(memory, 'v', busPlaceOnTrip(stops, atC)!), (index: 1, atStop: false));
   });
 
+  test('at the stop once its live arrival time is reached; never a later stop', () {
+    final now = DateTime(2026, 12, 2, 10);
+    // Heading to B, drawn 55 m before it.
+    final b = bus(const LatLng(41.9005, 12.5), stopId: 's_b');
+    final arrivals = [null, now.add(const Duration(seconds: 20)), now.subtract(const Duration(seconds: 30)), null];
+    expect(busPlaceOnTrip(stops, b, arrivals: arrivals, now: now), (index: 1, atStop: false), reason: 'B is 20 s away');
+    expect(busPlaceOnTrip(stops, b, arrivals: arrivals, now: now.add(const Duration(seconds: 20))), (index: 1, atStop: true));
+    // C's time is past too, but the feed says B: at B, not C.
+    expect(busPlaceOnTrip(stops, b, arrivals: [null, null, now, null], now: now), (index: 1, atStop: false));
+    // No live time: as before.
+    expect(busPlaceOnTrip(stops, b, now: now), (index: 1, atStop: false));
+  });
+
   test('sequence alone, and unknown', () {
     expect(busPlaceOnTrip(stops, bus(const LatLng(41.9015, 12.5), seq: 3)), (index: 2, atStop: false));
     expect(busPlaceOnTrip(stops, bus(const LatLng(41.9015, 12.5), stopId: 'elsewhere')), isNull);

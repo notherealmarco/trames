@@ -164,11 +164,15 @@ double distanceMeters(LatLng a, LatLng b) {
 /// on this trip.
 ///
 /// The feed doesn't tell "at" from "heading to", so within [atStopMeters] of
-/// the stop counts as at it. Before its first stop a bus is shown at it.
-/// Without [bySequence] (a bus of another trip, whose sequence numbers are
-/// its own trip's), only its stop places it.
+/// the stop counts as at it, and so does a stop whose live arrival
+/// ([arrivals], the bus's own, by stop) is [now] or past: on Rome's feeds
+/// that's within ~25 s of the real arrival half the time, more than 30 s
+/// early 1 time in 5. Only ever that stop, never a later one. Before its
+/// first stop a bus is shown at it. Without [bySequence] (a bus of another
+/// trip, whose sequence numbers are its own trip's), only its stop places
+/// it.
 ({int index, bool atStop})? busPlaceOnTrip(List<TripStop> stops, Vehicle bus,
-    {double atStopMeters = 40, bool bySequence = true}) {
+    {double atStopMeters = 40, bool bySequence = true, List<DateTime?> arrivals = const [], DateTime? now}) {
   int? index;
   final seqIndex = bus.stopSequence == null || !bySequence ? null : bus.stopSequence! - 1;
   if (bus.stopId case final id?) {
@@ -181,7 +185,10 @@ double distanceMeters(LatLng a, LatLng b) {
   }
   index ??= seqIndex != null && seqIndex >= 0 && seqIndex < stops.length ? seqIndex : null;
   if (index == null) return null;
-  final atStop = index == 0 || distanceMeters(bus.position, stops[index].position) <= atStopMeters;
+  final arrival = index < arrivals.length ? arrivals[index] : null;
+  final atStop = index == 0 ||
+      distanceMeters(bus.position, stops[index].position) <= atStopMeters ||
+      (arrival != null && now != null && !arrival.isAfter(now));
   return (index: index, atStop: atStop);
 }
 

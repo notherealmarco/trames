@@ -1,0 +1,203 @@
+// Records and replays the planner's network traffic, and runs the app's
+// journey pipeline on it (as home_page does): planner search, Tramite's
+// view of every ride, live times, the list's rows, and each journey opened
+// with its swipe options. A snapshot of the result lets a change to the
+// planner be compared against the code before it on the same real data.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:roma_transit/backend/backend.dart';
+import 'package:roma_transit/backend/config.dart' show kMotisUrl;
+import 'package:roma_transit/backend/live_rides.dart';
+import 'package:roma_transit/backend/motis.dart';
+import 'package:roma_transit/backend/route_search.dart';
+import 'package:roma_transit/backend/trip_variants.dart';
+import 'package:roma_transit/backend/walk_rules.dart';
+
+const kTramiteUrlForTests = 'https://tramite.realac.ci';
+
+/// Every GET/POST answered, by method, URL and body.
+class RecordingClient extends http.BaseClient {
+  RecordingClient(this._inner);
+  final http.Client _inner;
+  final calls = <String, String>{};
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final body = request is http.Request ? request.body : '';
+    final res = await _inner.send(request);
+    final bytes = await res.stream.toBytes();
+    if (res.statusCode == 200) calls[callKey(request.method, request.url, body)] = utf8.decode(bytes);
+    return http.StreamedResponse(Stream.value(bytes), res.statusCode, headers: res.headers, request: request);
+  }
+}
+
+/// Answers only what was recorded; anything else fails the test loudly.
+class ReplayClient extends http.BaseClient {
+  ReplayClient(this.calls);
+  final Map<String, String> calls;
+  final missing = <String>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final body = request is http.Request ? request.body : '';
+    final k = callKey(request.method, request.url, body);
+    final hit = calls[k];
+    if (hit == null) {
+      missing.add(k);
+      return http.StreamedResponse(Stream.value(utf8.encode('not recorded')), 404, request: request);
+    }
+    return http.StreamedResponse(Stream.value(utf8.encode(hit)), 200, request: request);
+  }
+}
+
+String callKey(String method, Uri url, String body) {
+  final q = url.queryParameters.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+  return '$method ${url.replace(queryParameters: {for (final e in q) e.key: e.value})} $body';
+}
+
+/// One recorded search.
+class PlannerCase {
+  PlannerCase({required this.name, required this.from, required this.to, required this.at, required this.calls});
+  final String name;
+  final LatLng from;
+  final LatLng to;
+  final DateTime at;
+  final Map<String, String> calls;
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'from': [from.latitude, from.longitude],
+        'to': [to.latitude, to.longitude],
+        'at': at.toUtc().toIso8601String(),
+        'calls': calls,
+      };
+
+  static PlannerCase fromJson(Map<String, dynamic> j) => PlannerCase(
+        name: j['name'] as String,
+        from: LatLng((j['from'] as List)[0] as double, (j['from'] as List)[1] as double),
+        to: LatLng((j['to'] as List)[0] as double, (j['to'] as List)[1] as double),
+        at: DateTime.parse(j['at'] as String),
+        calls: (j['calls'] as Map).cast<String, String>(),
+      );
+
+  void save(File f) => f.writeAsBytesSync(gzip.encode(utf8.encode(jsonEncode(toJson()))));
+  static PlannerCase load(File f) => fromJson(jsonDecode(utf8.decode(gzip.decode(f.readAsBytesSync()))) as Map<String, dynamic>);
+}
+
+/// What the last [runPipeline] built, for simulations on top of it.
+late ({List<RouteGroup> rows, LiveRide? Function(Leg) liveOf, WalkCache walks, DateTime Function() clock}) lastContext;
+
+String _hm(DateTime t) => t.toUtc().toIso8601String().substring(11, 16);
+String _ride(Leg l) => '${l.routeShortName ?? l.mode}@${_hm(l.start)}[${l.tripId}] ${l.fromStopId}>${l.toStopId}';
+
+/// The app's pipeline on [http] at time [at]: what the list shows and what
+/// each journey offers when opened. Deterministic for the same answers.
+Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng to, DateTime at) async {
+  DateTime clock() => at;
+  final motis = MotisClient(baseUrl: kMotisUrl, client: client)..walkingSpeedKmh = walkingSpeedKmh;
+  final walks = WalkCache(motis);
+  final search = RouteSearch(motis, walks: walks, trips: motis, clock: clock);
+  final groups = await search.search(from, to, toName: 'dest');
+  final its = [for (final g in groups) ...g.options];
+
+  // Tramite's view of every ride and alternative it covers (the app follows
+  // them as stream topics; the data is the same as the trip endpoint's).
+  final trips = <String, TramiteTrip?>{};
+  final rides = [for (final it in its) for (final l in it.transitLegs) ...[l, for (final a in l.alternatives) a.ride]];
+  for (final l in rides) {
+    final id = l.backendTripId, raw = l.tripId;
+    if (id == null || raw == null || trips.containsKey(raw) || !id.contains('_it-Lazio-Rome_')) continue;
+    final uri = Uri.parse('$kTramiteUrlForTests/v1/trips/${Uri.encodeComponent(id)}')
+        .replace(queryParameters: {'line': 'it-Lazio-Rome_${l.routeShortName}', 'stop': l.fromStopId ?? ''});
+    final res = await client.get(uri);
+    trips[raw] = res.statusCode == 200 ? TramiteClient.parseTrip(jsonDecode(utf8.decode(res.bodyBytes))) : null;
+  }
+  LiveRide? liveOf(Leg l) => liveRideFor(l, trips[l.tripId]);
+  Certainty certainty(Leg l) =>
+      (l.tripId == null ? null : trips[l.tripId])?.certainty ?? certaintyOf(realtime: l.realtime, tripId: l.tripId);
+  int sureness(Leg l) => switch (l.mode == 'SUBWAY' ? Certainty.moving : certainty(l)) {
+        Certainty.moving || Certainty.waiting => 2,
+        Certainty.estimated || Certainty.returning => 1,
+        Certainty.scheduled || Certainty.noBus => 0,
+      };
+  String kind(Itinerary it) {
+    if (it.walkOnly) return 'walk';
+    final sure = [for (final l in it.transitLegs) l.mode == 'SUBWAY' ? Certainty.moving : certainty(l)];
+    if (sure.every((c) => c == Certainty.moving || c == Certainty.waiting)) return 'live';
+    if (sure.any((c) => c == Certainty.estimated || c == Certainty.returning)) return 'predicted';
+    return 'scheduled';
+  }
+
+  final listed = search.group(liveJourneys(its, liveOf, walks: walks, clock: clock, sureness: sureness),
+      sectionOf: (it) => it.missedConnection ? '${kind(it)}|missed' : kind(it));
+  final rows = [...listed.where((g) => !g.best.missedConnection), ...listed.where((g) => g.best.missedConnection)];
+
+  Map<String, dynamic> journey(Itinerary it) {
+    final out = <String, dynamic>{
+      'rides': [for (final l in it.transitLegs) '${_ride(l)} ${certainty(l).name}'],
+      'start': _hm(it.start),
+      'end': _hm(it.end),
+      'missed': it.missedConnection,
+    };
+    if (it.walkOnly) return out;
+    // Opened as the app does, then moved to the live times as it does.
+    final v = TripVariants(it.base ?? it,
+        walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, clock: clock, hide: it.hiddenRides);
+    out['swipe'] = [
+      for (var s = 0; s < v.slotCount; s++)
+        [for (var k = 0; k < v.variantCount(s); k++) v.isWalk(s, k) ? 'walk' : _ride(v.rideOf(s, k))],
+    ];
+    out['opened'] = [for (final l in v.current.transitLegs) _ride(l)];
+    final live = applyLiveTimes(v.current, liveOf, walks: walks, clock: clock);
+    out['openedLive'] = [for (final l in live.transitLegs) _ride(l)];
+    out['openedLiveMissed'] = live.missedConnection;
+    // Every swipe lands on the option asked for, also after the live update
+    // that follows it (as in the app: the slot is then the user's).
+    final jumps = <String>[];
+    for (var s = 0; s < v.slotCount; s++) {
+      for (var k = 0; k < v.variantCount(s); k++) {
+        final w = TripVariants(it.base ?? it,
+            walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, clock: clock, hide: it.hiddenRides);
+        String name(TripVariants t, int slot, int i) => t.isWalk(slot, i) ? 'walk' : _ride(t.rideOf(slot, i));
+        final asked = name(w, s, k);
+        w.choose(s, k);
+        final after = applyLiveTimes(w.current, liveOf, walks: walks, clock: clock, pinned: {s});
+        final w2 = identical(after, w.current)
+            ? w
+            : TripVariants(after.base!,
+                walks: walks,
+                walkSlots: after.walkSlots,
+                choices: after.rideChoices,
+                clock: clock,
+                alwaysOffer: {for (final l in after.transitLegs) rideKey(l)},
+                hide: after.hiddenRides);
+        final got = name(w2, s, w2.choiceOf(s));
+        if (got != asked) jumps.add('slot $s: asked $asked, got $got');
+      }
+    }
+    if (jumps.isNotEmpty) out['swipeJumps'] = jumps;
+    // Connections: every ride leaves no sooner than the walk before it ends.
+    for (var j = 1; j < live.legs.length; j++) {
+      if (live.legs[j].transit && live.legs[j - 1].end.isAfter(live.legs[j].start.add(const Duration(seconds: 1)))) {
+        out['brokenConnection'] = true;
+      }
+    }
+    return out;
+  }
+
+  lastContext = (rows: rows, liveOf: liveOf, walks: walks, clock: clock);
+  return {
+    'rows': [
+      for (final g in rows)
+        {
+          'signature': g.signature,
+          'section': kind(g.best),
+          'tags': [for (final t in g.tags) t.name],
+          'options': [for (final it in g.options) journey(it)],
+        },
+    ],
+  };
+}

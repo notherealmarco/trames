@@ -54,9 +54,16 @@ void main() {
         final c = PlannerCase.load(f);
         final replay = ReplayClient(c.calls, c.failed);
         final snap = await runPipeline(replay, c.from, c.to, c.at, liking: liking);
-        expect(replay.missing, isEmpty, reason: 'requests not recorded: the pipeline asked for something new');
+        // A bus's live data not recorded (a journey listed since the
+        // recording): it has none, as when Tramite doesn't know it; the
+        // snapshot says which. Anything else new fails: re-record.
+        bool live(String k) => k.contains('/v1/trips/');
+        expect(replay.missing.where((k) => !live(k)), isEmpty,
+            reason: 'requests not recorded: the pipeline asked for something new');
+        final noLive = {for (final k in replay.missing.where(live)) Uri.parse(k.split(' ')[1]).pathSegments.last};
         final again = await runPipeline(ReplayClient(c.calls, c.failed), c.from, c.to, c.at, liking: liking);
         expect(diff(snap, again), isEmpty, reason: 'the same replay must give the same result');
+        if (noLive.isNotEmpty) snap['liveNotRecorded'] = noLive.toList()..sort();
 
         final golden = File(f.path.replaceAll('.json.gz', '.${liking.name}.golden.json'));
         final text = const JsonEncoder.withIndent(' ').convert(snap);

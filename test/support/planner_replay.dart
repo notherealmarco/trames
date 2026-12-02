@@ -112,8 +112,16 @@ class PlannerCase {
   static PlannerCase load(File f) => fromJson(jsonDecode(utf8.decode(gzip.decode(f.readAsBytesSync()))) as Map<String, dynamic>);
 }
 
-/// What the last [runPipeline] built, for simulations on top of it.
-late ({List<RouteGroup> rows, List<Itinerary> planned, LiveRide? Function(Leg) liveOf, WalkCache walks, DateTime Function() clock}) lastContext;
+/// What the last [runPipeline] built, for simulations on top of it, and
+/// the journeys it left out as not worth taking.
+late ({
+  List<RouteGroup> rows,
+  List<Itinerary> planned,
+  LiveRide? Function(Leg) liveOf,
+  WalkCache walks,
+  DateTime Function() clock,
+  List<(Itinerary, LeftOut)> leftOut,
+}) lastContext;
 
 String _hm(DateTime t) => t.toUtc().toIso8601String().substring(11, 16);
 String _ride(Leg l) => '${l.routeShortName ?? l.mode}@${_hm(l.start)}[${l.tripId}] ${l.fromStopId}>${l.toStopId}';
@@ -128,7 +136,15 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
   DateTime clock() => at;
   final motis = MotisClient(baseUrl: kMotisUrl, client: client)..walkingSpeedKmh = walkingSpeedKmh;
   final walks = WalkCache(motis);
-  final search = RouteSearch(motis, walks: walks, policy: policy, rank: prefer.rank, stayOn: prefer.stayOn, trips: motis, clock: clock);
+  final leftOut = <(Itinerary, LeftOut)>[];
+  final search = RouteSearch(motis,
+      walks: walks,
+      policy: policy,
+      rank: prefer.rank,
+      stayOn: prefer.stayOn,
+      trips: motis,
+      clock: clock,
+      onLeftOut: (it, why) => leftOut.add((it, why)));
   final groups = await search.search(from, to, toName: 'dest');
   final its = [for (final g in groups) ...g.options];
 
@@ -210,16 +226,23 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return out;
   }
 
-  lastContext = (rows: rows, planned: its, liveOf: liveOf, walks: walks, clock: clock);
+  lastContext = (rows: rows, planned: its, liveOf: liveOf, walks: walks, clock: clock, leftOut: leftOut);
   return {
     'rows': [
       for (final g in rows)
         {
           'signature': g.signature,
           'section': kind(g.best),
+          if (g.hiddenBecause != null) 'showMore': g.hiddenBecause.runtimeType.toString(),
           'tags': [for (final t in g.tags) t.name],
           'options': [for (final it in g.options) journey(it)],
         },
+    ],
+    // Left out as not worth taking (each once, the first time).
+    'leftOut': [
+      ...{
+        for (final (it, why) in leftOut) '${why.name}: ${it.transitLegs.map(_ride).join(' + ')} ${_hm(it.start)}-${_hm(it.end)}',
+      },
     ],
   };
 }

@@ -989,6 +989,7 @@
   {
    "signature": "545",
    "section": "live",
+   "showMore": "StayOnReason",
    "tags": [],
    "options": [
     {
@@ -1032,6 +1033,7 @@
   {
    "signature": "163",
    "section": "predicted",
+   "showMore": "StayOnReason",
    "tags": [],
    "options": [
     {
@@ -1175,5 +1177,6 @@
     }
    ]
   }
- ]
+ ],
+ "leftOut": []
 }

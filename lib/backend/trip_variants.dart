@@ -432,3 +432,174 @@ class _Slot {
   /// The original ride is too short to offer (not among [variants]).
   final bool hidden;
 }
+
+/// [base] with, for each ride, the buses of [others] (the other journeys
+/// listed: their rides and those rides' alternatives) as more alternatives:
+/// a bus not offered yet that boards at the same stop and gets off at the
+/// same stop, so the journey around it stays as it is; or one of the same
+/// line the same way (headsign), ridden on to where this ride gets off
+/// (its own journey may change sooner). On the last ride another bus may
+/// get off elsewhere: it brings its own walk on to the destination (the
+/// planner gives at most a few alternatives per ride and skips some live
+/// buses it lists as journeys of their own). [base] itself when nothing is
+/// added.
+Itinerary withOtherJourneysRides(Itinerary base, Iterable<Itinerary> others) {
+  bool lastRide(List<Leg> legs, int i) => !legs.skip(i + 1).any((l) => l.transit);
+  Leg? walkAt(List<Leg> legs, int i) => i >= 0 && i < legs.length && !legs[i].transit ? legs[i] : null;
+
+  // Every bus the other journeys offer: the ride, its walk after it, and
+  // whether nothing is ridden after it in its journey.
+  final offered = <({Leg ride, Leg? walkAfter, bool last})>[];
+  for (final x in others) {
+    final legs = (x.base ?? x).legs;
+    for (var j = 0; j < legs.length; j++) {
+      final l = legs[j];
+      if (!l.transit || l.onBoard) continue;
+      final last = lastRide(legs, j);
+      offered.add((ride: l, walkAfter: walkAt(legs, j + 1), last: last));
+      for (final a in l.alternatives) {
+        final k = a.legs.indexWhere((x) => x.transit);
+        offered.add((ride: a.ride, walkAfter: walkAt(a.legs, k + 1), last: last));
+      }
+    }
+  }
+
+  var added = false;
+  final legs = [...base.legs];
+  for (var i = 0; i < legs.length; i++) {
+    final r = legs[i];
+    if (!r.transit || r.onBoard || r.fromStopId == null) continue;
+    final last = lastRide(legs, i);
+    final before = walkAt(legs, i - 1), after = walkAt(legs, i + 1);
+    // Like the planner's own alternatives: leaving after the ride before
+    // gets you there, and in time for the ride after (walks included).
+    final prev = legs.take(i).lastWhere((l) => l.transit, orElse: () => r);
+    final next = legs.skip(i + 1).firstWhere((l) => l.transit, orElse: () => r);
+    final earliest = identical(prev, r) ? null : prev.end.add(before?.duration ?? Duration.zero);
+    final latest = identical(next, r) ? null : next.start.subtract(after?.duration ?? Duration.zero);
+    final buses = {r.tripId, for (final a in r.alternatives) a.ride.tripId};
+    final more = <LegAlternative>[];
+    for (final o in offered) {
+      final c = o.ride;
+      if (c.tripId == null || buses.contains(c.tripId) || c.fromStopId != r.fromStopId) continue;
+      final sameStop = c.toStopId != null && c.toStopId == r.toStopId;
+      // The same line the same way (its journey may get off sooner, to
+      // change): it goes on to where this ride gets off.
+      final sameLine = !sameStop &&
+          c.routeShortName != null &&
+          c.routeShortName == r.routeShortName &&
+          c.headsign != null &&
+          c.headsign == r.headsign &&
+          r.toStopId != null;
+      // Otherwise, before a change: same stop to get off, or the change
+      // breaks. Last ride: anywhere, with its own walk to the destination.
+      if (!sameStop && !sameLine && !(last && o.last)) continue;
+      final ride = sameLine ? c.ridingTo(r) : c;
+      if (earliest != null && ride.start.isBefore(earliest)) continue;
+      if (latest != null && ride.end.isAfter(latest)) continue;
+      final walkOn = sameStop || sameLine ? after : o.walkAfter;
+      buses.add(c.tripId);
+      more.add(LegAlternative([?before, ride, ?walkOn]));
+    }
+    if (more.isEmpty) continue;
+    legs[i] = r.withAlternatives([...r.alternatives, ...more]);
+    added = true;
+  }
+  if (!added) return base;
+  return Itinerary(
+      start: base.start,
+      end: base.end,
+      legs: legs,
+      transfers: base.transfers,
+      walkSlots: base.walkSlots,
+      walkOptions: base.walkOptions,
+      rideChoices: base.rideChoices,
+      missedConnection: base.missedConnection,
+      hiddenBecause: base.hiddenBecause,
+      hiddenRides: base.hiddenRides);
+}
+
+/// [it] opened for swiping, with the buses of [others] added to its rides
+/// ([withOtherJourneysRides]): the same rides chosen, found by trip and
+/// timetable time (adding buses moves the positions), walked slots kept.
+/// Exactly as before when nothing is added.
+TripVariants openJourney(
+  Itinerary it,
+  Iterable<Itinerary> others, {
+  WalkCache? walks,
+  WalkPolicy policy = kWalkPolicy,
+  PlanTime when = const PlanTime(),
+  DateTime Function()? clock,
+}) {
+  final base = it.base ?? it;
+  final more = withOtherJourneysRides(base, others);
+  if (identical(more, base)) {
+    return TripVariants(base,
+        walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, policy: policy, when: when, clock: clock, hide: it.hiddenRides);
+  }
+  // Not [Itinerary.rideChoices]: those are positions among the buses
+  // before any was added (walking among them too): the rides are matched
+  // below, walked slots come from [Itinerary.walkSlots].
+  final used = it.transitLegs.toList();
+  final tv = TripVariants(more,
+      walks: walks,
+      walkSlots: it.walkSlots,
+      policy: policy,
+      when: when,
+      clock: clock,
+      alwaysOffer: {for (final l in used) rideKey(l)},
+      hide: it.hiddenRides);
+  if (used.length != tv.slotCount - it.walkSlots.length) return tv;
+  final choice = tv.choices;
+  var u = 0;
+  for (var s = 0; s < tv.slotCount; s++) {
+    if (it.walkSlots.contains(s)) continue;
+    final ride = used[u++];
+    final rides = tv.variantCount(s) - (tv.walkIndex(s) == null ? 0 : 1);
+    for (var v = 0; v < rides; v++) {
+      if (tv.rideOf(s, v).tripId == ride.tripId && tv.rideOf(s, v).planned == ride.planned) choice[s] = v;
+    }
+  }
+  tv.restore(choice);
+  return tv;
+}
+
+/// The swipe for [now], a journey [applyLiveTimes] gave: its buses at their
+/// live times, each slot on the ride [now] uses (found by trip and timetable
+/// time) or walked as [now] walks it, even when the mix misses a connection
+/// ([now] says so). Not by position: what is offered can change between
+/// updates (a bus gone, a time hidden), and a missed mix would otherwise go
+/// back to the planner's rides, showing other buses than the journey's.
+TripVariants variantsFor(
+  Itinerary now, {
+  WalkCache? walks,
+  WalkPolicy policy = kWalkPolicy,
+  PlanTime when = const PlanTime(),
+  DateTime Function()? clock,
+}) {
+  final used = now.transitLegs.toList();
+  final tv = TripVariants(now.base ?? now,
+      walks: walks,
+      walkSlots: now.walkSlots,
+      policy: policy,
+      when: when,
+      clock: clock,
+      alwaysOffer: {for (final l in used) rideKey(l)},
+      hide: now.hiddenRides);
+  if (used.length != tv.slotCount - now.walkSlots.length) return tv;
+  final choice = tv.choices;
+  var u = 0;
+  for (var s = 0; s < tv.slotCount; s++) {
+    if (now.walkSlots.contains(s)) {
+      choice[s] = tv.walkIndex(s) ?? choice[s];
+      continue;
+    }
+    final ride = used[u++];
+    final rides = tv.variantCount(s) - (tv.walkIndex(s) == null ? 0 : 1);
+    for (var v = 0; v < rides; v++) {
+      if (tv.rideOf(s, v).tripId == ride.tripId && tv.rideOf(s, v).planned == ride.planned) choice[s] = v;
+    }
+  }
+  tv.restore(choice);
+  return tv;
+}

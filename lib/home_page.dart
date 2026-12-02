@@ -321,14 +321,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final now = applyLiveTimes(v.current, _liveOf,
         walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, pinned: _pinnedSlots);
     if (!identical(now, v.current)) {
-      variants = TripVariants(now.base!,
-          walks: walkCache,
-          walkSlots: now.walkSlots,
-          choices: now.rideChoices,
-          policy: appSettings.walkPolicy,
-          when: _planWhen,
-          alwaysOffer: {for (final l in now.transitLegs) rideKey(l)},
-          hide: now.hiddenRides);
+      // The swipe shows the rides the journey has (by trip, not position).
+      variants = variantsFor(now, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
       final swapped = !_sameRides(now, selected!);
       selected = now;
       if (swapped) {
@@ -2001,14 +1995,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       sheet.animateTo(M3EBottomSheetValue.collapsed);
     }
     // Rebuild the swipeable trip from the planner's original, with the rides
-    // the walk rules replaced still walked by default.
-    final v = TripVariants(it.base ?? it,
-        walks: walkCache,
-        walkSlots: it.walkSlots,
-        choices: it.rideChoices,
-        policy: appSettings.walkPolicy,
-        when: _planWhen,
-        hide: it.hiddenRides);
+    // the walk rules replaced still walked by default, and the buses of the
+    // other journeys listed that do the same stretch as more to swipe to.
+    final v = openJourney(it, _routeItineraries, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
     setState(() {
       variants = v;
       selected = v.current;

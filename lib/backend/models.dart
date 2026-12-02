@@ -429,6 +429,42 @@ class Leg {
   /// Same leg with a different set of alternatives.
   Leg withAlternatives(List<LegAlternative> alts) => _copy(alternatives: alts);
 
+  /// This bus ridden to where [same] gets off ([same]: a ride of the same
+  /// line, the same way, from the same stop): its stop, path and timetable
+  /// ride time. The times there are estimates until live data gives them.
+  Leg ridingTo(Leg same) {
+    final ride = same.plannedArrival.difference(same.planned);
+    return Leg(
+      mode: mode,
+      transit: transit,
+      start: start,
+      end: start.add(ride),
+      fromName: fromName,
+      toName: same.toName,
+      from: from,
+      to: same.to,
+      points: same.points,
+      distanceMeters: same.distanceMeters,
+      routeShortName: routeShortName,
+      routeColor: routeColor,
+      routeTextColor: routeTextColor,
+      headsign: headsign,
+      tripId: tripId,
+      backendTripId: backendTripId,
+      realtime: realtime,
+      delaySeconds: delaySeconds,
+      arrivalDelaySeconds: delaySeconds,
+      intermediateStops: same.intermediateStops,
+      via: same.via,
+      origin: origin,
+      fromStopId: fromStopId,
+      toStopId: same.toStopId,
+      onBoard: onBoard,
+      plannedStart: planned,
+      plannedEnd: planned.add(ride),
+    );
+  }
+
   Leg _copy({DateTime? start, DateTime? end, List<LegAlternative>? alternatives, DateTime? plannedStart, DateTime? plannedEnd}) {
     return Leg(
       mode: mode,

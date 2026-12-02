@@ -212,7 +212,11 @@ Itinerary applyLiveTimes(
       final choice = tv.choices;
       var u = 0;
       for (var s = 0; s < tv.slotCount; s++) {
-        if (it.walkSlots.contains(s)) continue;
+        // Walked: walking, wherever it now stands among the variants.
+        if (it.walkSlots.contains(s)) {
+          choice[s] = tv.walkIndex(s) ?? choice[s];
+          continue;
+        }
         final ride = used[u++];
         final cover = coverOf[rideKey(ride)];
         if (cover != null && (pinned.contains(s) || variantOf(s, cover) == null)) coverOf.remove(rideKey(ride));

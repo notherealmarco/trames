@@ -7,8 +7,10 @@ library;
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:roma_transit/backend/backend.dart';
 import 'package:roma_transit/backend/live_connection.dart';
+import 'package:roma_transit/near_buses.dart';
 
 const pugliese = 'it-Lazio-Rome_71527';
 
@@ -52,5 +54,24 @@ void main() {
     final area = await first('bbox=41.88000,12.47000,41.91000,12.51000');
     // ignore: avoid_print
     print('line 60: ${line.length} buses, area: ${TramiteClient.parseVehicles(area).length} buses');
+  });
+
+  test("two areas at once (the map's and the one around you), both kept up to date", () async {
+    await t.loadCoverage();
+    final map = <int>[], near = <int>[];
+    final a = live.subscribe('bbox=41.86000,12.44000,41.92000,12.53000', (d) => map.add(TramiteClient.parseVehicles(d).length));
+    final b = live.subscribe(
+        TramiteClient.bboxTopic(NearBuses.around(const LatLng(41.9016, 12.5185), 1200)),
+        (d) => near.add(TramiteClient.parseVehicles(d).length));
+    final until = DateTime.now().add(const Duration(seconds: 20));
+    while (DateTime.now().isBefore(until) && (map.length < 2 || near.length < 2)) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    a.cancel();
+    b.cancel();
+    // ignore: avoid_print
+    print('map area updates (buses): $map; around you: $near');
+    expect(map.length, greaterThanOrEqualTo(2));
+    expect(near.length, greaterThanOrEqualTo(2));
   });
 }

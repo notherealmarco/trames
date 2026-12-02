@@ -44,6 +44,37 @@ void main() {
     expect(groups.map((g) => g.signature), ['60 › 19BUS', '60 › 62']); // the 62 has no line in common
     expect(groups.first.options.map((it) => it.start), [_m(0), _m(40)]);
   });
+
+  test('the last ride may get off elsewhere and still be the same route; an earlier ride may not', () {
+    // Nomentana -> Via Jacopone da Todi: the 60 gets off at Lgo Pugliese,
+    // the 66 at Graf (406 m away), the 66 being among the 60's alternatives.
+    const nomentana = LatLng(41.912588, 12.506382), pugliese = LatLng(41.946303, 12.553862), graf = LatLng(41.94265, 12.55185);
+    const dest = LatLng(41.944328, 12.5536546);
+    expect(distanceMeters(pugliese, graf), greaterThan(300));
+    final search = RouteSearch(_NoPlanner(), clock: () => _t0);
+    Itinerary direct(String line, LatLng off, int dep, List<String> alts) => Itinerary(
+        start: _m(dep), end: _m(dep + 35), transfers: 0, legs: [
+          _ride(line, nomentana, off, dep, dep + 30, alts: [
+            for (final l in alts)
+              LegAlternative([_walk(nomentana, nomentana, 0, 0), _ride(l, nomentana, graf, dep + 2, dep + 31), _walk(graf, dest, 0, 0)]),
+          ]),
+          _walk(off, dest, dep + 30, dep + 35),
+        ]);
+    final one = search.group([direct('60', pugliese, 0, ['66']), direct('66', graf, 10, [])]);
+    expect(one.map((g) => g.signature), ['60'], reason: 'one route, 60 / 66');
+    expect(one.single.options.length, 2);
+
+    // The same two rides followed by another one: getting off 406 m apart
+    // means changing at different stops, so two routes.
+    Itinerary twoRides(String line, LatLng off, int dep, List<String> alts) => Itinerary(
+        start: _m(dep), end: _m(dep + 50), transfers: 1, legs: [
+          ...direct(line, off, dep, alts).legs.take(1),
+          _walk(off, off, dep + 30, dep + 32),
+          _ride('344', off, dest, dep + 35, dep + 50),
+        ]);
+    final two = search.group([twoRides('60', pugliese, 0, ['66']), twoRides('66', graf, 10, [])]);
+    expect(two.length, 2);
+  });
 }
 
 class _NoPlanner implements TripPlanner {

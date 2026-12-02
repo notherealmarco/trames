@@ -559,7 +559,10 @@ class RouteSearch {
     final max = policy.maxAlternativeStopDistanceMeters;
     Set<String> lines(Leg l) => {l.routeShortName ?? l.mode, for (final x in l.alternatives) x.line};
     for (var i = 0; i < ra.length; i++) {
-      if (distanceMeters(ra[i].from, rb[i].from) > max || distanceMeters(ra[i].to, rb[i].to) > max) return false;
+      // The last ride may get off anywhere: each walks you on to the
+      // destination (as its alternatives may, see [trimAlternatives]).
+      final last = i == ra.length - 1;
+      if (distanceMeters(ra[i].from, rb[i].from) > max || (!last && distanceMeters(ra[i].to, rb[i].to) > max)) return false;
       if (lines(ra[i]).intersection(lines(rb[i])).isEmpty) return false;
     }
     return true;

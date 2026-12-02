@@ -45,6 +45,10 @@ class BoardDetector {
     this.behindMeters = 20,
     this.lookMeters = 1000,
     this.sureAfterNo = 2,
+    this.sureMeters = 100,
+    this.sureFixes = 1,
+    this.rivalsLeftBehind = false,
+    this.metFirst = true,
     this.keepTrack = const Duration(minutes: 10),
     this.snooze = const Duration(minutes: 1),
   });
@@ -81,6 +85,24 @@ class BoardDetector {
   /// Good fixes while moving, in a row, to board you on a bus you said
   /// "no" to.
   final int sureAfterNo;
+
+  /// To board without asking, its fixes taken while you moved must be this
+  /// close to you (plus your accuracy)...
+  final double sureMeters;
+
+  /// ...this many in a row.
+  final int sureFixes;
+
+  /// Whether a bus that was with you but is falling behind (left at the
+  /// stop) stops being a rival. Off: the estimate of the bus you're on can
+  /// lag as it leaves, and look left behind (simulated rides: 30 of 200
+  /// boarded a bus running alongside instead; none with it off).
+  final bool rivalsLeftBehind;
+
+  /// Whether a bus that wasn't with you while you stood (at the stop) needs
+  /// one more such fix: as you leave, another bus may pass close by before
+  /// yours sends a good fix.
+  final bool metFirst;
 
   /// How much of your track is kept.
   final Duration keepTrack;
@@ -123,6 +145,7 @@ class BoardDetector {
       looked.add(id);
       final bus = _buses[id] ??= _Bus();
       bus.drawn = b.drawn;
+      bus.lastSeen = now;
       bus.estimated = b.drawn != b.fix;
       bus.seen.add((t: now, m: distanceMeters(here, b.drawn)));
       bus.seen.removeWhere((s) => now.difference(s.t) > const Duration(seconds: 20));
@@ -135,11 +158,18 @@ class BoardDetector {
       if (good) {
         bus.lastGood = b.fixTime;
         // Still together at a stop doesn't undo having moved together.
-        if (moving) bus.movingGood++;
+        if (!moving) bus.metStill = true;
+        if (moving) {
+          bus.movingGood++;
+          final close = d <= sureMeters + math.min(you.accuracy, maxAccuracyMeters);
+          bus.movingClose = close ? bus.movingClose + 1 : 0;
+        }
       } else {
         // It went on without you.
         bus.lastGood = null;
         bus.movingGood = 0;
+        bus.movingClose = 0;
+        bus.metStill = false;
       }
       if (BoardLog.enabled) {
         BoardLog.write('fix', {
@@ -156,7 +186,9 @@ class BoardDetector {
       }
       if (kDebugMode && good) debugPrint('board: $id fix ${b.fixTime.toIso8601String()} ${d.round()} m from you then');
     }
-    _buses.removeWhere((id, _) => !looked.contains(id));
+    // A bus missing from the feed for a while (Rome's drops one now and then
+    // for a version or two) is kept: still a rival, though not asked about.
+    _buses.removeWhere((id, b) => !looked.contains(id) && now.difference(b.lastSeen!) > fixWindow);
 
     // Buses that have been where you were, lately.
     bool recentGood(_Bus b) => b.lastGood != null && now.difference(b.lastGood!) <= fixWindow;
@@ -170,7 +202,10 @@ class BoardDetector {
     // still move: fixes are a minute old, you may have got off since.
     bool confirmed(String id) {
       final b = _buses[id]!;
-      return b.lastGood == b.fixTime && b.movingGood >= (_refused.contains(id) ? sureAfterNo : 1);
+      final need = _refused.contains(id)
+          ? math.max(sureAfterNo, sureFixes)
+          : (b.metStill || !metFirst ? sureFixes : sureFixes + 1);
+      return b.lastGood == b.fixTime && b.movingClose >= need;
     }
 
     // Not one drawn falling behind you: it stayed (at the stop) while you left.
@@ -180,17 +215,17 @@ class BoardDetector {
     // Rivals: buses that moved with you (a good fix taken while you moved),
     // or were with you and aren't falling behind; one left at the stop
     // you came from is no rival.
-    final rivals = [for (final id in withYou) if (_buses[id]!.movingGood > 0 || !behind(id)) id];
+    final rivals = [for (final id in withYou) if (!rivalsLeftBehind || _buses[id]!.movingGood > 0 || !behind(id)) id];
     final pick = withYou.where((id) => journey.contains(id) && confirmed(id)).firstOrNull ??
         (rivals.length == 1 && confirmed(rivals.single) ? rivals.single : null);
     final moving = _movingNow(now);
-    if (pick != null && moving) return (id: pick, sure: true);
+    if (pick != null && moving && looked.contains(pick)) return (id: pick, sure: true);
     if (!moving) return null;
     String? nearest(bool Function(String id) ok, double within) {
       String? best;
       var bestM = within;
       for (final MapEntry(key: id, value: b) in _buses.entries) {
-        if (_snoozed(id, now) || !ok(id)) continue;
+        if (!looked.contains(id) || _snoozed(id, now) || !ok(id)) continue;
         final m = distanceMeters(here, b.drawn!);
         if (m <= bestM) {
           bestM = m;
@@ -203,7 +238,7 @@ class BoardDetector {
     // Several were with you (a stop of many lines): the one drawn clearly
     // nearest, once there is one (just after leaving, the estimate of the
     // bus you're on may still lag behind the others); until then, none.
-    var open = [for (final id in withYou) if (!_snoozed(id, now) && !behind(id)) id];
+    var open = [for (final id in withYou) if (looked.contains(id) && !_snoozed(id, now) && !behind(id)) id];
     final journeyBus = open.where(journey.contains).firstOrNull;
     // Buses the estimate moves beat those it holds (waiting at their first
     // stop, off route): you're moving.
@@ -226,7 +261,7 @@ class BoardDetector {
     _dismissed[id] = now;
     _dismissed.removeWhere((_, t) => now.difference(t) >= snooze);
     _refused.add(id);
-    _buses[id]?.movingGood = 0; // boarded without asking only on new fixes
+    _buses[id]?.movingClose = 0; // boarded without asking only on new fixes
   }
 
   bool _snoozed(String id, DateTime now) {
@@ -298,6 +333,9 @@ class _Pos {
 class _Bus {
   LatLng? drawn;
 
+  /// When it was last among the buses around you.
+  DateTime? lastSeen;
+
   /// Whether [drawn] is an estimate (Tramite's position_estimate), not its fix.
   bool estimated = false;
 
@@ -310,4 +348,11 @@ class _Bus {
 
   /// Good fixes taken while you moved, since the last bad one.
   int movingGood = 0;
+
+  /// Of those, in a row, within [BoardDetector.sureMeters] of you.
+  int movingClose = 0;
+
+  /// Whether a good fix was taken while you stood (with it at the stop),
+  /// since the last bad one.
+  bool metStill = false;
 }

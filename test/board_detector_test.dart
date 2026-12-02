@@ -69,7 +69,8 @@ void main() {
     double you(double t) => 7 * t;
     final r = _run(you, {'3': _bus(you, drawn: you), '8': _bus((t) => 2000)});
     expect(r.asked, {'3': 5});
-    expect(r.sure, {'3': 40});
+    // Not met at a stop: two fixes taken while moving (seen at 40 s, 75 s).
+    expect(r.sure, {'3': 75});
   });
 
   test('waiting at a stop while buses come and go: nothing', () {

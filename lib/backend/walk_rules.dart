@@ -17,7 +17,22 @@ class WalkPolicy {
     this.maxRideWalk,
     this.maxStayOnWalk = const Duration(minutes: 10),
     this.earlierRideWait = const Duration(minutes: 30),
+    this.pointlessWalkSaved = const Duration(minutes: 3),
+    this.minWalkSaved = const Duration(minutes: 5),
   });
+
+  /// A journey by bus that walks at most this much less than walking the
+  /// whole way is left out: taking a bus (waiting for it, maybe changing)
+  /// to walk a minute or two less makes no sense, and it can't get you
+  /// there more than that sooner (the time it saves is walking it saves,
+  /// less the wait).
+  final Duration pointlessWalkSaved;
+
+  /// A journey by bus that walks less than this much less than walking the
+  /// whole way is listed only under "show more" (it may still be wanted,
+  /// e.g. in the rain or with a suitcase). At most [pointlessWalkSaved]:
+  /// none.
+  final Duration minWalkSaved;
 
   /// An earlier bus that gets you there no sooner is still taken when you
   /// leave at most this much before: that much more waiting on the way,

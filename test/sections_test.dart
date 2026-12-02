@@ -12,8 +12,8 @@ final _t0 = DateTime.now().add(const Duration(minutes: 5));
 DateTime _m(int min) => _t0.add(Duration(minutes: min));
 const _a = LatLng(41.936, 12.514), _b = LatLng(41.910, 12.530);
 
-Leg _walk(int s, int e) => Leg(
-    mode: 'WALK', transit: false, start: _m(s), end: _m(e), fromName: '', toName: '', from: _a, to: _a,
+Leg _walk(int s, int e, [LatLng at = _a]) => Leg(
+    mode: 'WALK', transit: false, start: _m(s), end: _m(e), fromName: '', toName: '', from: at, to: at,
     points: const [], distanceMeters: 100);
 Leg _ride(String line, String trip, int s, int e, {bool live = false, List<LegAlternative> alts = const []}) => Leg(
     mode: 'BUS', transit: true, start: _m(s), end: _m(e), fromName: '', toName: '', from: _a, to: _b,
@@ -29,8 +29,8 @@ class _NoPlanner implements TripPlanner {
 
 void main() {
   final alt135 = LegAlternative([_ride('135', 'b135', 23, 32, live: true)]);
-  final mr728a = _it([_walk(0, 4), _ride('MR728A', 'mr', 4, 13, alts: [alt135]), _walk(13, 19)]);
-  final live135 = _it([_walk(18, 23), _ride('135', 'b135', 23, 32, live: true), _walk(32, 38)]);
+  final mr728a = _it([_walk(0, 4), _ride('MR728A', 'mr', 4, 13, alts: [alt135]), _walk(13, 19, _b)]);
+  final live135 = _it([_walk(18, 23), _ride('135', 'b135', 23, 32, live: true), _walk(32, 38, _b)]);
   String section(Itinerary it) => it.transitLegs.every((l) => l.realtime) ? 'live' : 'scheduled';
 
   test('without sections they share a row (the old behaviour)', () {

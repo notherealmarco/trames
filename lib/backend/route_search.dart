@@ -81,27 +81,35 @@ class RouteGroup {
   /// Walking the whole way.
   bool get isWalk => best.walkOnly;
 
-  /// Under "show more": staying on one of its buses takes you there about
-  /// as soon (see [Itinerary.hiddenBecause]).
-  StayOnReason? get hiddenBecause => best.hiddenBecause;
+  /// Under "show more", and why (see [Itinerary.hiddenBecause]).
+  HiddenReason? get hiddenBecause => best.hiddenBecause;
+}
+
+/// Why [RouteSearch.group] leaves a journey out.
+enum LeftOut {
+  /// It walks at most [WalkPolicy.pointlessWalkSaved] less than walking the
+  /// whole way.
+  littleWalkSaved,
+
+  /// Its last bus takes you away from the destination, for nothing.
+  lastBusOfNoUse,
 }
 
 class RouteSearch {
   RouteSearch(
     this.planner, {
     this.profiles = kDefaultProfiles,
-    this.maxPerGroup = 4,
     this.walks,
     this.policy = kWalkPolicy,
     this.rank = kRankPolicy,
     this.stayOn = kStayOnPolicy,
     this.trips,
+    this.onLeftOut,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final TripPlanner planner;
   final List<PlanProfile> profiles;
-  final int maxPerGroup;
 
   /// Walking routes; without them no ride is replaced by walking.
   final WalkCache? walks;
@@ -114,6 +122,10 @@ class RouteSearch {
 
   /// Where runs go, for rule 2; without it nothing is put under "show more".
   final TripDetails? trips;
+
+  /// Told of each journey [group] leaves out as not worth taking, and why
+  /// (for tests and logs).
+  final void Function(Itinerary it, LeftOut why)? onLeftOut;
   final DateTime Function() _clock;
 
   /// Journeys for someone riding [ride] now (needs an [OnBoardPlanner]):
@@ -192,6 +204,55 @@ class RouteSearch {
       );
     }
     return group(all, when: when);
+  }
+
+  /// Journeys by bus measured against walking the whole way (when the
+  /// planner gives it): one that walks at most
+  /// [WalkPolicy.pointlessWalkSaved] less is left out, one that walks less
+  /// than [WalkPolicy.minWalkSaved] less goes under "show more"
+  /// ([LittleWalkSaved]). E.g. Pinciano to Nomentana/Regina Margherita,
+  /// 18 min on foot: the 80 from Fiume, walking 16 of its 18 min, is left
+  /// out; the 90 from Porta Pia, walking 14, is under "show more" for "a
+  /// bit" of walking. Also left out: a last bus that gets off farther from
+  /// where you're going than it boards, when walking on from where it is
+  /// boarded gets you there no later (a 92 one stop the wrong way, from
+  /// Salaria/Aniene). Worked out anew at every call: live times move the
+  /// journeys. The bus you're on is never left out.
+  List<Itinerary> _worthTaking(Iterable<Itinerary> all) {
+    final walk = all.where((it) => it.walkOnly).firstOrNull?.walkTime;
+    final out = <Itinerary>[];
+    for (var it in all) {
+      if (it.hiddenBecause is LittleWalkSaved) it = it.unhidden();
+      if (it.walkOnly || it.legs.any((l) => l.onBoard)) {
+        out.add(it);
+        continue;
+      }
+      if (_lastBusOfNoUse(it)) {
+        onLeftOut?.call(it, LeftOut.lastBusOfNoUse);
+        continue;
+      }
+      final saved = walk == null ? null : walk - it.walkTime;
+      if (saved != null && saved <= policy.pointlessWalkSaved) {
+        onLeftOut?.call(it, LeftOut.littleWalkSaved);
+        continue;
+      }
+      // This reason wins over one given before (e.g. staying on a bus,
+      // given before live times walked the change it saved).
+      if (saved != null && saved < policy.minWalkSaved) it = it.hiddenFor(LittleWalkSaved(walk: walk!, saved: saved));
+      out.add(it);
+    }
+    return out;
+  }
+
+  /// The last bus of [it] gets off farther from the destination than it
+  /// boards, and walking on from where it is boarded arrives no later.
+  bool _lastBusOfNoUse(Itinerary it) {
+    final last = it.transitLegs.last, to = it.legs.last.to;
+    final from = distanceMeters(last.from, to);
+    if (distanceMeters(last.to, to) <= from) return false;
+    final on = walks?.lookup(last.from, to)?.duration ??
+        Duration(seconds: (from * 1.3 / (walkingSpeedKmh / 3.6)).round()); // streets aren't straight
+    return !last.start.add(on).isAfter(it.end);
   }
 
   /// Keeps only alternatives that board and get off near the planned ride's
@@ -429,6 +490,8 @@ class RouteSearch {
     final now = _clock().subtract(const Duration(minutes: 1));
     final unique = <String, Itinerary>{};
     for (var it in all) {
+      // Whether it saves enough walking is worked out below, anew.
+      if (it.hiddenBecause is LittleWalkSaved) it = it.unhidden();
       // Its first ride has left: gone (unless it starts on the vehicle
       // you're already on). Still to leave, but you can't be at its stop in
       // time: listed as a missed connection, its next bus a swipe away.
@@ -447,36 +510,34 @@ class RouteSearch {
       if (prev == null || (prevHidden && !hidden) || (prevHidden == hidden && _better(it, prev))) unique[key] = it;
     }
 
-    // Journeys under "show more" form their own groups.
-    final groups = <String, List<Itinerary>>{};
-    for (final it in unique.values) {
-      final section = sectionOf?.call(it) ?? '';
-      (groups['$section|${it.hiddenBecause == null ? '' : 'hidden:'}${it.signature}'] ??= []).add(it);
-    }
-    // Routes that differ only by which interchangeable line they take (60 ›
-    // 19BUS and 60 › 3BUS, when the 3BUS is an alternative of the 19BUS) show
-    // the same split pill: one route, its earliest departure first.
+    // One row per way to go: a journey joins a row when it is
+    // interchangeable with the row's first journey (each journey checked,
+    // not only the first of its line), in the same list section; journeys
+    // under "show more" form their own rows. Walking the whole way is one
+    // option.
     final merged = <List<Itinerary>>[];
-    for (final g in groups.values.map((v) => v..sort(order)).toList()..sort((a, b) => order(a.first, b.first))) {
-      final same = g.first.walkOnly
+    // Judged after the dedupe: the version of a journey that is kept (shown
+    // rather than under "show more", the one walking least) is judged.
+    for (final it in _worthTaking(unique.values)..sort(order)) {
+      final same = it.walkOnly
           ? null
           : merged
               .where((m) =>
-                  (m.first.hiddenBecause == null) == (g.first.hiddenBecause == null) &&
-                  sectionOf?.call(m.first) == sectionOf?.call(g.first) &&
-                  _interchangeable(m.first, g.first))
+                  !m.first.walkOnly &&
+                  (m.first.hiddenBecause == null) == (it.hiddenBecause == null) &&
+                  sectionOf?.call(m.first) == sectionOf?.call(it) &&
+                  _interchangeable(m.first, it))
               .firstOrNull;
       if (same == null) {
-        merged.add(g);
+        merged.add([it]);
       } else {
-        same
-          ..addAll(g)
-          ..sort(order);
+        same.add(it);
       }
     }
-    final result = [
-      for (final m in merged) RouteGroup(m.first.signature, m.take(m.first.walkOnly ? 1 : maxPerGroup).toList()),
-    ]..sort((a, b) => order(a.best, b.best));
+    // Every journey of a row stays in it: the row shows the first, the
+    // others are buses to swipe to once opened and are followed live.
+    final result = [for (final m in merged) RouteGroup(m.first.signature, m.first.walkOnly ? [m.first] : m)];
+    result.sort((a, b) => order(a.best, b.best));
     if (result.isEmpty) return result;
 
     // Tags describe the journeys listed normally that can be made.

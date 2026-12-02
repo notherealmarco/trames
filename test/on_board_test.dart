@@ -169,7 +169,7 @@ void main() {
     test('a change must save max(5 min, 15%) per change, else it goes under "show more"', () async {
       // Staying on: S5 at +20, then ~110 s on foot: about +21.8.
       final out = await check([change(18, 1), change(15, 1), change(13, 2), change(11, 2)]);
-      final byEnd = {for (final it in out) if (it.transfers > 0) it.end: it.hiddenBecause?.line};
+      final byEnd = {for (final it in out) if (it.transfers > 0) it.end: (it.hiddenBecause as StayOnReason?)?.line};
       expect(byEnd, {_m(18): '64', _m(15): null, _m(13): '64', _m(11): null});
     });
 

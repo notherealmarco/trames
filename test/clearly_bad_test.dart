@@ -102,8 +102,9 @@ void main() {
       // Staying on: S5 at 25, ~110 s on foot -> ~26.8; 2 changes x max(5, 25%) needed.
       final out = await check([threeBuses(24)]);
       final hidden = out.firstWhere((it) => it.transfers == 2);
-      expect(hidden.hiddenBecause?.line, '63');
-      expect(hidden.hiddenBecause?.changesSaved, 2);
+      final why = hidden.hiddenBecause! as StayOnReason;
+      expect(why.line, '63');
+      expect(why.changesSaved, 2);
       final stay = out.firstWhere((it) => it.transfers == 0);
       expect(stay.transitLegs.single.routeShortName, '63');
       expect(stay.transitLegs.single.toStopId, 's5');

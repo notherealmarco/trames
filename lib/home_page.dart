@@ -2840,14 +2840,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   List<RouteGroup> _shown(String kind) =>
       routes.where((g) => !g.isWalk && g.hiddenBecause == null && _routeKind(g) == kind).toList();
 
-  /// Journeys of a section under "show more" (see checkStayingOn).
+  /// Journeys of a section under "show more" (see checkStayingOn and
+  /// RouteSearch.group).
   List<RouteGroup> _hidden(String? kind) => kind == null || kind == 'walk'
       ? const []
       : routes.where((g) => !g.isWalk && g.hiddenBecause != null && _routeKind(g) == kind).toList();
 
-  /// A section's journeys; those staying on a bus would beat end in one
-  /// expandable "N more journeys" item, each saying which line already
-  /// takes you there.
+  /// A section's journeys; those staying on a bus would beat, or that
+  /// save little walking, end in one expandable "N more journeys" item,
+  /// each saying why.
   Widget _routeList(List<RouteGroup> list, List<RouteGroup> hidden) {
     Widget row(RouteGroup g) => RouteGroupRow(
           group: g,
@@ -2871,12 +2872,19 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                   child: Row(children: [
-                    Icon(Icons.event_seat_rounded, size: 16, color: cs.onSurfaceVariant),
+                    Icon(
+                        hidden[j].hiddenBecause is LittleWalkSaved
+                            ? Icons.directions_walk_rounded
+                            : Icons.event_seat_rounded,
+                        size: 16,
+                        color: cs.onSurfaceVariant),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        context.l10n.hiddenJourneyReason(lineName(hidden[j].hiddenBecause!.line),
-                            hm(hidden[j].hiddenBecause!.arrival), hidden[j].hiddenBecause!.changesSaved),
+                        switch (hidden[j].hiddenBecause!) {
+                          StayOnReason r => context.l10n.hiddenJourneyReason(lineName(r.line), hm(r.arrival), r.changesSaved),
+                          LittleWalkSaved r => context.l10n.littleWalkSavedReason(r.walk.inMinutes, r.saved.inMinutes), // as the list shows minutes
+                        },
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
                       ),
                     ),

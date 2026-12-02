@@ -10,28 +10,36 @@ enum WalkLiking {
       maxRideWalk: Duration(minutes: 5),
       suggestWalkMax: Duration(minutes: 8),
       maxStayOnWalk: Duration(minutes: 5),
-      shortRideSlack: Duration.zero),
+      shortRideSlack: Duration.zero,
+      minWalkSaved: Duration(minutes: 3)),
 
   /// Up to 12 min.
   aBit(
       maxRideWalk: Duration(minutes: 12),
       suggestWalkMax: Duration(minutes: 15),
       maxStayOnWalk: Duration(minutes: 12),
-      shortRideSlack: Duration(minutes: 1)),
+      shortRideSlack: Duration(minutes: 1),
+      minWalkSaved: Duration(minutes: 5)),
 
   /// Any walk that isn't slower (up to [WalkPolicy.maxWalkKm]).
   aLot(
       maxRideWalk: null,
       suggestWalkMax: Duration(minutes: 30),
       maxStayOnWalk: Duration(minutes: 20),
-      shortRideSlack: Duration(minutes: 3));
+      shortRideSlack: Duration(minutes: 3),
+      minWalkSaved: Duration(minutes: 7));
 
   const WalkLiking({
     required this.maxRideWalk,
     required this.suggestWalkMax,
     required this.maxStayOnWalk,
     required this.shortRideSlack,
+    required this.minWalkSaved,
   });
+
+  /// A journey by bus that walks less than this much less than walking the
+  /// whole way goes under "show more" (see WalkPolicy.minWalkSaved).
+  final Duration minWalkSaved;
 
   /// A bus ride of 4 min or less is walked when walking arrives at most
   /// this much later.
@@ -48,6 +56,7 @@ enum WalkLiking {
         suggestWalkMax: suggestWalkMax,
         maxStayOnWalk: maxStayOnWalk,
         shortRideSlack: shortRideSlack,
+        minWalkSaved: minWalkSaved,
       );
 }
 

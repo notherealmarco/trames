@@ -191,13 +191,17 @@ class Itinerary {
   /// (see [duplicateWindow]). Worked out again at every live update.
   final Set<String> hiddenRides;
 
-  /// Shown only under "show more": staying on one of this journey's buses
-  /// gets you there about as soon with fewer changes (see checkStayingOn).
-  /// Null for journeys listed normally.
-  final StayOnReason? hiddenBecause;
+  /// Shown only under "show more", and why: staying on one of this
+  /// journey's buses gets you there about as soon with fewer changes (see
+  /// checkStayingOn), or it saves little walking (see
+  /// RouteSearch.group). Null for journeys listed normally.
+  final HiddenReason? hiddenBecause;
 
   /// Same journey, listed under "show more" for [reason].
-  Itinerary hiddenFor(StayOnReason reason) => _copy(hiddenBecause: reason);
+  Itinerary hiddenFor(HiddenReason reason) => _copy(hiddenBecause: reason);
+
+  /// Same journey, listed normally.
+  Itinerary unhidden() => _copy(unhide: true);
 
   final DateTime start;
   final DateTime end;
@@ -230,7 +234,8 @@ class Itinerary {
   /// Same journey with other [legs] (e.g. alternatives trimmed).
   Itinerary withLegs(List<Leg> legs) => _copy(legs: legs);
 
-  Itinerary _copy({List<Leg>? legs, bool? missedConnection, StayOnReason? hiddenBecause}) => Itinerary(
+  Itinerary _copy({List<Leg>? legs, bool? missedConnection, HiddenReason? hiddenBecause, bool unhide = false}) =>
+      Itinerary(
         start: start,
         end: end,
         legs: legs ?? this.legs,
@@ -240,7 +245,7 @@ class Itinerary {
         walkOptions: walkOptions,
         rideChoices: rideChoices,
         missedConnection: missedConnection ?? this.missedConnection,
-        hiddenBecause: hiddenBecause ?? this.hiddenBecause,
+        hiddenBecause: unhide ? null : hiddenBecause ?? this.hiddenBecause,
         hiddenRides: hiddenRides,
       );
 
@@ -267,6 +272,9 @@ class Itinerary {
 
   int get walkMinutes => legs.where((l) => !l.transit).fold(0, (m, l) => m + l.end.difference(l.start).inMinutes);
 
+  /// Time spent walking.
+  Duration get walkTime => legs.where((l) => !l.transit).fold(Duration.zero, (d, l) => d + l.end.difference(l.start));
+
   /// Which line sequence this is ("211 › MEB"); used to group departures of the same route.
   String get signature => transitLegs.map((l) => l.routeShortName ?? l.mode).join(' › ');
 }
@@ -274,11 +282,26 @@ class Itinerary {
 /// Why a journey is under "show more": staying on its bus [line] (instead
 /// of changing after it) arrives at [arrival], with [changesSaved] fewer
 /// changes.
-class StayOnReason {
+/// Why a journey is listed only under "show more".
+sealed class HiddenReason {
+  const HiddenReason();
+}
+
+/// Staying on [line] gets you there at [arrival] with [changesSaved] changes
+/// fewer (see checkStayingOn).
+class StayOnReason extends HiddenReason {
   const StayOnReason({required this.line, required this.arrival, required this.changesSaved});
   final String line;
   final DateTime arrival;
   final int changesSaved;
+}
+
+/// Walking the whole way takes [walk]: this journey walks only [saved]
+/// less (see WalkPolicy.minWalkSaved).
+class LittleWalkSaved extends HiddenReason {
+  const LittleWalkSaved({required this.walk, required this.saved});
+  final Duration walk;
+  final Duration saved;
 }
 
 /// Another connection that can replace a transit leg without breaking the

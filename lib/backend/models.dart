@@ -183,7 +183,13 @@ class Itinerary {
     this.rideChoices,
     this.missedConnection = false,
     this.hiddenBecause,
+    this.hiddenRides = const {},
   });
+
+  /// Rides of [base] (by [rideKey]) not offered as swipe options: timetable
+  /// times that stand in for a live bus of the same line at the same stop
+  /// (see [duplicateWindow]). Worked out again at every live update.
+  final Set<String> hiddenRides;
 
   /// Shown only under "show more": staying on one of this journey's buses
   /// gets you there about as soon with fewer changes (see checkStayingOn).
@@ -235,6 +241,7 @@ class Itinerary {
         rideChoices: rideChoices,
         missedConnection: missedConnection ?? this.missedConnection,
         hiddenBecause: hiddenBecause ?? this.hiddenBecause,
+        hiddenRides: hiddenRides,
       );
 
   bool get walkOnly => transitLegs.isEmpty;
@@ -640,6 +647,11 @@ enum Occupancy {
 
 /// How sure we are that a departure will actually come, least sure first
 /// (so the lowest index of several is the weakest link):
+///  * [noBus]: timetable only, and its trip should have left its first stop
+///    already with no bus on it (Tramite's NO_BUS): a bus about to come
+///    would be on the feeds, so this time is a run that won't come or one a
+///    live bus of the line makes under another trip id (see
+///    [duplicateWindow]). Shown like [scheduled];
 ///  * [scheduled]: timetable only, no bus in sight;
 ///  * [estimated]: timetable only, and the bus that should run it comes back
 ///    from the other direction too late: its time is our estimate;
@@ -648,7 +660,46 @@ enum Occupancy {
 ///  * [waiting]: live forecast, but its bus hasn't started the trip yet
 ///    (parked at the terminus, or no bus on it yet);
 ///  * [moving]: its bus is on the way.
-enum Certainty { scheduled, estimated, returning, waiting, moving }
+enum Certainty { noBus, scheduled, estimated, returning, waiting, moving }
+
+/// How close a live ride (green, yellow or purple) of the same line at the
+/// same stop must be for a [Certainty.noBus] ride to count as a stand-in for
+/// it. Rome, 27-28 Nov 2026: hiding such a ride was wrong (a second bus of
+/// its own passed near its time) 2-2.5% of the time, about the same from 1
+/// to 8 minutes; that bus shows up on the feeds a few minutes later, and its
+/// ride comes back then.
+const duplicateWindow = Duration(minutes: 5);
+
+/// The live ride among [rides] that [ride] stands in for, when [ride] is
+/// [Certainty.noBus]: same [key] (line and stop, or line and direction on a
+/// board), not timetable only, within [duplicateWindow]; the nearest in
+/// time. Null when there is none: [ride] is shown as it is.
+T? standInFor<T>(
+  T ride,
+  Iterable<T> rides, {
+  required String? Function(T) key,
+  required DateTime Function(T) time,
+  required Certainty Function(T) certainty,
+}) {
+  if (certainty(ride) != Certainty.noBus) return null;
+  final k = key(ride);
+  if (k == null) return null;
+  T? best;
+  Duration? gap;
+  for (final r in rides) {
+    if (identical(r, ride) || key(r) != k || certainty(r).timetable) continue;
+    final d = time(r).difference(time(ride)).abs();
+    if (d > duplicateWindow || (gap != null && d >= gap)) continue;
+    best = r;
+    gap = d;
+  }
+  return best;
+}
+
+extension CertaintyKind on Certainty {
+  /// Timetable only (grey): [Certainty.scheduled] or [Certainty.noBus].
+  bool get timetable => this == Certainty.scheduled || this == Certainty.noBus;
+}
 
 /// Where a trip starts: its first stop (the terminus).
 class TripOrigin {

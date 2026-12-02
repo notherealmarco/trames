@@ -69,6 +69,20 @@ void main() {
     expect(board.single.stop, stop);
   });
 
+  test('board: a NO_BUS time next to a live 60 is left out, one further away stays', () {
+    final board = TramiteClient.parseBoard({
+      'stopTimes': [
+        stopTime('live', '2026-11-13T13:30:00Z', '2026-11-13T13:33:00Z', realTime: true, reason: 'PREDICTED',
+            vehicle: {'id': '5039', 'started': true}),
+        stopTime('dup', '2026-11-13T13:35:00Z', '2026-11-13T13:35:00Z', reason: 'NO_BUS'),
+        stopTime('far', '2026-11-13T13:45:00Z', '2026-11-13T13:45:00Z', reason: 'NO_BUS'),
+        stopTime('next', '2026-11-13T13:36:00Z', '2026-11-13T13:36:00Z'),
+      ],
+    }, stop);
+    expect(board.single.next.map((d) => d.tripId), ['live', 'next', 'far']);
+    expect(board.single.next.last.certainty, Certainty.noBus);
+  });
+
   test('a whole trip: its bus, every stop, the certainty', () {
     Map<String, dynamic> st(String id, int seq, String sched, String time, {bool rt = true, String reason = 'PREDICTED'}) => {
           'stopId': 'it-Lazio-Rome_$id', 'name': id, 'lat': 41.9, 'lon': 12.5, 'stopSequence': seq,
@@ -92,6 +106,15 @@ void main() {
     expect(t.passed(t.stops[1]), isFalse);
     expect(t.stops[2].arrival.difference(t.stops[2].scheduledArrival), const Duration(minutes: 5));
     expect(TramiteClient.parseTrip(null), isNull);
+    final noBus = TramiteClient.parseTrip({
+      'tripId': 'x', 'gtfsTripId': 'x', 'routeShortName': '60',
+      'stopTimes': [
+        st('A', 1, '2026-11-13T13:33:00Z', '2026-11-13T13:33:00Z', rt: false, reason: 'NO_BUS'),
+        st('B', 2, '2026-11-13T13:40:00Z', '2026-11-13T13:40:00Z', rt: false, reason: 'NO_BUS'),
+      ],
+    })!;
+    expect(noBus.certainty, Certainty.noBus);
+    expect(noBus.stops.every((s) => s.noBus), isTrue);
     expect(TramiteClient.tripTopic('T', lineId: 'p_60', stopId: 'p_A'), 'trip=T,line=p_60,stop=p_A');
   });
 

@@ -287,7 +287,7 @@ class _StopListState extends State<_StopList> {
 
 /// The bus badge's color: like its live times, live green on timetable.
 Color _busColor(BuildContext context, Certainty c) =>
-    certaintyColor(context, c == Certainty.scheduled ? Certainty.moving : c);
+    certaintyColor(context, c.timetable ? Certainty.moving : c);
 
 /// One stop of the trip: time (colored by how sure it is), a line with a
 /// dot, the name. Stops no bus is left to reach are [dimmed]. A bus
@@ -319,7 +319,7 @@ class _StopRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final passed = stop.time != null && stop.time!.isBefore(DateTime.now().subtract(const Duration(minutes: 1)));
     final timeColor =
-        passed ? cs.outline : (certainty == Certainty.scheduled ? cs.onSurface : certaintyColor(context, certainty));
+        passed ? cs.outline : (certainty.timetable ? cs.onSurface : certaintyColor(context, certainty));
     final dot = Container(
       width: first || last ? 14 : 10,
       height: first || last ? 14 : 10,

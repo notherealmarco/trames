@@ -44,6 +44,7 @@ class TripVariants {
     DateTime Function()? clock,
     this.when = const PlanTime(),
     Set<String> alwaysOffer = const {},
+    this.hide = const {},
   }) : _clock = clock ?? DateTime.now {
     // Rides to swap to: any you can still catch from now. Planning for
     // later, those before the time chosen are offered too (you choose to
@@ -65,11 +66,11 @@ class TripVariants {
       // be among them.
       final ownBus = bus(leg);
       final versions = <String, List<List<Leg>>>{};
-      if (keep(leg)) versions[ownBus] = [base.legs.sublist(start, end + 1)];
+      if (keep(leg) && !hide.contains(rideKey(leg))) versions[ownBus] = [base.legs.sublist(start, end + 1)];
       for (final alt in leg.alternatives) {
         // The rides in use ([alwaysOffer]) stay even when you can't make
         // them any more: the user picked one, the leg says it's gone.
-        if (pinned || !keep(alt.ride)) continue;
+        if (pinned || !keep(alt.ride) || hide.contains(rideKey(alt.ride))) continue;
         if (!alt.reachableFrom(now) && !alwaysOffer.contains(rideKey(alt.ride))) continue;
         final b = bus(alt.ride);
         if (b == ownBus && !keep(leg)) continue; // a hidden ride's bus isn't offered
@@ -149,6 +150,11 @@ class TripVariants {
   Iterable<int> get hiddenSlots => [for (var s = 0; s < _slots.length; s++) if (_slots[s].hidden) s];
 
   final Itinerary base;
+
+  /// Rides (by [rideKey]) not offered: timetable times standing in for a
+  /// live bus of the same line at the same stop (see [duplicateWindow]).
+  /// They stay in [base], so they come back once they stop standing in.
+  final Set<String> hide;
   final WalkCache? walks;
   final WalkPolicy policy;
   final DateTime Function() _clock;
@@ -397,6 +403,7 @@ class TripVariants {
       walkSlots: {for (var k = 0; k < _slots.length; k++) if (isWalk(k, _choice[k])) k},
       rideChoices: List.of(_choice),
       hiddenBecause: base.hiddenBecause,
+      hiddenRides: hide,
       walkOptions: {
         for (var j = 0; j < legs.length; j++)
           if (!legs[j].transit && slotOf[j] != null && _rideLines(slotOf[j]!).isNotEmpty) j: _rideLines(slotOf[j]!),

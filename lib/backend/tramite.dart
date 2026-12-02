@@ -284,8 +284,17 @@ class TramiteClient {
       [for (final j in (data as List? ?? const []).cast<Map<String, dynamic>>()) parseVehicle(j)];
 
   /// A departures topic or endpoint's data as board rows for [stop].
-  static List<BoardRow> parseBoard(Object? data, Stop stop) =>
-      groupDepartures(stop, [for (final r in parseRows(data)) if (!r.cancelled) r.item]);
+  /// A timetable time that stands in for a live bus of the line a few
+  /// minutes from it ([standInFor]) is left out.
+  static List<BoardRow> parseBoard(Object? data, Stop stop) {
+    final rows = [for (final r in parseRows(data)) if (!r.cancelled) r];
+    String key(TramiteRow r) => '${r.item.line}|${r.item.headsign}';
+    return groupDepartures(stop, [
+      for (final r in rows)
+        if (standInFor(r, rows, key: key, time: (r) => r.departure.time, certainty: (r) => r.departure.certainty ?? Certainty.scheduled) == null)
+          r.item,
+    ]);
+  }
 
   /// Each stop time of a departures answer: as a board item, plus what a
   /// followed ride needs (where its bus is).
@@ -362,6 +371,7 @@ class TramiteClient {
           departure: _time(s['departure'] as String),
           realtime: s['realTime'] as bool? ?? false,
           inferred: s['departureTimestampReason'] == 'INFERRED',
+          noBus: s['departureTimestampReason'] == 'NO_BUS',
           cancelled: s['cancelled'] == true,
         ),
     ];
@@ -405,11 +415,13 @@ class TramiteClient {
   }
 
   /// How sure a Tramite stop time is: inferred (on time or late), live with
-  /// its bus not yet started (or no bus seen) or on its way, timetable.
+  /// its bus not yet started (or no bus seen) or on its way, timetable (its
+  /// trip should have left already with no bus on it, or not).
   static Certainty certaintyOf(Map<String, dynamic> s, Duration delay) {
     if (s['departureTimestampReason'] == 'INFERRED') {
       return delay > Duration.zero ? Certainty.estimated : Certainty.returning;
     }
+    if (s['departureTimestampReason'] == 'NO_BUS') return Certainty.noBus;
     if (s['realTime'] != true) return Certainty.scheduled;
     final v = s['vehicle'] as Map<String, dynamic>?;
     return v?['started'] == true ? Certainty.moving : Certainty.waiting;
@@ -457,6 +469,7 @@ class TramiteTripStop {
     required this.realtime,
     required this.inferred,
     required this.cancelled,
+    this.noBus = false,
   });
   final String stopId;
   final String name;
@@ -474,6 +487,10 @@ class TramiteTripStop {
 
   /// No forecast, but a known bus should run the trip (its times are when).
   final bool inferred;
+
+  /// Timetable only, and the trip should have left its first stop already
+  /// with no bus on it (Tramite's NO_BUS, see [Certainty.noBus]).
+  final bool noBus;
 
   /// The trip skips this stop.
   final bool cancelled;
@@ -543,13 +560,14 @@ class TramiteTrip {
   }
 
   /// How sure the trip's times are: inferred (on time or late), live with
-  /// its bus not yet started (or no bus seen) or on its way, timetable.
+  /// its bus not yet started (or no bus seen) or on its way, timetable (its
+  /// trip should have left already with no bus on it, or not).
   Certainty get certainty {
     final guess = stops.where((s) => s.inferred).firstOrNull;
     if (guess != null) {
       return guess.departure.isAfter(guess.scheduledDeparture) ? Certainty.estimated : Certainty.returning;
     }
-    if (!stops.any((s) => s.realtime)) return Certainty.scheduled;
+    if (!stops.any((s) => s.realtime)) return stops.any((s) => s.noBus) ? Certainty.noBus : Certainty.scheduled;
     return started == true ? Certainty.moving : Certainty.waiting;
   }
 }

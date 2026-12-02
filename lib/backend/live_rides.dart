@@ -8,9 +8,12 @@ import 'walk_rules.dart';
 /// caught any more ([gone]: its bus has passed the boarding stop, the trip
 /// is cancelled or skips it).
 class LiveRide {
-  const LiveRide({this.start, this.end, this.gone = false, this.cancelled = false});
+  const LiveRide({this.start, this.end, this.gone = false, this.cancelled = false, this.certainty});
   final DateTime? start;
   final DateTime? end;
+
+  /// How sure Tramite is of the trip (its colour); null when it doesn't say.
+  final Certainty? certainty;
 
   /// Can't be caught: cancelled ([cancelled]: the trip, or its stop), or
   /// its bus has passed the stop.
@@ -53,7 +56,10 @@ LiveRide? liveRideFor(Leg leg, TramiteTrip? trip) {
   bool usable(TramiteTripStop s) => s.plausible && (s.realtime || (s.inferred && !leg.realtime));
   final start = usable(board) ? board.departure : null;
   final end = alight != null && usable(alight) ? alight.arrival : null;
-  return start == null && end == null ? null : LiveRide(start: start, end: end);
+  final certainty = trip.certainty;
+  // No better times, but Tramite knows the trip should have left with no bus.
+  if (start == null && end == null) return certainty == Certainty.noBus ? LiveRide(certainty: certainty) : null;
+  return LiveRide(start: start, end: end, certainty: certainty);
 }
 
 /// Whether the first ride of [it] can't be caught any more.
@@ -94,8 +100,15 @@ bool firstRideGone(Itinerary it, LiveRide? Function(Leg ride) liveOf) {
 /// is gone stays, its slot left out of the repair (the leg says it's gone).
 /// Gone alternatives are dropped, except the rides [it] uses.
 ///
-/// Returns [it] itself when nothing moves, no ride is gone and no
-/// alternative is dropped.
+/// A timetable time standing in for a live bus of the same line at the same
+/// stop ([standInFor]: its trip should have left with no bus on it) is not
+/// offered ([Itinerary.hiddenRides], worked out again at every call, so it
+/// comes back once it gets a bus or the live one goes). A ride in use that
+/// is one moves to that live bus, picked by the user or not: on screen it is
+/// the same bus turning live.
+///
+/// Returns [it] itself when nothing moves, no ride is gone, no alternative
+/// is dropped and the hidden rides are the same.
 Itinerary applyLiveTimes(
   Itinerary it,
   LiveRide? Function(Leg ride) liveOf, {
@@ -136,34 +149,74 @@ Itinerary applyLiveTimes(
   }
 
   final legs = [for (final l in base.legs) l.transit ? live(l).withAlternatives(stillThere(l)) : l];
-  if (!moved && !dropped && !earlier && !surest && !it.transitLegs.any(gone)) return it;
+
+  // Timetable times standing in for a live bus of the line at the same stop,
+  // and that bus for each.
+  Certainty sureOf(Leg r) => liveOf(r)?.certainty ?? (r.realtime ? Certainty.moving : Certainty.scheduled);
+  String? lineAtStop(Leg r) => r.fromStopId == null ? null : '${r.routeShortName ?? r.mode}|${r.fromStopId}';
+  final coverOf = <String, Leg>{};
+  for (final l in legs) {
+    if (!l.transit || l.onBoard) continue;
+    final rides = [l, for (final a in l.alternatives) a.ride];
+    for (final r in rides) {
+      if (standInFor(r, rides, key: lineAtStop, time: (x) => x.start, certainty: sureOf) case final c?) {
+        coverOf[rideKey(r)] = c;
+      }
+    }
+  }
+  final usedKeys = {for (final l in it.transitLegs) rideKey(l)};
+  bool sameSet(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
+  bool hiddenChanged() => !sameSet(coverOf.keys.toSet(), it.hiddenRides);
+  bool usedHidden() => usedKeys.any(coverOf.containsKey);
+  if (!moved && !dropped && !hiddenChanged() && !usedHidden() && !earlier && !surest && !it.transitLegs.any(gone)) {
+    return it;
+  }
   final liveBase = Itinerary(
       start: base.start, end: base.end, legs: legs, transfers: base.transfers, hiddenBecause: base.hiddenBecause);
 
-  final tv = TripVariants(liveBase,
+  TripVariants variants() => TripVariants(liveBase,
       walks: walks,
       walkSlots: it.walkSlots,
       choices: it.rideChoices,
       policy: policy,
       clock: clock,
       when: when,
-      alwaysOffer: inUse);
+      alwaysOffer: inUse,
+      hide: coverOf.keys.toSet());
+  var tv = variants();
 
   int rideCount(int slot) => tv.variantCount(slot) - (tv.walkIndex(slot) == null ? 0 : 1);
+  int? variantOf(int slot, Leg ride) {
+    for (var v = 0; v < rideCount(slot); v++) {
+      if (tv.rideOf(slot, v).tripId == ride.tripId && tv.rideOf(slot, v).planned == ride.planned) return v;
+    }
+    return null;
+  }
 
   // Which buses a ride can swap to changes with the live times (a late one
   // can be caught again, another has left): keep the rides [it] uses, not
-  // their positions among the variants.
+  // their positions among the variants. A ride in use that stands in for a
+  // live bus takes that bus; when it isn't offered (you can't catch it), the
+  // ride stays and is shown.
   final used = it.transitLegs.toList();
-  if (it.base != null && used.length == tv.slotCount - it.walkSlots.length) {
-    final choice = tv.choices;
-    var u = 0;
-    for (var s = 0; s < tv.slotCount; s++) {
-      if (it.walkSlots.contains(s)) continue;
-      final ride = used[u++];
-      for (var v = 0; v < rideCount(s); v++) {
-        if (tv.rideOf(s, v).tripId == ride.tripId && tv.rideOf(s, v).planned == ride.planned) choice[s] = v;
+  if ((it.base != null || usedHidden()) && used.length == tv.slotCount - it.walkSlots.length) {
+    List<int> mapChoices() {
+      final choice = tv.choices;
+      var u = 0;
+      for (var s = 0; s < tv.slotCount; s++) {
+        if (it.walkSlots.contains(s)) continue;
+        final ride = used[u++];
+        final cover = coverOf[rideKey(ride)];
+        if (cover != null && variantOf(s, cover) == null) coverOf.remove(rideKey(ride));
+        if (variantOf(s, cover ?? ride) case final v?) choice[s] = v;
       }
+      return choice;
+    }
+
+    var choice = mapChoices();
+    if (!sameSet(coverOf.keys.toSet(), tv.hide)) {
+      tv = variants(); // a ride in use stays shown after all
+      choice = mapChoices();
     }
     tv.restore(choice);
   }
@@ -196,7 +249,7 @@ Itinerary applyLiveTimes(
             if (chosen(s) case final ride? when gone(ride)) s,
       ];
   bool ok() => tv.feasible && goneSlots().isEmpty;
-  if (!moved && !it.transitLegs.any(gone) && !ok()) return it; // nothing live to re-plan around
+  if (!moved && !hiddenChanged() && !usedHidden() && !it.transitLegs.any(gone) && !ok()) return it; // nothing live to re-plan around
   /// How sure the rides in use are: the least sure one, then all together
   /// (a walked ride is as sure as it gets).
   const top = 1 << 20;
@@ -308,7 +361,7 @@ Itinerary applyLiveTimes(
   if (ok()) {
     if (surest) takeSurest();
     if (earlier) takeEarlier();
-    return !moved && !dropped && _sameChoices(tv.current, it) ? it : tv.current;
+    return !moved && !dropped && !hiddenChanged() && _sameChoices(tv.current, it) ? it : tv.current;
   }
 
   // Repair: a gone ride and the rides after it, and the rides after one

@@ -378,6 +378,20 @@ void main() {
       expect(liveRideFor(live88, _tripOf(realtime: false)), isNull);
       expect(liveRideFor(ride, null), isNull);
     });
+    test('timetable only, trip should have left with no bus: no times, but it says so', () {
+      final t = _tripOf(realtime: false);
+      final noBus = TramiteTrip(tripId: 'a', backendTripId: 'a', line: '88', cancelled: false, stops: [
+        for (final s in t.stops)
+          TramiteTripStop(stopId: s.stopId, name: s.name, position: _p, sequence: s.sequence,
+              scheduledArrival: s.scheduledArrival, arrival: s.arrival, scheduledDeparture: s.scheduledDeparture,
+              departure: s.departure, realtime: false, inferred: false, cancelled: false, noBus: true),
+      ]);
+      final r = liveRideFor(_from('A', 'B', 4, 10), noBus);
+      expect(r?.certainty, Certainty.noBus);
+      expect(r?.start, isNull);
+      expect(liveRideFor(_from('A', 'B', 4, 10), t), isNull, reason: 'plain timetable: as before');
+    });
+
     test('inferred: only when the planner has no live time', () {
       expect(liveRideFor(ride, _tripOf(late: 5, realtime: false, inferred: true))!.end, _m(15));
       expect(liveRideFor(live88, _tripOf(late: 5, realtime: false, inferred: true)), isNull);
@@ -406,6 +420,105 @@ void main() {
       final tomorrow = _from('A', 'B', 24 * 60 + 4, 24 * 60 + 10);
       expect(liveRideFor(tomorrow, _tripOf(late: 3)), isNull);
       expect(liveRideFor(tomorrow, _tripOf(late: 3, busSeq: 3)), isNull); // not "gone" either
+    });
+  });
+
+  group('a timetable time standing in for a live bus (NO_BUS)', () {
+    // 88 4-10 from A, then the 60 from S: the planner's ride b at 15, and as
+    // alternatives c at 17 and d at 30, all from S.
+    Leg at(String trip, int a, int b, {String line = '60', String stop = 'S'}) => Leg(
+        mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '', from: _p, to: _p,
+        points: const [], distanceMeters: 0, routeShortName: line, tripId: trip, fromStopId: stop);
+    LegAlternative alt(Leg ride) => LegAlternative([_walk(10, 12), ride, _walk(ride.end.difference(_t0).inMinutes, 43)]);
+    Itinerary trip({int c = 17}) => Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
+          _walk(0, 4), at('a', 4, 10, line: '88', stop: 'A'), _walk(10, 12),
+          Leg(mode: 'BUS', transit: true, start: _m(15), end: _m(40), fromName: '', toName: '', from: _p, to: _p,
+              points: const [], distanceMeters: 0, routeShortName: '60', tripId: 'b', fromStopId: 'S',
+              alternatives: [alt(at('c', c, c + 25)), alt(at('d', 30, 55))]),
+          _walk(40, 43),
+        ]);
+    // b: should have left, no bus; c: live (at its timetable time).
+    LiveRide? Function(Leg) live({Certainty b = Certainty.noBus, Certainty c = Certainty.moving}) =>
+        (l) => switch (l.tripId) {
+              'b' => LiveRide(certainty: b),
+              'c' => LiveRide(start: l.planned, certainty: c),
+              _ => null,
+            };
+    List<String> offered(Itinerary r) {
+      final tv = TripVariants(r.base!, choices: r.rideChoices, clock: () => _t0, hide: r.hiddenRides);
+      return [for (var v = 0; v < tv.variantCount(1); v++) if (!tv.isWalk(1, v)) tv.rideOf(1, v).tripId!];
+    }
+
+    test('a live 60 within 5 minutes: the journey takes it, the timetable one is not offered', () {
+      final r = applyLiveTimes(trip(), live(), clock: () => _t0);
+      expect(rides(r), '88@4 60@17');
+      expect(r.hiddenRides, {rideKey(trip().legs[3])});
+      expect(offered(r), ['c', 'd']);
+      expect(applyLiveTimes(r, live(), clock: () => _t0), same(r), reason: 'the same data again: nothing to rebuild');
+    });
+
+    test('a purple 60 counts as live too', () {
+      final r = applyLiveTimes(trip(), live(c: Certainty.returning), clock: () => _t0);
+      expect(rides(r), '88@4 60@17');
+    });
+
+    test('the live 60 more than 5 minutes away: nothing hidden, nothing moved', () {
+      final it = trip(c: 21);
+      final r = applyLiveTimes(it, live(), clock: () => _t0);
+      expect(r.hiddenRides, isEmpty);
+      expect(rides(r), '88@4 60@15');
+    });
+
+    test('a timetable time that should not have left yet (not NO_BUS) is never hidden', () {
+      final r = applyLiveTimes(trip(), live(b: Certainty.scheduled), clock: () => _t0);
+      expect(r.hiddenRides, isEmpty);
+    });
+
+    test('it comes back as soon as it gets a bus, even at the same time', () {
+      final hidden = applyLiveTimes(trip(), live(), clock: () => _t0);
+      final back = applyLiveTimes(hidden, (l) => l.tripId == 'b' ? LiveRide(start: l.planned, certainty: Certainty.moving) : live()(l),
+          clock: () => _t0);
+      expect(back.hiddenRides, isEmpty);
+      expect(offered(back), ['b', 'c', 'd']);
+    });
+
+    test('it comes back when the live bus goes', () {
+      final hidden = applyLiveTimes(trip(), live(), clock: () => _t0);
+      final back = applyLiveTimes(hidden, live(c: Certainty.scheduled), clock: () => _t0);
+      expect(back.hiddenRides, isEmpty);
+      expect(offered(back), ['b', 'c', 'd']);
+    });
+
+    test('a ride you picked moves to the live bus too', () {
+      final r = applyLiveTimes(trip(), live(), clock: () => _t0, pinned: {1});
+      expect(rides(r), '88@4 60@17');
+    });
+
+    test('the live bus can\'t be caught: the ride in use stays, shown', () {
+      // First ride: the planner's 88 (a, NO_BUS) at 4, a live 88 (e) at 1
+      // that is 6 minutes' walk away.
+      final it = Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
+        _walk(0, 4),
+        Leg(mode: 'BUS', transit: true, start: _m(4), end: _m(10), fromName: '', toName: '', from: _p, to: _p,
+            points: const [], distanceMeters: 0, routeShortName: '88', tripId: 'a', fromStopId: 'A',
+            alternatives: [LegAlternative([_walk(-5, 1), at('e', 1, 7, line: '88', stop: 'A'), _walk(7, 12)])]),
+        _walk(10, 12), at('b', 15, 40), _walk(40, 43),
+      ]);
+      final r = applyLiveTimes(
+          it,
+          (l) => switch (l.tripId) {
+                'a' => const LiveRide(certainty: Certainty.noBus),
+                'e' => LiveRide(start: l.planned, certainty: Certainty.moving),
+                _ => null,
+              },
+          clock: () => _t0);
+      expect(rides(r), '88@4 60@15');
+      expect(r.hiddenRides, isEmpty);
+    });
+
+    test('the list shows the journey once, on the live bus', () {
+      final out = liveJourneys([trip()], live(), clock: () => _t0, sureness: (l) => l.tripId == 'c' ? 2 : 0);
+      expect(out.map(rides), ['88@4 60@17']);
     });
   });
 

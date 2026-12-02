@@ -233,7 +233,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   int _sureness(Leg l) => switch (l.mode == 'SUBWAY' ? Certainty.moving : _certainty(l.realtime, l.tripId)) {
         Certainty.moving || Certainty.waiting => 2,
         Certainty.estimated || Certainty.returning => 1,
-        Certainty.scheduled => 0,
+        Certainty.scheduled || Certainty.noBus => 0,
       };
 
   Certainty _depCertainty(Departure d) => d.certainty ?? _certainty(d.realtime, d.tripId);
@@ -323,7 +323,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           choices: now.rideChoices,
           policy: appSettings.walkPolicy,
           when: _planWhen,
-          alwaysOffer: {for (final l in now.transitLegs) rideKey(l)});
+          alwaysOffer: {for (final l in now.transitLegs) rideKey(l)},
+          hide: now.hiddenRides);
       final swapped = !_sameRides(now, selected!);
       selected = now;
       if (swapped) {
@@ -1987,7 +1988,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         walkSlots: it.walkSlots,
         choices: it.rideChoices,
         policy: appSettings.walkPolicy,
-        when: _planWhen);
+        when: _planWhen,
+        hide: it.hiddenRides);
     setState(() {
       variants = v;
       selected = v.current;
@@ -2739,8 +2741,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         // back around), then timetable-only; each keeps the soonest-first
         // order.
         for (final (live, list) in [
-          (true, nearby.where((r) => _depCertainty(r.next.first) != Certainty.scheduled).toList()),
-          (false, nearby.where((r) => _depCertainty(r.next.first) == Certainty.scheduled).toList()),
+          (true, nearby.where((r) => !_depCertainty(r.next.first).timetable).toList()),
+          (false, nearby.where((r) => _depCertainty(r.next.first).timetable).toList()),
         ])
           if (list.isNotEmpty) ...[
             SliverToBoxAdapter(child: RouteSectionLabel(live: live, count: list.length)),

@@ -187,7 +187,7 @@ class Countdown extends StatelessWidget {
     final m = minutesUntil(departure.time);
     // Timetable only: the clock time, as on a printed timetable (a countdown
     // would suggest a precision the timetable doesn't have).
-    if (certainty == Certainty.scheduled) {
+    if (certainty.timetable) {
       return Semantics(
         label: context.l10n.atTimeScheduled(hm(departure.time)),
         excludeSemantics: true,
@@ -257,7 +257,7 @@ class NearbyDepartureRow extends StatelessWidget {
     final firstMin = minutesUntil(row.next.first.time);
     final soon = row.next.skip(1).where((d) => minutesUntil(d.time) > firstMin).take(2);
     // Like the big number: clock times on a timetable-only row, else minutes.
-    final later = (certainty == Certainty.scheduled
+    final later = (certainty.timetable
             ? soon.map((d) => hm(d.time))
             : soon.map((d) => '${minutesUntil(d.time)}′'))
         .join(', ');
@@ -339,7 +339,7 @@ Color certaintyColor(BuildContext context, Certainty c) {
   final cs = Theme.of(context).colorScheme;
   final dark = cs.brightness == Brightness.dark;
   return switch (c) {
-    Certainty.scheduled => cs.onSurfaceVariant,
+    Certainty.scheduled || Certainty.noBus => cs.onSurfaceVariant,
     Certainty.estimated || Certainty.returning =>
       Color.lerp(dark ? const Color(0xFFC9A7FF) : const Color(0xFF6B3FD4), cs.primary, 0.1)!,
     Certainty.waiting => (dark ? const Color(0xFFE9C46A) : const Color(0xFF7A5D00)).harmonizeWith(cs.primary),
@@ -351,7 +351,7 @@ Color certaintyColor(BuildContext context, Certainty c) {
 /// clock: not left yet), sparkles (our estimate: a bus coming back around);
 /// none on plain timetable.
 IconData? certaintyIcon(Certainty c) => switch (c) {
-      Certainty.scheduled => null,
+      Certainty.scheduled || Certainty.noBus => null,
       Certainty.estimated || Certainty.returning => Icons.auto_awesome_rounded,
       Certainty.waiting => Icons.departure_board_rounded,
       Certainty.moving => Icons.sensors_rounded,
@@ -359,7 +359,7 @@ IconData? certaintyIcon(Certainty c) => switch (c) {
 
 /// For screen readers.
 String describeCertainty(AppLocalizations l, Certainty c) => switch (c) {
-      Certainty.scheduled => l.certaintyScheduled,
+      Certainty.scheduled || Certainty.noBus => l.certaintyScheduled,
       Certainty.estimated || Certainty.returning => l.certaintyEstimated,
       Certainty.waiting => l.certaintyWaiting,
       Certainty.moving => l.certaintyMoving,
@@ -437,7 +437,7 @@ Future<void> showCertaintyLegend(BuildContext context) {
                 child: Align(
                   alignment: Alignment.topRight,
                   child: ExcludeSemantics(
-                    child: c == Certainty.scheduled
+                    child: c.timetable
                         ? Text(hm(sample),
                             style: emphasized(context).headlineSmall.copyWith(color: certaintyColor(context, c), height: 1))
                         : LiveMinutes(minutes: 5, certainty: c, style: emphasized(context).headlineLarge),
@@ -545,9 +545,9 @@ class ItineraryRow extends StatelessWidget {
     final certainties = legs.map(certaintyFor).toList();
     final weakest = certainties.isEmpty ? Certainty.scheduled : certainties.reduce((a, b) => a.index < b.index ? a : b);
     // A missed connection makes the arrival unknown: no color for it.
-    final allLive = legs.isNotEmpty && weakest != Certainty.scheduled && !it.missedConnection;
+    final allLive = legs.isNotEmpty && !weakest.timetable && !it.missedConnection;
     final firstCertainty = legs.isEmpty ? Certainty.scheduled : certainties.first;
-    final firstLive = firstCertainty != Certainty.scheduled;
+    final firstLive = !firstCertainty.timetable;
     final grey = cs.onSurfaceVariant;
     final base = tt.bodyMedium?.copyWith(color: grey);
     final depColor = firstLive ? certaintyColor(context, firstCertainty) : grey;

@@ -50,6 +50,10 @@ class LineState {
   /// Where each known trip can be found again if the planner doesn't know
   /// its id (another timetable version; see TripDetails.sameRun).
   Map<String, RunHint> runHints = {};
+
+  /// The stop each bus was last shown at, by bus and shown trip (see
+  /// keepAtStop).
+  final atStop = <String, int>{};
 }
 
 /// Header + stop list for the line view.
@@ -77,13 +81,16 @@ List<Widget> lineSlivers(
   final places = <BusOnList>[
     if (trip != null) ...[
       if (bus != null)
-        if (busPlaceOnTrip(stops, bus) case final p?) (index: p.index, atStop: p.atStop, color: _busColor(context, certainty)),
+        if (busPlaceOnTrip(stops, bus) case final p?)
+          if (keepAtStop(s.atStop, '${bus.id}|${s.tripId}', p) case final kept)
+            (index: kept.index, atStop: kept.atStop, color: _busColor(context, certainty)),
       // Another trip's bus: placed by the stop it's at or heading to, which
       // must be on the shown trip (its sequence number is its own trip's).
       for (final v in others)
         if (v.id != bus?.id)
           if (busPlaceOnTrip(stops, v, bySequence: false) case final p?)
-            (index: p.index, atStop: p.atStop, color: certaintyColor(context, v.started ? Certainty.moving : Certainty.waiting)),
+            if (keepAtStop(s.atStop, '${v.id}|${s.tripId}', p) case final kept)
+              (index: kept.index, atStop: kept.atStop, color: certaintyColor(context, v.started ? Certainty.moving : Certainty.waiting)),
     ],
   ];
   return [

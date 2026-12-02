@@ -185,6 +185,21 @@ double distanceMeters(LatLng a, LatLng b) {
   return (index: index, atStop: atStop);
 }
 
+/// Keeps a bus at the stop it was shown at while the feed still says it
+/// heads there: its drawn position (Tramite's estimate) goes on past the
+/// stop before the feed moves it to the next one, and would otherwise put
+/// it back on the way to that stop. [memory] holds, per bus ([key]), the
+/// stop it was last shown at; it moves on with the feed.
+({int index, bool atStop}) keepAtStop(Map<String, int> memory, String key, ({int index, bool atStop}) place) {
+  if (place.atStop) {
+    memory[key] = place.index;
+    return place;
+  }
+  if (memory[key] == place.index) return (index: place.index, atStop: true);
+  memory.remove(key); // on the way to another stop
+  return place;
+}
+
 /// Groups departures at one stop into one row per line + direction.
 List<BoardRow> groupDepartures(
   Stop stop,

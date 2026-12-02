@@ -41,6 +41,31 @@ void main() {
         (index: 1, atStop: true));
   });
 
+  test('once at a stop, it stays there until the feed says the next one', () {
+    final memory = <String, int>{};
+    final b = bus(const LatLng(41.9005, 12.5), stopId: 's_b'); // between A and B
+    expect(keepAtStop(memory, 'v', busPlaceOnTrip(stops, b)!), (index: 1, atStop: false));
+    // Drawn at B: at B.
+    final atB = bus(const LatLng(41.90101, 12.5), stopId: 's_b');
+    expect(keepAtStop(memory, 'v', busPlaceOnTrip(stops, atB)!), (index: 1, atStop: true));
+    // Drawn past B (the estimate goes on), the feed still says B: still at B.
+    final past = bus(const LatLng(41.9016, 12.5), stopId: 's_b');
+    expect(busPlaceOnTrip(stops, past), (index: 1, atStop: false), reason: 'without the memory');
+    expect(keepAtStop(memory, 'v', busPlaceOnTrip(stops, past)!), (index: 1, atStop: true));
+    // The feed says C: on the way from B to C.
+    final toC = bus(const LatLng(41.9016, 12.5), stopId: 's_c');
+    expect(keepAtStop(memory, 'v', busPlaceOnTrip(stops, toC)!), (index: 2, atStop: false));
+    expect(memory, isEmpty);
+    // Another bus is not kept anywhere by this one.
+    expect(keepAtStop(memory, 'w', busPlaceOnTrip(stops, past)!), (index: 1, atStop: false));
+  });
+
+  test('heading to B but drawn already at C: on the way to B', () {
+    final memory = <String, int>{};
+    final atC = bus(const LatLng(41.902, 12.5), stopId: 's_b');
+    expect(keepAtStop(memory, 'v', busPlaceOnTrip(stops, atC)!), (index: 1, atStop: false));
+  });
+
   test('sequence alone, and unknown', () {
     expect(busPlaceOnTrip(stops, bus(const LatLng(41.9015, 12.5), seq: 3)), (index: 2, atStop: false));
     expect(busPlaceOnTrip(stops, bus(const LatLng(41.9015, 12.5), stopId: 'elsewhere')), isNull);

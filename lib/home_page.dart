@@ -517,11 +517,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// The live stream is closed while the app is in the background.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onHide: () {
-      BoardLog.write('hide', {});
+      if (BoardLog.enabled) BoardLog.write('hide', {});
       live.pause();
     },
     onShow: () {
-      BoardLog.write('show', {});
+      if (BoardLog.enabled) BoardLog.write('show', {});
       live.resume();
       _updateAreaBuses();
     },
@@ -580,7 +580,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _lifecycle;
-    BoardLog.open();
+    if (BoardLog.enabled) BoardLog.open();
     sheet.addListener(_followSheet);
     appSettings.addListener(_onSettingsChanged);
     // What Tramite covers decides, per stop and ride, where live data comes
@@ -695,7 +695,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           if (from.isMyLocation) from = _myLocation(here!);
         });
         _showWebPuck(pos);
-        BoardLog.write('pos', {'p': [pos.latitude, pos.longitude], 'acc': pos.accuracy, 'speed': pos.speed, 'time': pos.timestamp.toUtc().toIso8601String()});
+        if (BoardLog.enabled) BoardLog.write('pos', {'p': [pos.latitude, pos.longitude], 'acc': pos.accuracy, 'speed': pos.speed, 'time': pos.timestamp.toUtc().toIso8601String()});
         _boardDetector.addPosition(LatLng(pos.latitude, pos.longitude), pos.timestamp, accuracy: pos.accuracy, speed: pos.speed);
         _followNear();
         _checkBoarding();
@@ -719,7 +719,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// while a ride is loading.
   void _checkBoarding() {
     if (here == null || from.onBoard != null || _boarding != null) {
-      BoardLog.write('skip', {'here': here != null, 'onBoard': from.onBoard != null, 'loading': _boarding != null});
+      if (BoardLog.enabled) BoardLog.write('skip', {'here': here != null, 'onBoard': from.onBoard != null, 'loading': _boarding != null});
       return;
     }
     // Every bus around you, whatever the map shows, by vehicle id (one bus
@@ -791,7 +791,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void _answerBoarding(bool yes) {
     final q = _boardQuestion;
     if (q == null) return;
-    BoardLog.write('answer', {'bus': q.id, 'yes': yes});
+    if (BoardLog.enabled) BoardLog.write('answer', {'bus': q.id, 'yes': yes});
     if (yes) {
       _startBoarding(q);
     } else {
@@ -804,7 +804,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// Boards [b] ([_board]); meanwhile the bar says the ride is loading and
   /// can be cancelled, and nothing else is asked.
   void _startBoarding(({String id, Vehicle vehicle}) b) {
-    BoardLog.write('boarding', {'bus': b.id, 'asked': _boardQuestion?.id});
+    if (BoardLog.enabled) BoardLog.write('boarding', {'bus': b.id, 'asked': _boardQuestion?.id});
     setState(() {
       _boardQuestion = null;
       _boarding = b;
@@ -816,7 +816,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void _cancelBoarding() {
     final b = _boarding;
     if (b == null) return;
-    BoardLog.write('cancel', {'bus': b.id});
+    if (BoardLog.enabled) BoardLog.write('cancel', {'bus': b.id});
     setState(() => _boarding = null);
     _boardDetector.dismiss(b.id, DateTime.now());
     _checkBoarding();
@@ -1377,22 +1377,22 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
     if (trips == null || id == null || name == null) return done();
     HapticFeedback.heavyImpact();
-    final watch = Stopwatch()..start();
+    final watch = BoardLog.enabled ? (Stopwatch()..start()) : null; // ride load times, for the log
     String? plannerId = id;
     TripInfo? info;
     try {
       info = await trips.trip(id);
-      BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch.elapsedMilliseconds, 'ok': true});
+      if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch?.elapsedMilliseconds, 'ok': true});
     } catch (e) {
-      BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch.elapsedMilliseconds, 'ok': false, 'error': '$e'});
+      if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch?.elapsedMilliseconds, 'ok': false, 'error': '$e'});
       try {
         final stop = v.stopId;
         plannerId = stop == null ? null : await trips.sameRun(id, stopId: stop, at: DateTime.now(), line: name);
-        BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch.elapsedMilliseconds, 'found': plannerId != null});
+        if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch?.elapsedMilliseconds, 'found': plannerId != null});
         if (plannerId != null) info = await trips.trip(plannerId);
-        BoardLog.write('boardLoad', {'step': 'trip2', 'ms': watch.elapsedMilliseconds, 'ok': info != null});
+        if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'trip2', 'ms': watch?.elapsedMilliseconds, 'ok': info != null});
       } catch (e) {
-        BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch.elapsedMilliseconds, 'ok': false, 'error': '$e'});
+        if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch?.elapsedMilliseconds, 'ok': false, 'error': '$e'});
       }
     }
     if (!mounted || !current()) return; // cancelled
@@ -1415,7 +1415,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
     if (line != null) _closeLine();
     await _setOrigin(place);
-    BoardLog.write('boardLoad', {'step': 'boarded', 'ms': watch.elapsedMilliseconds});
+    if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'boarded', 'ms': watch?.elapsedMilliseconds});
     done();
     if (mounted && to == null) {
       ScaffoldMessenger.of(context)
@@ -1428,7 +1428,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void _leaveBoard() {
     // That run isn't offered again (you'd still be near it for a while).
     if (from.onBoard?.liveTripId case final run?) _leftRuns.add(run);
-    BoardLog.write('leave', {'run': from.onBoard?.liveTripId});
+    if (BoardLog.enabled) BoardLog.write('leave', {'run': from.onBoard?.liveTripId});
     _setOrigin(here != null ? _myLocation(here!) : _noOrigin);
   }
 

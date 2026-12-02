@@ -38,6 +38,9 @@ class _Rider {
   /// Its bus's vehicle ids (ride), from the trip it rides.
   final own = <String>{};
 
+  /// Each bus's line.
+  final lineOf = <String, String>{};
+
   LatLng at(int t) {
     final i = (t - t0).clamp(0, lat.length - 1);
     return LatLng(lat[i], lon[i]);
@@ -73,7 +76,7 @@ DateTime _time(int s) => DateTime.fromMillisecondsSinceEpoch(s * 1000, isUtc: tr
 /// the stop (ride) or after the start (others).
 class _Outcome {
   double? firstAsk, rightAsk, sure;
-  String? firstAskBus, sureBus;
+  String? firstAskBus, sureBus, firstVia;
   bool sureRight = false;
   int wrongAsks = 0;
 }
@@ -118,6 +121,7 @@ void main() {
       final bus = _Bus(f[2], f[5], LatLng(double.parse(f[7]), double.parse(f[8])),
           LatLng(double.parse(f[9]), double.parse(f[10])), _time(int.parse(f[11])));
       r.snaps.last.add(bus);
+      r.lineOf[f[2]] = f[5];
       if (r.kind == 'ride' && f[3] == r.m['trip_id'] && f[4] == r.m['start_date']) r.own.add(f[2]);
     }
 
@@ -185,6 +189,7 @@ void main() {
         if (o.firstAsk == null) {
           o.firstAsk = rel;
           o.firstAskBus = g.id;
+          o.firstVia = d.lastVia;
         }
         if (!answer) return; // the question stays: nothing else is asked
         if (right) {
@@ -223,7 +228,7 @@ void main() {
     }
 
     final out = Platform.environment['BOARD_SIM_OUT'];
-    final lines = <String>['ride\tkind\tline\tstops\tanswer\tfirst_ask\tfirst_ask_right\tright_ask\twrong_asks\tsure\tsure_right\tsure_bus\town'];
+    final lines = <String>['ride\tkind\tline\tstops\tanswer\tfirst_ask\tfirst_ask_right\tright_ask\twrong_asks\tsure\tsure_right\tsure_bus\town\tfirst_via\tfirst_line\town_line'];
     final byKind = <String, List<(_Rider, _Outcome, _Outcome)>>{};
     final only = int.tryParse(Platform.environment['BOARD_SIM_ONLY'] ?? '');
     for (final r in riders.values) {
@@ -236,7 +241,8 @@ void main() {
           r.id, r.kind, r.m['route_id'] ?? '', r.m['stops'] ?? '', ans, o.firstAsk?.round() ?? '',
           o.firstAskBus == null ? '' : (r.own.contains(o.firstAskBus) ? 1 : 0), o.rightAsk?.round() ?? '', o.wrongAsks,
           o.sure?.round() ?? '', o.sure == null ? '' : (o.sureRight ? 1 : 0),
-          o.sureBus ?? '', r.own.join(','),
+          o.sureBus ?? '', r.own.join(','), o.firstVia ?? '', r.lineOf[o.firstAskBus] ?? '',
+          r.own.map((v) => r.lineOf[v]).toSet().join(','),
         ].join('\t'));
       }
     }

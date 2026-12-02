@@ -110,6 +110,9 @@ class BoardDetector {
   /// A bus you said "no" to isn't asked about again for this long.
   final Duration snooze;
 
+  /// Why the last guess was made (for simulations and logs).
+  String? lastVia;
+
   final _track = <_Pos>[];
   final _buses = <String, _Bus>{};
   final _dismissed = <String, DateTime>{};
@@ -219,7 +222,10 @@ class BoardDetector {
     final pick = withYou.where((id) => journey.contains(id) && confirmed(id)).firstOrNull ??
         (rivals.length == 1 && confirmed(rivals.single) ? rivals.single : null);
     final moving = _movingNow(now);
-    if (pick != null && moving && looked.contains(pick)) return (id: pick, sure: true);
+    if (pick != null && moving && looked.contains(pick)) {
+      lastVia = 'sure';
+      return (id: pick, sure: true);
+    }
     if (!moving) return null;
     String? nearest(bool Function(String id) ok, double within) {
       String? best;
@@ -249,9 +255,15 @@ class BoardDetector {
       return byDistance.first.m <= byDistance[1].m * clearRatio ? byDistance.first.id : null;
     }
 
-    final ask = open.isNotEmpty
-        ? journeyBus ?? (open.length == 1 ? open.single : clearlyNearest())
-        : nearest(journey.contains, guessMeters) ?? nearest((_) => true, guessMeters);
+    String? ask;
+    if (open.isNotEmpty) {
+      ask = journeyBus ?? (open.length == 1 ? open.single : clearlyNearest());
+      lastVia = journeyBus != null ? 'fix, journey' : open.length == 1 ? 'fix, only one' : 'fix, nearest';
+    } else {
+      final j = nearest(journey.contains, guessMeters);
+      ask = j ?? nearest((_) => true, guessMeters);
+      lastVia = j != null ? 'no fix, journey' : 'no fix, nearest';
+    }
     return ask == null ? null : (id: ask, sure: false);
   }
 

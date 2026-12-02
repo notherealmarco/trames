@@ -254,6 +254,11 @@ class TripVariants {
   /// Re-composes with walk routes fetched since (see [missingWalks]).
   void refresh() => _compose();
 
+  /// Back to the original rides ([defaults]) except in [kept], the slots
+  /// the user swiped: a ride you picked is never changed for you.
+  void restoreExcept(Set<int> kept) =>
+      restore([for (var s = 0; s < _choice.length; s++) kept.contains(s) ? _choice[s] : defaults[s]]);
+
   /// Selects [variant] for [slot]. Returns false when other slots had to be
   /// reset to their original ride to keep the trip feasible.
   bool choose(int slot, int variant) {
@@ -553,7 +558,12 @@ TripVariants openJourney(
   final choice = tv.choices;
   var u = 0;
   for (var s = 0; s < tv.slotCount; s++) {
-    if (it.walkSlots.contains(s)) continue;
+    // Walked: walking, wherever it now stands among the variants (the
+    // constructor may have fallen back to a ride when its mix didn't work).
+    if (it.walkSlots.contains(s)) {
+      choice[s] = tv.walkIndex(s) ?? choice[s];
+      continue;
+    }
     final ride = used[u++];
     final rides = tv.variantCount(s) - (tv.walkIndex(s) == null ? 0 : 1);
     for (var v = 0; v < rides; v++) {

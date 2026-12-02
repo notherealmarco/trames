@@ -2027,9 +2027,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // The real walk turned out too long to make a connection: back to rides
     // (unless the live times already break it: nothing to go back to).
     // A ride you swiped to stays: it is never changed for you.
-    if (!v.feasible && !missed) {
-      v.restore([for (var s = 0; s < v.slotCount; s++) _pinnedSlots.contains(s) ? v.choiceOf(s) : v.defaults[s]]);
-    }
+    if (!v.feasible && !missed) v.restoreExcept(_pinnedSlots);
     setState(() => selected = missed && !v.feasible ? v.current.withMissedConnection() : v.current);
     _syncLegTopics();
     _drawSelected(fit: false);

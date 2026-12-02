@@ -90,6 +90,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// The sheet's height, followed frame by frame while it moves (the
   /// controller only says when it settles), for what sits right above it.
   final _sheetTop = ValueNotifier<double>(0);
+
+  /// The sheet's scroll view, to tell how much of it is below the screen.
+  final _sheetScrollKey = GlobalKey();
   late final Ticker _sheetTicker = createTicker(_onSheetTick);
   var _sheetStill = 0;
   var _sheetTouched = false;
@@ -842,6 +845,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void _followSheet() {
     _sheetStill = 0;
     if (!_sheetTicker.isActive) _sheetTicker.start();
+  }
+
+  /// How much of the sheet's scroll view is below the bottom of the screen
+  /// (as last laid out): the sheet slides down rather than shrinking.
+  double _sheetBelowScreen() {
+    final box = _sheetScrollKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || !box.attached) return 0;
+    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    return math.max(0, bottom - MediaQuery.sizeOf(context).height);
   }
 
   void _onSheetTick(Duration _) {
@@ -2514,13 +2526,20 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       }
                       return false;
                     },
-                    child: CustomScrollView(slivers: [
+                    child: CustomScrollView(key: _sheetScrollKey, slivers: [
                       if (selected == null && line == null && filterStop == null) SliverToBoxAdapter(child: _searchArea()),
                       ..._content(),
                       // The floating Directions button must not hide the last row.
                       SliverToBoxAdapter(
                         child: SizedBox(
                             height: 24 + MediaQuery.paddingOf(context).bottom + (_stopDirections != null ? kFabRoom : 0)),
+                      ),
+                      // The sheet keeps its full height and slides down below
+                      // the screen when lower: room for the part out of sight,
+                      // so the last rows can still be scrolled up into view.
+                      ValueListenableBuilder<double>(
+                        valueListenable: _sheetTop,
+                        builder: (context, _, _) => SliverToBoxAdapter(child: SizedBox(height: _sheetBelowScreen())),
                       ),
                     ]),
                   ),

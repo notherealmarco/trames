@@ -26,6 +26,7 @@ import 'l10n.dart';
 import 'line_view.dart';
 import 'on_board_bar.dart';
 import 'live_buses.dart';
+import 'near_buses.dart';
 import 'route_picker.dart';
 import 'settings.dart';
 import 'settings_page.dart';
@@ -441,6 +442,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     stopPosition: (id) => _stopPositions[id],
   );
 
+  /// Every bus around you, whatever the map shows, to notice which one you
+  /// board ([_checkBoarding]).
+  late final NearBuses _nearBuses = NearBuses(
+    subscribe: (topic, onData) => live.subscribe(topic, onData).cancel,
+    covered: () => live.client.prefixes.isNotEmpty,
+  );
+
   /// Every bus around the map while browsing (no journey or line open).
   late final AreaBuses areaBuses = AreaBuses(
     connection: live,
@@ -567,7 +575,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // What Tramite covers decides, per stop and ride, where live data comes
     // from; until it answers, Transitous.
     tramite.loadCoverage().then((_) {
-      if (mounted) _refreshArea(silent: true);
+      if (!mounted) return;
+      _refreshArea(silent: true);
+      if (here case final p? when from.onBoard == null) _nearBuses.follow(p);
     });
     _initLocation();
     // Nearby boards every 30 s while idle; routes every 60 s while listing.
@@ -631,6 +641,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           _switchCityFor(here!);
           from = _myLocation(here!);
           map?.animateCamera(CameraUpdate.newLatLngZoom(here!, 15.5));
+          _nearBuses.follow(here!);
           _followLocation();
         }
       }
@@ -675,6 +686,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         _showWebPuck(pos);
         BoardLog.write('pos', {'p': [pos.latitude, pos.longitude], 'acc': pos.accuracy, 'speed': pos.speed, 'time': pos.timestamp.toUtc().toIso8601String()});
         _boardDetector.addPosition(LatLng(pos.latitude, pos.longitude), pos.timestamp, accuracy: pos.accuracy, speed: pos.speed);
+        // On board there's nothing to notice.
+        if (from.onBoard == null) {
+          _nearBuses.follow(here!);
+        } else {
+          _nearBuses.stop();
+        }
         _checkBoarding();
         appSettings.observeWalking(
           WalkFix(
@@ -699,12 +716,16 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       BoardLog.write('skip', {'here': here != null, 'onBoard': from.onBoard != null, 'loading': _boarding != null});
       return;
     }
-    final all = {
-      for (final e in {...areaBuses.tracker.buses, ...tracker.buses}.entries)
-        // A run you got off isn't offered again.
-        if (!_leftRuns.contains(e.value.vehicle.backendTripId)) e.key: e.value,
-    };
+    // Every bus around you, whatever the map shows, by vehicle id (one bus
+    // may be both near you and the journey's); where the map draws it, if
+    // it does.
+    final all = <String, ({Vehicle vehicle, LatLng drawn})>{
+      for (final v in _nearBuses.buses.values) v.id: (vehicle: v, drawn: v.position),
+      for (final b in [...areaBuses.tracker.buses.values, ...tracker.buses.values])
+        b.vehicle.id: (vehicle: b.vehicle, drawn: b.drawn),
+    }..removeWhere((_, b) => _leftRuns.contains(b.vehicle.backendTripId)); // got off: not offered again
     final it = selected;
+    final legTrips = {if (it != null) for (final l in it.transitLegs) ?l.tripId};
     final guess = _boardDetector.update(
       {
         for (final MapEntry(:key, value: b) in all.entries)
@@ -712,9 +733,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       },
       DateTime.now(),
       journey: {
-        if (it != null)
-          for (final l in it.transitLegs)
-            if (l.tripId != null) l.tripId!,
+        for (final MapEntry(:key, value: b) in tracker.buses.entries)
+          if (legTrips.contains(key)) b.vehicle.id,
       },
     );
     if (BoardLog.enabled) _logCheck(all, guess);
@@ -730,7 +750,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   /// Test builds (BoardLog): what the detector was given, and what the
   /// screen showed (area buses are hidden while a route or line is open).
-  void _logCheck(Map<String, TrackedBus> all, BoardGuess? guess) {
+  void _logCheck(Map<String, ({Vehicle vehicle, LatLng drawn})> all, BoardGuess? guess) {
     final p = here!;
     BoardLog.write('check', {
       'here': [p.latitude, p.longitude],
@@ -740,6 +760,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       'zoom': map?.cameraPosition?.zoom,
       'area': areaBuses.tracker.buses.length,
       'shown': tracker.buses.length,
+      'nearYou': _nearBuses.buses.length,
       'guess': guess?.id,
       'sure': guess?.sure,
       'asking': _boardQuestion?.id,
@@ -1323,7 +1344,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           final id = '${(f as Map)['properties']?['id'] ?? f['id']}';
           final v = areaBuses.tracker.buses[id]?.vehicle ?? tracker.buses[id]?.vehicle;
           if (v != null) {
-            _startBoarding((id: id, vehicle: v));
+            _startBoarding((id: v.id, vehicle: v));
             return;
           }
         }

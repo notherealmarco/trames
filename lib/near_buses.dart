@@ -1,0 +1,67 @@
+import 'dart:math' as math;
+
+import 'package:maplibre_gl/maplibre_gl.dart';
+
+import 'backend/backend.dart';
+
+/// The live buses around you, to notice which one you board (see
+/// BoardDetector), whatever the map shows: a journey or a line hides the
+/// other buses there, and the map may be far from you. Not drawn.
+///
+/// Follows one area topic of about [radiusMeters] around you, moved once
+/// you are [moveMeters] from its centre.
+class NearBuses {
+  NearBuses({
+    required this.subscribe,
+    required this.covered,
+    this.radiusMeters = 1200,
+    this.moveMeters = 400,
+  });
+
+  /// Follows a Tramite topic; returns how to stop.
+  final void Function() Function(String topic, void Function(Object? data) onData) subscribe;
+
+  /// Whether Tramite covers anything (else there's nothing to follow).
+  final bool Function() covered;
+  final double radiusMeters;
+  final double moveMeters;
+
+  /// The buses around you, by vehicle id.
+  final Map<String, Vehicle> buses = {};
+
+  LatLng? _center;
+  void Function()? _cancel;
+
+  /// You're at [here]: follow the buses around it.
+  void follow(LatLng here) {
+    if (!covered()) return stop();
+    final c = _center;
+    if (c != null && distanceMeters(c, here) < moveMeters) return;
+    final old = _cancel;
+    _center = here;
+    _cancel = subscribe(TramiteClient.bboxTopic(around(here, radiusMeters)), (data) {
+      buses
+        ..clear()
+        ..addAll({for (final (:vehicle, color: _) in TramiteClient.parseVehicles(data)) vehicle.id: vehicle});
+    });
+    old?.call(); // after subscribing: both changes go out together
+  }
+
+  /// Stops following (e.g. on board: nothing to notice).
+  void stop() {
+    _cancel?.call();
+    _cancel = null;
+    _center = null;
+    buses.clear();
+  }
+
+  /// A square of [meters] on each side of [p].
+  static LatLngBounds around(LatLng p, double meters) {
+    final dLat = meters / 111320;
+    final dLon = meters / (111320 * math.cos(p.latitude * math.pi / 180));
+    return LatLngBounds(
+      southwest: LatLng(p.latitude - dLat, p.longitude - dLon),
+      northeast: LatLng(p.latitude + dLat, p.longitude + dLon),
+    );
+  }
+}

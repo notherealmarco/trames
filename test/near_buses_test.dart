@@ -55,6 +55,30 @@ void main() {
     expect(topics, hasLength(2));
   });
 
+  test("none while the map's area holds it all; back once the map moves away", () {
+    final near = make();
+    final aroundYou = NearBuses.around(_at(0), 1200);
+    final bigMap = NearBuses.around(_at(0), 3000);
+    near.follow(_at(0), mapArea: bigMap);
+    expect(topics, isEmpty, reason: 'those buses come with the map');
+
+    // You walk to the map's edge: part of your area is outside it.
+    near.follow(_at(2500), mapArea: bigMap);
+    expect(topics, hasLength(1));
+    feeds[topics.single]!([_bus('9216')]);
+    expect(near.buses.keys, {'9216'});
+
+    // The map follows you again: yours goes.
+    near.follow(_at(2500), mapArea: NearBuses.around(_at(2500), 3000));
+    expect(cancelled, [topics.single]);
+    expect(near.buses, isEmpty);
+
+    // A journey open: the map follows no area.
+    near.follow(_at(2500));
+    expect(topics, hasLength(2));
+    expect(NearBuses.contains(bigMap, aroundYou), isTrue);
+  });
+
   test('nothing covered by Tramite: nothing followed', () {
     covered = false;
     make().follow(_at(0));

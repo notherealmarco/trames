@@ -531,6 +531,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// buses or stop boards followed.
   void _leaveBrowsing() {
     areaBuses.hide();
+    _followNear();
     _boardTopics.clear();
     _tramiteRows.clear();
   }
@@ -542,13 +543,23 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     if (m == null || !styleReady) return;
     if (to != null || line != null || selected != null) {
       areaBuses.hide();
+      _followNear();
       return;
     }
     try {
       final view = await m.getVisibleRegion();
       if (!mounted || to != null || line != null) return;
       areaBuses.show(view, m.cameraPosition?.zoom ?? 15);
+      _followNear();
     } catch (_) {}
+  }
+
+  /// Follows the buses around you for [_checkBoarding], unless the map's
+  /// area already brings them all; none on board (nothing to notice).
+  void _followNear() {
+    final p = here;
+    if (p == null || from.onBoard != null) return _nearBuses.stop();
+    _nearBuses.follow(p, mapArea: areaBuses.area);
   }
 
   /// The "My location" origin at [p], named in the current language.
@@ -577,7 +588,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     tramite.loadCoverage().then((_) {
       if (!mounted) return;
       _refreshArea(silent: true);
-      if (here case final p? when from.onBoard == null) _nearBuses.follow(p);
+      _followNear();
     });
     _initLocation();
     // Nearby boards every 30 s while idle; routes every 60 s while listing.
@@ -641,7 +652,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           _switchCityFor(here!);
           from = _myLocation(here!);
           map?.animateCamera(CameraUpdate.newLatLngZoom(here!, 15.5));
-          _nearBuses.follow(here!);
+          _followNear();
           _followLocation();
         }
       }
@@ -686,12 +697,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         _showWebPuck(pos);
         BoardLog.write('pos', {'p': [pos.latitude, pos.longitude], 'acc': pos.accuracy, 'speed': pos.speed, 'time': pos.timestamp.toUtc().toIso8601String()});
         _boardDetector.addPosition(LatLng(pos.latitude, pos.longitude), pos.timestamp, accuracy: pos.accuracy, speed: pos.speed);
-        // On board there's nothing to notice.
-        if (from.onBoard == null) {
-          _nearBuses.follow(here!);
-        } else {
-          _nearBuses.stop();
-        }
+        _followNear();
         _checkBoarding();
         appSettings.observeWalking(
           WalkFix(

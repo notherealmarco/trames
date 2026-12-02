@@ -31,6 +31,9 @@ class AreaBuses {
 
   int get count => tracker.buses.length;
 
+  /// The area followed now; null when none.
+  LatLngBounds? get area => _area;
+
   /// Follows the buses around [view] (the visible map) at [zoom]; too far
   /// out, or Tramite covering nothing: none.
   void show(LatLngBounds view, double zoom) {

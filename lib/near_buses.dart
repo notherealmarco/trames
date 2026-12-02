@@ -9,7 +9,8 @@ import 'backend/backend.dart';
 /// other buses there, and the map may be far from you. Not drawn.
 ///
 /// Follows one area topic of about [radiusMeters] around you, moved once
-/// you are [moveMeters] from its centre.
+/// you are [moveMeters] from its centre; none while the map's own area
+/// holds it all (those buses come with the map).
 class NearBuses {
   NearBuses({
     required this.subscribe,
@@ -32,9 +33,10 @@ class NearBuses {
   LatLng? _center;
   void Function()? _cancel;
 
-  /// You're at [here]: follow the buses around it.
-  void follow(LatLng here) {
-    if (!covered()) return stop();
+  /// You're at [here]: follow the buses around it, unless [mapArea] (the
+  /// area the map follows already) holds all of them.
+  void follow(LatLng here, {LatLngBounds? mapArea}) {
+    if (!covered() || (mapArea != null && contains(mapArea, around(here, radiusMeters)))) return stop();
     final c = _center;
     if (c != null && distanceMeters(c, here) < moveMeters) return;
     final old = _cancel;
@@ -54,6 +56,12 @@ class NearBuses {
     _center = null;
     buses.clear();
   }
+
+  static bool contains(LatLngBounds outer, LatLngBounds inner) =>
+      inner.southwest.latitude >= outer.southwest.latitude &&
+      inner.southwest.longitude >= outer.southwest.longitude &&
+      inner.northeast.latitude <= outer.northeast.latitude &&
+      inner.northeast.longitude <= outer.northeast.longitude;
 
   /// A square of [meters] on each side of [p].
   static LatLngBounds around(LatLng p, double meters) {

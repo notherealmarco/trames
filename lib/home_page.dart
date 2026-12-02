@@ -187,6 +187,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// Tramite by stop id (pushed), to rebuild [nearby].
   List<BoardRow> _transitousRows = [];
   final Map<String, List<BoardRow>> _tramiteRows = {};
+
+  /// Per followed stop, the timetable times its board left out as stand-ins
+  /// for a live bus (see [TramiteClient.parseBoard]).
+  final Map<String, Set<String>> _boardHidden = {};
   late final LiveTopics _boardTopics = LiveTopics(live);
 
   /// The open line's buses.
@@ -538,6 +542,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _followNear();
     _boardTopics.clear();
     _tramiteRows.clear();
+    _boardHidden.clear();
   }
 
   /// Shows the buses around the visible map when browsing, hides them when
@@ -906,6 +911,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         nearbyStops = [];
         nearby = [];
         _tramiteRows.clear();
+        _boardHidden.clear();
         _transitousRows = [];
         nearbyLoading = false;
       });
@@ -973,6 +979,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           ..addEntries(pins.map((s) => MapEntry(s.id, s)));
         _transitousRows = rows;
         _tramiteRows.removeWhere((id, _) => !followed.containsKey(id));
+        _boardHidden.removeWhere((id, _) => !followed.containsKey(id));
         nearby = _buildNearby();
         error = null;
       });
@@ -981,7 +988,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           TramiteClient.departuresTopic(id): (data) {
             if (!mounted) return;
             setState(() {
-              _tramiteRows[id] = TramiteClient.parseBoard(data, stop);
+              _tramiteRows[id] = TramiteClient.parseBoard(data, stop, hidden: _boardHidden.putIfAbsent(id, () => {}));
               nearby = _buildNearby();
             });
           },
@@ -1123,9 +1130,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
   }
 
+  /// Which search is the latest: an older one still running (e.g. the
+  /// 60-second refresh, with the origin as it was) must not land on top.
+  int _planSeq = 0;
+
   Future<void> _plan({bool silent = false}) async {
     final dest = to;
-    if (dest == null) return;
+    if (dest == null) return; // nothing searched: a search running keeps going
+    final seq = ++_planSeq;
     if (_awaitingLocation) {
       // _initLocation plans once it knows where you are.
       setState(() {
@@ -1154,7 +1166,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     setState(() {
       planning = true;
       error = null;
-      if (!silent) routes = [];
+      // A new search (origin, destination or time changed): the old journeys
+      // go too, or live updates would list them again while it runs. The
+      // periodic refresh keeps them until the new ones come (no flicker).
+      if (!silent) {
+        routes = [];
+        _routeItineraries = [];
+      }
     });
     try {
       // Several planner profiles merged and grouped by line sequence,
@@ -1165,7 +1183,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       final list = ride != null
           ? await routeSearch.searchOnBoard(ride, dest.position, toName: dest.name, live: await _rideLive(ride))
           : await routeSearch.search(from.position, dest.position, toName: dest.name, when: _planWhen);
-      if (!mounted || to != dest) return;
+      if (!mounted || to != dest || seq != _planSeq) return;
       setState(() {
         _routeItineraries = [for (final g in list) ...g.options];
         // Then Tramite's view of the rides it covers, pushed as it changes:
@@ -1175,11 +1193,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         routes = _buildRoutes();
       });
     } on OnBoardTripOver {
-      if (mounted) setState(() => error = context.l10n.onBoardTripOver);
+      if (mounted && seq == _planSeq) setState(() => error = context.l10n.onBoardTripOver);
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (mounted && seq == _planSeq) setState(() => error = '$e');
     } finally {
-      if (mounted) setState(() => planning = false);
+      // A newer search still running keeps its spinner.
+      if (mounted && seq == _planSeq) setState(() => planning = false);
     }
   }
 
@@ -3001,8 +3020,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           final v = variants;
           final slot = v?.slotOfLeg(i);
           if (v == null || slot == null || v.variantCount(slot) < 2) return row;
+          final shown = v.choiceOf(slot);
           return SwipeSlot(
-            index: v.choiceOf(slot),
+            index: shown,
+            itemKey: v.isWalk(slot, shown) ? 'walk' : rideKey(v.rideOf(slot, shown)),
             count: v.variantCount(slot),
             labels: [
               for (var k = 0; k < v.variantCount(slot); k++)

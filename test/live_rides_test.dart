@@ -445,7 +445,7 @@ void main() {
               _ => null,
             };
     List<String> offered(Itinerary r) {
-      final tv = TripVariants(r.base!, choices: r.rideChoices, clock: () => _t0, hide: r.hiddenRides);
+      final tv = TripVariants(r.base ?? r, choices: r.rideChoices, clock: () => _t0, hide: r.hiddenRides);
       return [for (var v = 0; v < tv.variantCount(1); v++) if (!tv.isWalk(1, v)) tv.rideOf(1, v).tripId!];
     }
 
@@ -489,9 +489,34 @@ void main() {
       expect(offered(back), ['b', 'c', 'd']);
     });
 
-    test('a ride you picked moves to the live bus too', () {
+    test('a ride you swiped to never moves: it stays, shown, until you swipe away', () {
       final r = applyLiveTimes(trip(), live(), clock: () => _t0, pinned: {1});
-      expect(rides(r), '88@4 60@17');
+      expect(rides(r), '88@4 60@15');
+      expect(r.hiddenRides, isEmpty);
+      expect(offered(r), ['b', 'c', 'd']);
+      // Swiped away to d: b is hidden again.
+      final tv = TripVariants(r.base ?? r, choices: r.rideChoices, clock: () => _t0, hide: r.hiddenRides)..choose(1, 2);
+      final away = applyLiveTimes(tv.current, live(), clock: () => _t0, pinned: {1});
+      expect(rides(away), '88@4 60@30');
+      expect(offered(away), ['c', 'd']);
+    });
+
+    test('once hidden it stays hidden until the live bus is over 7 minutes away', () {
+      // The live 60 at 17 hides b (15); its time then moves to 21, 6 minutes
+      // from b: still hidden; at 23, 8 minutes away: b comes back.
+      LiveRide? Function(Leg) liveAt(int c) => (l) => switch (l.tripId) {
+            'b' => const LiveRide(certainty: Certainty.noBus),
+            'c' => LiveRide(start: _m(c), certainty: Certainty.moving),
+            _ => null,
+          };
+      final hidden = applyLiveTimes(trip(), liveAt(17), clock: () => _t0);
+      expect(hidden.hiddenRides, {rideKey(trip().legs[3])});
+      final six = applyLiveTimes(hidden, liveAt(21), clock: () => _t0);
+      expect(six.hiddenRides, {rideKey(trip().legs[3])}, reason: '6 minutes: within 7, stays hidden');
+      final eight = applyLiveTimes(six, liveAt(23), clock: () => _t0);
+      expect(eight.hiddenRides, isEmpty, reason: '8 minutes: back');
+      // Never hidden before, 6 minutes away: shown (5 to hide).
+      expect(applyLiveTimes(trip(), liveAt(21), clock: () => _t0).hiddenRides, isEmpty);
     });
 
     test('the live bus can\'t be caught: the ride in use stays, shown', () {

@@ -16,9 +16,15 @@ class SwipeSlot extends StatefulWidget {
     required this.labels,
     required this.onChanged,
     required this.child,
+    this.itemKey,
   });
 
   final int index;
+
+  /// What is shown (e.g. the ride), when its position may change while it
+  /// stays the same (a bus before it leaves the list): the card slides only
+  /// when this changes, not when only [index] does. Null: [index].
+  final Object? itemKey;
   final int count;
 
   /// One short label per variant ("88 08:04"), shown as hints.
@@ -33,6 +39,9 @@ class SwipeSlot extends StatefulWidget {
 class _SwipeSlotState extends State<SwipeSlot> {
   double _drag = 0;
   int _direction = 1; // +1: came from the right (swiped left)
+  bool _swiped = false;
+
+  Object get _key => widget.itemKey ?? widget.index;
 
   void _go(int delta) {
     final next = widget.index + delta;
@@ -41,8 +50,19 @@ class _SwipeSlotState extends State<SwipeSlot> {
       return;
     }
     HapticFeedback.selectionClick();
-    setState(() => _direction = delta);
+    setState(() {
+      _direction = delta;
+      _swiped = true;
+    });
     widget.onChanged(next);
+  }
+
+  @override
+  void didUpdateWidget(SwipeSlot old) {
+    super.didUpdateWidget(old);
+    // Changed by the app, not by a swipe: slide from where it now stands.
+    if (!_swiped && (old.itemKey ?? old.index) != _key) _direction = widget.index >= old.index ? 1 : -1;
+    _swiped = false;
   }
 
   @override
@@ -74,14 +94,14 @@ class _SwipeSlotState extends State<SwipeSlot> {
             switchOutCurve: Curves.easeInCubic,
             layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
             transitionBuilder: (child, anim) {
-              final incoming = child.key == ValueKey(widget.index);
+              final incoming = child.key == ValueKey(_key);
               final from = Offset(incoming ? 0.35 * _direction : -0.35 * _direction, 0);
               return FadeTransition(
                 opacity: anim,
                 child: SlideTransition(position: Tween(begin: from, end: Offset.zero).animate(anim), child: child),
               );
             },
-            child: KeyedSubtree(key: ValueKey(widget.index), child: widget.child),
+            child: KeyedSubtree(key: ValueKey(_key), child: widget.child),
           ),
         ),
         Padding(

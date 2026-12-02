@@ -670,26 +670,36 @@ enum Certainty { noBus, scheduled, estimated, returning, waiting, moving }
 /// ride comes back then.
 const duplicateWindow = Duration(minutes: 5);
 
+/// A ride hidden as a stand-in ([duplicateWindow]) comes back only when the
+/// live ride is further than this: live times move by seconds at every
+/// update, so on a single limit a ride right at it would come and go,
+/// reshuffling the swipe under your finger (Nomentana, 2 Dec 2026: 5:12
+/// one minute, 3 minutes the next).
+const duplicateKeepWindow = Duration(minutes: 7);
+
 /// The live ride among [rides] that [ride] stands in for, when [ride] is
 /// [Certainty.noBus]: same [key] (line and stop, or line and direction on a
-/// board), not timetable only, within [duplicateWindow]; the nearest in
-/// time. Null when there is none: [ride] is shown as it is.
+/// board), not timetable only, within [duplicateWindow] (within
+/// [duplicateKeepWindow] when [wasHidden] says it already was one); the
+/// nearest in time. Null when there is none: [ride] is shown as it is.
 T? standInFor<T>(
   T ride,
   Iterable<T> rides, {
   required String? Function(T) key,
   required DateTime Function(T) time,
   required Certainty Function(T) certainty,
+  bool Function(T)? wasHidden,
 }) {
   if (certainty(ride) != Certainty.noBus) return null;
   final k = key(ride);
   if (k == null) return null;
+  final window = (wasHidden?.call(ride) ?? false) ? duplicateKeepWindow : duplicateWindow;
   T? best;
   Duration? gap;
   for (final r in rides) {
     if (identical(r, ride) || key(r) != k || certainty(r).timetable) continue;
     final d = time(r).difference(time(ride)).abs();
-    if (d > duplicateWindow || (gap != null && d >= gap)) continue;
+    if (d > window || (gap != null && d >= gap)) continue;
     best = r;
     gap = d;
   }

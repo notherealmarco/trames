@@ -285,15 +285,32 @@ class TramiteClient {
 
   /// A departures topic or endpoint's data as board rows for [stop].
   /// A timetable time that stands in for a live bus of the line a few
-  /// minutes from it ([standInFor]) is left out.
-  static List<BoardRow> parseBoard(Object? data, Stop stop) {
+  /// minutes from it ([standInFor]) is left out. [hidden] carries, from one
+  /// update of this stop's board to the next, which times were left out
+  /// (updated here), so one right at the limit doesn't come and go.
+  static List<BoardRow> parseBoard(Object? data, Stop stop, {Set<String>? hidden}) {
     final rows = [for (final r in parseRows(data)) if (!r.cancelled) r];
     String key(TramiteRow r) => '${r.item.line}|${r.item.headsign}';
-    return groupDepartures(stop, [
-      for (final r in rows)
-        if (standInFor(r, rows, key: key, time: (r) => r.departure.time, certainty: (r) => r.departure.certainty ?? Certainty.scheduled) == null)
-          r.item,
-    ]);
+    String id(TramiteRow r) => '${r.departure.tripId}@${r.scheduled.toIso8601String()}';
+    final before = {...?hidden};
+    final now = <String>{};
+    final shown = <({String line, String mode, String headsign, Departure departure})>[];
+    for (final r in rows) {
+      final standsIn = standInFor(r, rows,
+          key: key,
+          time: (r) => r.departure.time,
+          certainty: (r) => r.departure.certainty ?? Certainty.scheduled,
+          wasHidden: (r) => before.contains(id(r)));
+      if (standsIn == null) {
+        shown.add(r.item);
+      } else {
+        now.add(id(r));
+      }
+    }
+    hidden
+      ?..clear()
+      ..addAll(now);
+    return groupDepartures(stop, shown);
   }
 
   /// Each stop time of a departures answer: as a board item, plus what a

@@ -103,9 +103,11 @@ bool firstRideGone(Itinerary it, LiveRide? Function(Leg ride) liveOf) {
 /// A timetable time standing in for a live bus of the same line at the same
 /// stop ([standInFor]: its trip should have left with no bus on it) is not
 /// offered ([Itinerary.hiddenRides], worked out again at every call, so it
-/// comes back once it gets a bus or the live one goes). A ride in use that
-/// is one moves to that live bus, picked by the user or not: on screen it is
-/// the same bus turning live.
+/// comes back once it gets a bus, the live one goes, or the two drift apart
+/// past [duplicateKeepWindow]). A ride in use that is one moves to that live
+/// bus when the app picked it (on screen, the same bus turning live); one
+/// the user swiped to ([pinned]) never moves: it stays, shown, until they
+/// swipe away.
 ///
 /// Returns [it] itself when nothing moves, no ride is gone, no alternative
 /// is dropped and the hidden rides are the same.
@@ -159,7 +161,13 @@ Itinerary applyLiveTimes(
     if (!l.transit || l.onBoard) continue;
     final rides = [l, for (final a in l.alternatives) a.ride];
     for (final r in rides) {
-      if (standInFor(r, rides, key: lineAtStop, time: (x) => x.start, certainty: sureOf) case final c?) {
+      final hiddenBefore = it.hiddenRides;
+      if (standInFor(r, rides,
+              key: lineAtStop,
+              time: (x) => x.start,
+              certainty: sureOf,
+              wasHidden: (x) => hiddenBefore.contains(rideKey(x)))
+          case final c?) {
         coverOf[rideKey(r)] = c;
       }
     }
@@ -196,8 +204,8 @@ Itinerary applyLiveTimes(
   // Which buses a ride can swap to changes with the live times (a late one
   // can be caught again, another has left): keep the rides [it] uses, not
   // their positions among the variants. A ride in use that stands in for a
-  // live bus takes that bus; when it isn't offered (you can't catch it), the
-  // ride stays and is shown.
+  // live bus takes that bus, unless the user swiped to it (it stays) or that
+  // bus isn't offered (you can't catch it): then the ride stays, shown.
   final used = it.transitLegs.toList();
   if ((it.base != null || usedHidden()) && used.length == tv.slotCount - it.walkSlots.length) {
     List<int> mapChoices() {
@@ -207,8 +215,8 @@ Itinerary applyLiveTimes(
         if (it.walkSlots.contains(s)) continue;
         final ride = used[u++];
         final cover = coverOf[rideKey(ride)];
-        if (cover != null && variantOf(s, cover) == null) coverOf.remove(rideKey(ride));
-        if (variantOf(s, cover ?? ride) case final v?) choice[s] = v;
+        if (cover != null && (pinned.contains(s) || variantOf(s, cover) == null)) coverOf.remove(rideKey(ride));
+        if (variantOf(s, coverOf[rideKey(ride)] ?? ride) case final v?) choice[s] = v;
       }
       return choice;
     }

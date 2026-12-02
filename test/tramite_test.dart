@@ -83,6 +83,21 @@ void main() {
     expect(board.single.next.last.certainty, Certainty.noBus);
   });
 
+  test('board: a NO_BUS time hidden next to a live 60 stays hidden until it is over 7 minutes away', () {
+    Map<String, dynamic> data(String live) => {
+          'stopTimes': [
+            stopTime('live', '2026-11-13T13:30:00Z', live, realTime: true, reason: 'PREDICTED', vehicle: {'id': '5039', 'started': true}),
+            stopTime('dup', '2026-11-13T13:35:00Z', '2026-11-13T13:35:00Z', reason: 'NO_BUS'),
+          ],
+        };
+    List<String?> trips(List<BoardRow> b) => [for (final d in b.single.next) d.tripId];
+    final hidden = <String>{};
+    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:31:00Z'), stop, hidden: hidden)), ['live']); // 4 min
+    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:29:00Z'), stop, hidden: hidden)), ['live']); // 6 min: stays
+    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:27:00Z'), stop, hidden: hidden)), ['live', 'dup']); // 8 min
+    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:29:00Z'), stop)), ['live', 'dup'], reason: 'never hidden: 5 to hide');
+  });
+
   test('a whole trip: its bus, every stop, the certainty', () {
     Map<String, dynamic> st(String id, int seq, String sched, String time, {bool rt = true, String reason = 'PREDICTED'}) => {
           'stopId': 'it-Lazio-Rome_$id', 'name': id, 'lat': 41.9, 'lon': 12.5, 'stopSequence': seq,

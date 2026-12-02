@@ -201,16 +201,21 @@ void main() {
     });
   });
 
-  test('rule 2: walking the whole way is suggested first when about as fast', () async {
-    // Transit arrives 08:33. A 24-min walk (08:24) is suggested first.
-    final walkOnly = Itinerary(start: _m(0), end: _m(24), transfers: 0, legs: [_walk(_o, _e, 0, 24)]);
-    final groups = RouteSearch(_OnePlanner(const []), clock: _clock).group([_trip(), walkOnly]);
-    expect(groups.first.isWalk, isTrue);
-    expect(groups.first.tags, contains(RouteTag.onFoot));
-    // 28 min of walking is over the 25-min limit, even though it arrives first.
-    final long = Itinerary(start: _m(0), end: _m(28), transfers: 0, legs: [_walk(_o, _e, 0, 28)]);
-    final g2 = RouteSearch(_OnePlanner(const []), clock: _clock).group([_trip(), long]);
-    expect(g2.firstWhere((g) => g.isWalk).tags, isNot(contains(RouteTag.onFoot)));
+  test('rule 2: walking the whole way is suggested first when it arrives first, or about as soon', () async {
+    bool first(int minutes) {
+      final walk = Itinerary(start: _m(0), end: _m(minutes), transfers: 0, legs: [_walk(_o, _e, 0, minutes)]);
+      final groups = RouteSearch(_OnePlanner(const []), clock: _clock).group([_trip(), walk]);
+      final g = groups.firstWhere((g) => g.isWalk);
+      return identical(g, groups.first) && g.tags.contains(RouteTag.onFoot);
+    }
+
+    // Transit arrives 08:33.
+    expect(first(24), isTrue); // 08:24
+    // 28 min is over the 25-min limit, but it arrives first: first anyway.
+    expect(first(28), isTrue);
+    // 34 min arrives 1 min after transit: within the 3-min slack, but over
+    // the limit.
+    expect(first(34), isFalse);
   });
 }
 

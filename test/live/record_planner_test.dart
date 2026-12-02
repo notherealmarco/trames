@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:maplibre_gl/maplibre_gl.dart';
 
+import 'package:roma_transit/backend/preferences.dart';
+
 import '../support/planner_replay.dart';
 
 /// Public places across Rome (stations, squares, termini).
@@ -45,8 +47,10 @@ void main() {
       final rec = RecordingClient(http.Client());
       final at = DateTime.now();
       final n = [for (final x in extra.sublist(1, 5)) double.parse(x)];
-      await runPipeline(rec, LatLng(n[0], n[1]), LatLng(n[2], n[3]), at);
-      PlannerCase(name: extra[0], from: LatLng(n[0], n[1]), to: LatLng(n[2], n[3]), at: at, calls: rec.calls)
+      for (final l in WalkLiking.values) {
+        await runPipeline(rec, LatLng(n[0], n[1]), LatLng(n[2], n[3]), at, liking: l);
+      }
+      PlannerCase(name: extra[0], from: LatLng(n[0], n[1]), to: LatLng(n[2], n[3]), at: at, calls: rec.calls, failed: rec.failed)
           .save(File('${extra[5]}/${extra[0]}.json.gz'));
     }, timeout: const Timeout(Duration(minutes: 3)));
     return;
@@ -57,9 +61,12 @@ void main() {
     test('record $name', () async {
       final rec = RecordingClient(http.Client());
       final at = DateTime.now();
-      await runPipeline(rec, from, to, at);
+      // Every walking setting: each asks for its own walks.
+      for (final l in WalkLiking.values) {
+        await runPipeline(rec, from, to, at, liking: l);
+      }
       final stamp = at.toUtc().toIso8601String().substring(0, 16).replaceAll(RegExp('[-:]'), '');
-      final c = PlannerCase(name: '${name}_$stamp', from: from, to: to, at: at, calls: rec.calls);
+      final c = PlannerCase(name: '${name}_$stamp', from: from, to: to, at: at, calls: rec.calls, failed: rec.failed);
       c.save(File('test/fixtures/planner/${c.name}.json.gz'));
       // ignore: avoid_print
       print('$name: ${rec.calls.length} calls');

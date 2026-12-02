@@ -12,32 +12,48 @@ import 'package:roma_transit/backend/backend.dart';
 import 'package:roma_transit/backend/config.dart' show kMotisUrl;
 import 'package:roma_transit/backend/live_rides.dart';
 import 'package:roma_transit/backend/motis.dart';
+import 'package:roma_transit/backend/preferences.dart';
 import 'package:roma_transit/backend/route_search.dart';
 import 'package:roma_transit/backend/trip_variants.dart';
 import 'package:roma_transit/backend/walk_rules.dart';
 
 const kTramiteUrlForTests = 'https://tramite.realac.ci';
 
-/// Every GET/POST answered, by method, URL and body.
+/// Every GET/POST answered, by method, URL and body; and the status of
+/// those answered with an error (e.g. a trip Tramite doesn't know there),
+/// so the replay fails them the same way. Each is asked once.
 class RecordingClient extends http.BaseClient {
   RecordingClient(this._inner);
   final http.Client _inner;
   final calls = <String, String>{};
+  final failed = <String, int>{};
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final body = request is http.Request ? request.body : '';
+    // Asked again (e.g. by another walking setting): the same answer, so
+    // every run sees one moment and the replay gives each what it saw.
+    final seen = callKey(request.method, request.url, body);
+    if (calls[seen] case final hit?) return http.StreamedResponse(Stream.value(utf8.encode(hit)), 200, request: request);
+    if (failed[seen] case final status?) {
+      return http.StreamedResponse(Stream.value(utf8.encode('failed when recorded')), status, request: request);
+    }
     final res = await _inner.send(request);
     final bytes = await res.stream.toBytes();
-    if (res.statusCode == 200) calls[callKey(request.method, request.url, body)] = utf8.decode(bytes);
+    if (res.statusCode == 200) {
+      calls[seen] = utf8.decode(bytes);
+    } else {
+      failed[seen] = res.statusCode;
+    }
     return http.StreamedResponse(Stream.value(bytes), res.statusCode, headers: res.headers, request: request);
   }
 }
 
 /// Answers only what was recorded; anything else fails the test loudly.
 class ReplayClient extends http.BaseClient {
-  ReplayClient(this.calls);
+  ReplayClient(this.calls, [this.failed = const {}]);
   final Map<String, String> calls;
+  final Map<String, int> failed;
   final missing = <String>[];
 
   @override
@@ -45,6 +61,9 @@ class ReplayClient extends http.BaseClient {
     final body = request is http.Request ? request.body : '';
     final k = callKey(request.method, request.url, body);
     final hit = calls[k];
+    if (failed[k] case final status?) {
+      return http.StreamedResponse(Stream.value(utf8.encode('failed when recorded')), status, request: request);
+    }
     if (hit == null) {
       missing.add(k);
       return http.StreamedResponse(Stream.value(utf8.encode('not recorded')), 404, request: request);
@@ -60,12 +79,16 @@ String callKey(String method, Uri url, String body) {
 
 /// One recorded search.
 class PlannerCase {
-  PlannerCase({required this.name, required this.from, required this.to, required this.at, required this.calls});
+  PlannerCase(
+      {required this.name, required this.from, required this.to, required this.at, required this.calls, this.failed = const {}});
   final String name;
   final LatLng from;
   final LatLng to;
   final DateTime at;
   final Map<String, String> calls;
+
+  /// Requests answered with an error, by status.
+  final Map<String, int> failed;
 
   Map<String, dynamic> toJson() => {
         'name': name,
@@ -73,6 +96,7 @@ class PlannerCase {
         'to': [to.latitude, to.longitude],
         'at': at.toUtc().toIso8601String(),
         'calls': calls,
+        'failed': failed,
       };
 
   static PlannerCase fromJson(Map<String, dynamic> j) => PlannerCase(
@@ -81,6 +105,7 @@ class PlannerCase {
         to: LatLng((j['to'] as List)[0] as double, (j['to'] as List)[1] as double),
         at: DateTime.parse(j['at'] as String),
         calls: (j['calls'] as Map).cast<String, String>(),
+        failed: ((j['failed'] as Map?) ?? const {}).cast<String, int>(),
       );
 
   void save(File f) => f.writeAsBytesSync(gzip.encode(utf8.encode(jsonEncode(toJson()))));
@@ -88,18 +113,22 @@ class PlannerCase {
 }
 
 /// What the last [runPipeline] built, for simulations on top of it.
-late ({List<RouteGroup> rows, LiveRide? Function(Leg) liveOf, WalkCache walks, DateTime Function() clock}) lastContext;
+late ({List<RouteGroup> rows, List<Itinerary> planned, LiveRide? Function(Leg) liveOf, WalkCache walks, DateTime Function() clock}) lastContext;
 
 String _hm(DateTime t) => t.toUtc().toIso8601String().substring(11, 16);
 String _ride(Leg l) => '${l.routeShortName ?? l.mode}@${_hm(l.start)}[${l.tripId}] ${l.fromStopId}>${l.toStopId}';
 
 /// The app's pipeline on [http] at time [at]: what the list shows and what
 /// each journey offers when opened. Deterministic for the same answers.
-Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng to, DateTime at) async {
+/// [liking] and [prefer] are the settings "how much you like walking" and
+/// "route preference": the app's defaults unless given.
+Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng to, DateTime at,
+    {WalkLiking liking = WalkLiking.aBit, RoutePreference prefer = RoutePreference.balanced}) async {
+  final policy = liking.policy;
   DateTime clock() => at;
   final motis = MotisClient(baseUrl: kMotisUrl, client: client)..walkingSpeedKmh = walkingSpeedKmh;
   final walks = WalkCache(motis);
-  final search = RouteSearch(motis, walks: walks, trips: motis, clock: clock);
+  final search = RouteSearch(motis, walks: walks, policy: policy, rank: prefer.rank, stayOn: prefer.stayOn, trips: motis, clock: clock);
   final groups = await search.search(from, to, toName: 'dest');
   final its = [for (final g in groups) ...g.options];
 
@@ -131,7 +160,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return 'scheduled';
   }
 
-  final listed = search.group(liveJourneys(its, liveOf, walks: walks, clock: clock, sureness: sureness),
+  final listed = search.group(liveJourneys(its, liveOf, walks: walks, policy: policy, clock: clock, sureness: sureness),
       sectionOf: (it) => it.missedConnection ? '${kind(it)}|missed' : kind(it));
   final rows = [...listed.where((g) => !g.best.missedConnection), ...listed.where((g) => g.best.missedConnection)];
 
@@ -144,14 +173,13 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     };
     if (it.walkOnly) return out;
     // Opened as the app does, then moved to the live times as it does.
-    final v = TripVariants(it.base ?? it,
-        walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, clock: clock, hide: it.hiddenRides);
+    final v = openJourney(it, its, walks: walks, policy: policy, clock: clock);
     out['swipe'] = [
       for (var s = 0; s < v.slotCount; s++)
         [for (var k = 0; k < v.variantCount(s); k++) v.isWalk(s, k) ? 'walk' : _ride(v.rideOf(s, k))],
     ];
     out['opened'] = [for (final l in v.current.transitLegs) _ride(l)];
-    final live = applyLiveTimes(v.current, liveOf, walks: walks, clock: clock);
+    final live = applyLiveTimes(v.current, liveOf, walks: walks, policy: policy, clock: clock);
     out['openedLive'] = [for (final l in live.transitLegs) _ride(l)];
     out['openedLiveMissed'] = live.missedConnection;
     // Every swipe lands on the option asked for, also after the live update
@@ -159,21 +187,15 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     final jumps = <String>[];
     for (var s = 0; s < v.slotCount; s++) {
       for (var k = 0; k < v.variantCount(s); k++) {
-        final w = TripVariants(it.base ?? it,
-            walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, clock: clock, hide: it.hiddenRides);
-        String name(TripVariants t, int slot, int i) => t.isWalk(slot, i) ? 'walk' : _ride(t.rideOf(slot, i));
+        final w = openJourney(it, its, walks: walks, policy: policy, clock: clock);
+        // Which bus (trip and timetable time), not its time shown: that
+        // moves with the live times.
+        String name(TripVariants t, int slot, int i) =>
+            t.isWalk(slot, i) ? 'walk' : '${t.rideOf(slot, i).routeShortName}[${rideKey(t.rideOf(slot, i))}]';
         final asked = name(w, s, k);
         w.choose(s, k);
-        final after = applyLiveTimes(w.current, liveOf, walks: walks, clock: clock, pinned: {s});
-        final w2 = identical(after, w.current)
-            ? w
-            : TripVariants(after.base!,
-                walks: walks,
-                walkSlots: after.walkSlots,
-                choices: after.rideChoices,
-                clock: clock,
-                alwaysOffer: {for (final l in after.transitLegs) rideKey(l)},
-                hide: after.hiddenRides);
+        final after = applyLiveTimes(w.current, liveOf, walks: walks, policy: policy, clock: clock, pinned: {s});
+        final w2 = identical(after, w.current) ? w : variantsFor(after, walks: walks, policy: policy, clock: clock);
         final got = name(w2, s, w2.choiceOf(s));
         if (got != asked) jumps.add('slot $s: asked $asked, got $got');
       }
@@ -188,7 +210,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return out;
   }
 
-  lastContext = (rows: rows, liveOf: liveOf, walks: walks, clock: clock);
+  lastContext = (rows: rows, planned: its, liveOf: liveOf, walks: walks, clock: clock);
   return {
     'rows': [
       for (final g in rows)

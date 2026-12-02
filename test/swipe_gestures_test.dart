@@ -1,0 +1,77 @@
+// Swiping on the recorded real searches (test/fixtures/planner) as the app
+// does: every journey opened, then moved to the live times; on each of its
+// legs, swipes left and right, each followed by the walks being fetched and
+// a live update. Every swipe must land on the ride swiped to, and stay
+// there: a ride you picked is never changed for you.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:roma_transit/backend/live_rides.dart';
+import 'package:roma_transit/backend/preferences.dart';
+import 'package:roma_transit/backend/trip_variants.dart';
+
+import 'support/planner_replay.dart';
+
+void main() {
+  final dir = Directory('test/fixtures/planner');
+  final files = [
+    if (dir.existsSync()) ...dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz')),
+  ]..sort((a, b) => a.path.compareTo(b.path));
+
+  for (final f in files) {
+    for (final liking in WalkLiking.values) {
+      test('${f.uri.pathSegments.last.replaceAll('.json.gz', '')} ${liking.name}', () async {
+        final c = PlannerCase.load(f);
+        await runPipeline(ReplayClient(c.calls, c.failed), c.from, c.to, c.at, liking: liking);
+        final ctx = lastContext;
+        final policy = liking.policy;
+        String id(TripVariants v, int s, int k) =>
+            v.isWalk(s, k) ? 'walk' : '${v.rideOf(s, k).routeShortName} ${rideKey(v.rideOf(s, k))}';
+        String dots(TripVariants v, int s) =>
+            [for (var k = 0; k < v.variantCount(s); k++) '${k == v.choiceOf(s) ? '>' : ''}${id(v, s, k)}'].join(' | ');
+        // A live update, as _applyLegRows does.
+        TripVariants liveUpdate(TripVariants v, Set<int> pinned) {
+          final now = applyLiveTimes(v.current, ctx.liveOf,
+              walks: ctx.walks, policy: policy, clock: ctx.clock, pinned: pinned);
+          return identical(now, v.current) ? v : variantsFor(now, walks: ctx.walks, policy: policy, clock: ctx.clock);
+        }
+
+        final problems = <String>[];
+        for (final g in ctx.rows) {
+          for (final it in g.options) {
+            if (it.walkOnly) continue;
+            for (final deltas in [
+              [-1, -1, -1],
+              [1, 1, 1],
+              [-1, 1],
+              [1, -1],
+            ]) {
+              final opened = liveUpdate(openJourney(it, ctx.planned, walks: ctx.walks, policy: policy, clock: ctx.clock), {});
+              for (var s = 0; s < opened.slotCount; s++) {
+                var w = liveUpdate(openJourney(it, ctx.planned, walks: ctx.walks, policy: policy, clock: ctx.clock), {});
+                final pinned = <int>{};
+                for (final d in deltas) {
+                  final target = w.choiceOf(s) + d;
+                  if (target < 0 || target >= w.variantCount(s)) break;
+                  final asked = id(w, s, target);
+                  final before = dots(w, s);
+                  w.choose(s, target);
+                  pinned.add(s);
+                  // The walks fetched (as _fetchTripWalks does).
+                  final missed = w.current.missedConnection;
+                  w.refresh();
+                  if (!w.feasible && !missed) w.restoreExcept(pinned);
+                  w = liveUpdate(w, pinned);
+                  if (id(w, s, w.choiceOf(s)) != asked) {
+                    problems.add('${g.signature} leg $s, swiped to $asked\n  before: $before\n  after:  ${dots(w, s)}');
+                  }
+                }
+              }
+            }
+          }
+        }
+        expect(problems, isEmpty, reason: problems.take(5).join('\n'));
+      }, timeout: const Timeout(Duration(minutes: 3)));
+    }
+  }
+}

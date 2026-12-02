@@ -8,12 +8,15 @@
 //   flutter test test/planner_snapshot_test.dart                    compare
 //   UPDATE_GOLDEN=1 flutter test test/planner_snapshot_test.dart    save new snapshots
 //
+// Each case runs with every walking setting (`<case>.<setting>.golden.json`).
+//
 // EXTRA_PLANNER_CASES=a.json.gz:b.json.gz adds cases kept outside the
 // project (e.g. a private address); their snapshots are saved beside them.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:roma_transit/backend/preferences.dart';
 
 import 'support/planner_replay.dart';
 
@@ -42,25 +45,29 @@ void main() {
       if (p.isNotEmpty) File(p),
   ]..sort((a, b) => a.path.compareTo(b.path));
 
+  // Every case with each "how much you like walking" setting (the app's
+  // default is aBit): each gives its own list.
   for (final f in files) {
-    final name = f.uri.pathSegments.last.replaceAll('.json.gz', '');
-    test(name, () async {
-      final c = PlannerCase.load(f);
-      final replay = ReplayClient(c.calls);
-      final snap = await runPipeline(replay, c.from, c.to, c.at);
-      expect(replay.missing, isEmpty, reason: 'requests not recorded: the pipeline asked for something new');
-      final again = await runPipeline(ReplayClient(c.calls), c.from, c.to, c.at);
-      expect(diff(snap, again), isEmpty, reason: 'the same replay must give the same result');
+    for (final liking in WalkLiking.values) {
+      final name = '${f.uri.pathSegments.last.replaceAll('.json.gz', '')} ${liking.name}';
+      test(name, () async {
+        final c = PlannerCase.load(f);
+        final replay = ReplayClient(c.calls, c.failed);
+        final snap = await runPipeline(replay, c.from, c.to, c.at, liking: liking);
+        expect(replay.missing, isEmpty, reason: 'requests not recorded: the pipeline asked for something new');
+        final again = await runPipeline(ReplayClient(c.calls, c.failed), c.from, c.to, c.at, liking: liking);
+        expect(diff(snap, again), isEmpty, reason: 'the same replay must give the same result');
 
-      final golden = File(f.path.replaceAll('.json.gz', '.golden.json'));
-      final text = const JsonEncoder.withIndent(' ').convert(snap);
-      if (update || !golden.existsSync()) {
-        golden.writeAsStringSync('$text\n');
-        if (!update) fail('no snapshot yet: saved ${golden.path}, check it and run again');
-        return;
-      }
-      final d = diff(jsonDecode(golden.readAsStringSync()), jsonDecode(text));
-      if (d.isNotEmpty) fail('${d.length} differences from ${golden.path}:\n${d.take(40).join('\n')}');
-    }, timeout: const Timeout(Duration(minutes: 2)));
+        final golden = File(f.path.replaceAll('.json.gz', '.${liking.name}.golden.json'));
+        final text = const JsonEncoder.withIndent(' ').convert(snap);
+        if (update || !golden.existsSync()) {
+          golden.writeAsStringSync('$text\n');
+          if (!update) fail('no snapshot yet: saved ${golden.path}, check it and run again');
+          return;
+        }
+        final d = diff(jsonDecode(golden.readAsStringSync()), jsonDecode(text));
+        if (d.isNotEmpty) fail('${d.length} differences from ${golden.path}:\n${d.take(40).join('\n')}');
+      }, timeout: const Timeout(Duration(minutes: 2)));
+    }
   }
 }

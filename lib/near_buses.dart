@@ -11,12 +11,16 @@ import 'backend/backend.dart';
 /// Follows one area topic of about [radiusMeters] around you, moved once
 /// you are [moveMeters] from its centre; none while the map's own area
 /// holds it all (those buses come with the map).
+///
+/// 500 m, moved every 200 m: always at least 300 m around you. Simulated
+/// rides (test/board_sim_test.dart) did as well with 300 m as with 1.2 km.
+/// 1.2 km sent ~31 KB of buses per push.
 class NearBuses {
   NearBuses({
     required this.subscribe,
     required this.covered,
-    this.radiusMeters = 1200,
-    this.moveMeters = 400,
+    this.radiusMeters = 500,
+    this.moveMeters = 200,
   });
 
   /// Follows a Tramite topic; returns how to stop.

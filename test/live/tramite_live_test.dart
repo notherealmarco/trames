@@ -61,7 +61,7 @@ void main() {
     final map = <int>[], near = <int>[];
     final a = live.subscribe('bbox=41.86000,12.44000,41.92000,12.53000', (d) => map.add(TramiteClient.parseVehicles(d).length));
     final b = live.subscribe(
-        TramiteClient.bboxTopic(NearBuses.around(const LatLng(41.9016, 12.5185), 1200)),
+        TramiteClient.bboxTopic(NearBuses.around(const LatLng(41.9016, 12.5185), 500)),
         (d) => near.add(TramiteClient.parseVehicles(d).length));
     final until = DateTime.now().add(const Duration(seconds: 20));
     while (DateTime.now().isBefore(until) && (map.length < 2 || near.length < 2)) {

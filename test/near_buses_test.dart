@@ -27,7 +27,7 @@ void main() {
     covered = true;
   });
 
-  test('follows the buses around you; moves the area only once you are 400 m on', () {
+  test('follows the buses around you; moves the area only once you are 200 m on', () {
     final near = make();
     near.follow(_at(0));
     expect(topics, hasLength(1));
@@ -35,9 +35,9 @@ void main() {
     feeds[topics.single]!([_bus('9216'), _bus('9007')]);
     expect(near.buses.keys, {'9216', '9007'});
 
-    near.follow(_at(300));
+    near.follow(_at(150));
     expect(topics, hasLength(1), reason: 'still near the centre');
-    near.follow(_at(450));
+    near.follow(_at(250));
     expect(topics, hasLength(2));
     expect(cancelled, [topics.first], reason: 'the old area goes once the new one is followed');
     feeds[topics.last]!([_bus('9205')]);
@@ -57,7 +57,7 @@ void main() {
 
   test("none while the map's area holds it all; back once the map moves away", () {
     final near = make();
-    final aroundYou = NearBuses.around(_at(0), 1200);
+    final aroundYou = NearBuses.around(_at(0), 500);
     final bigMap = NearBuses.around(_at(0), 3000);
     near.follow(_at(0), mapArea: bigMap);
     expect(topics, isEmpty, reason: 'those buses come with the map');
@@ -85,9 +85,9 @@ void main() {
     expect(topics, isEmpty);
   });
 
-  test('the area spans about 1.2 km each way', () {
-    final b = NearBuses.around(const LatLng(41.9, 12.5), 1200);
-    expect((b.northeast.latitude - b.southwest.latitude) * 111320, closeTo(2400, 1));
-    expect((b.northeast.longitude - b.southwest.longitude) * 111320 * 0.7444, closeTo(2400, 5));
+  test('the area spans 500 m each way', () {
+    final b = NearBuses.around(const LatLng(41.9, 12.5), 500);
+    expect((b.northeast.latitude - b.southwest.latitude) * 111320, closeTo(1000, 1));
+    expect((b.northeast.longitude - b.southwest.longitude) * 111320 * 0.7444, closeTo(1000, 3));
   });
 }

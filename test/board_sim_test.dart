@@ -91,7 +91,8 @@ void main() {
         kv.split('=')[0]: double.parse(kv.split('=')[1]),
     };
     double opt(String k, double d) => set[k] ?? d;
-    final radius = opt('radius', 1200);
+    // The app's area: 500 m, moved every 200 m, so at worst 300 m around you.
+    final radius = opt('radius', 300);
 
     // Passengers.
     final riders = {

@@ -157,6 +157,7 @@
   "itineraryStayOn": "Resta a bordo fino a {stop}",
   "onBoardYouAreOn": "Sei sul {line}",
   "onBoardQuestion": "Sei sul {line}?",
+  "loadingRide": "Caricamento corsa…",
   "yes": "Sì",
   "no": "No",
   "leaveBoard": "Non sono più a bordo",

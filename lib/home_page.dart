@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart' hide CornerRounding, RoundedPolygo
 
 import 'backend/backend.dart';
 import 'backend/board_detector.dart';
+import 'backend/board_log.dart';
 import 'backend/config.dart';
 import 'backend/live_rides.dart';
 import 'backend/live_connection.dart';
@@ -95,6 +96,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// Asking "are you on the 341?" when you seem to ride a bus.
   final _boardDetector = BoardDetector();
   ({String id, Vehicle vehicle})? _boardQuestion;
+
+  /// The bus whose ride is loading to board you (see [_startBoarding]).
+  ({String id, Vehicle vehicle})? _boarding;
+
+  /// Runs (backend trip ids) you got off: not offered again.
+  final _leftRuns = <String>{};
   StreamSubscription<Position>? _positions;
   final toSearch = M3ESearchController();
   final fromSearch = M3ESearchController();
@@ -501,8 +508,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   /// The live stream is closed while the app is in the background.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onHide: live.pause,
+    onHide: () {
+      BoardLog.write('hide', {});
+      live.pause();
+    },
     onShow: () {
+      BoardLog.write('show', {});
       live.resume();
       _updateAreaBuses();
     },
@@ -550,6 +561,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _lifecycle;
+    BoardLog.open();
     sheet.addListener(_followSheet);
     appSettings.addListener(_onSettingsChanged);
     // What Tramite covers decides, per stop and ride, where live data comes
@@ -661,7 +673,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           if (from.isMyLocation) from = _myLocation(here!);
         });
         _showWebPuck(pos);
-        _boardDetector.addPosition(LatLng(pos.latitude, pos.longitude), pos.timestamp, accuracy: pos.accuracy);
+        BoardLog.write('pos', {'p': [pos.latitude, pos.longitude], 'acc': pos.accuracy, 'speed': pos.speed, 'time': pos.timestamp.toUtc().toIso8601String()});
+        _boardDetector.addPosition(LatLng(pos.latitude, pos.longitude), pos.timestamp, accuracy: pos.accuracy, speed: pos.speed);
         _checkBoarding();
         appSettings.observeWalking(
           WalkFix(
@@ -678,30 +691,108 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
-  /// A bus's fixes have kept landing where you were while you moved: ask
-  /// whether you're on it.
+  /// You seem to ride a bus: ask whether you're on it, or board you when
+  /// the detector is sure (see [BoardDetector]). Not while on board or
+  /// while a ride is loading.
   void _checkBoarding() {
-    if (here == null || from.onBoard != null || _boardQuestion != null) return;
-    final all = {...areaBuses.tracker.buses, ...tracker.buses};
-    final id = _boardDetector.update({
-      for (final MapEntry(:key, value: b) in all.entries)
-        key: (fix: b.vehicle.fix, fixTime: b.vehicle.timestamp, drawn: b.drawn),
-    }, DateTime.now());
-    final v = id == null ? null : all[id]?.vehicle;
+    if (here == null || from.onBoard != null || _boarding != null) {
+      BoardLog.write('skip', {'here': here != null, 'onBoard': from.onBoard != null, 'loading': _boarding != null});
+      return;
+    }
+    final all = {
+      for (final e in {...areaBuses.tracker.buses, ...tracker.buses}.entries)
+        // A run you got off isn't offered again.
+        if (!_leftRuns.contains(e.value.vehicle.backendTripId)) e.key: e.value,
+    };
+    final it = selected;
+    final guess = _boardDetector.update(
+      {
+        for (final MapEntry(:key, value: b) in all.entries)
+          key: (fix: b.vehicle.fix, fixTime: b.vehicle.timestamp, drawn: b.drawn),
+      },
+      DateTime.now(),
+      journey: {
+        if (it != null)
+          for (final l in it.transitLegs)
+            if (l.tripId != null) l.tripId!,
+      },
+    );
+    if (BoardLog.enabled) _logCheck(all, guess);
+    final v = guess == null ? null : all[guess.id]?.vehicle;
     if (v == null || v.routeShortName == null || v.backendTripId == null) return;
-    HapticFeedback.mediumImpact();
-    setState(() => _boardQuestion = (id: id!, vehicle: v));
+    if (guess!.sure) {
+      _startBoarding((id: guess.id, vehicle: v));
+    } else if (_boardQuestion == null) {
+      HapticFeedback.mediumImpact();
+      setState(() => _boardQuestion = (id: guess.id, vehicle: v));
+    }
+  }
+
+  /// Test builds (BoardLog): what the detector was given, and what the
+  /// screen showed (area buses are hidden while a route or line is open).
+  void _logCheck(Map<String, TrackedBus> all, BoardGuess? guess) {
+    final p = here!;
+    BoardLog.write('check', {
+      'here': [p.latitude, p.longitude],
+      'to': to != null,
+      'line': line != null,
+      'selected': selected != null,
+      'zoom': map?.cameraPosition?.zoom,
+      'area': areaBuses.tracker.buses.length,
+      'shown': tracker.buses.length,
+      'guess': guess?.id,
+      'sure': guess?.sure,
+      'asking': _boardQuestion?.id,
+      'near': [
+        for (final MapEntry(:key, value: b) in all.entries)
+          if (distanceMeters(p, b.drawn) <= 1500)
+            {
+              'bus': key,
+              'id': b.vehicle.id,
+              'line': b.vehicle.routeShortName,
+              'trip': b.vehicle.tripId,
+              'fix': [b.vehicle.fix.latitude, b.vehicle.fix.longitude],
+              'fixTime': b.vehicle.timestamp.toUtc().toIso8601String(),
+              'drawn': [b.drawn.latitude, b.drawn.longitude],
+              'estimated': b.vehicle.gpsPosition != null,
+              'm': distanceMeters(p, b.drawn).round(),
+            },
+      ],
+    });
   }
 
   void _answerBoarding(bool yes) {
     final q = _boardQuestion;
     if (q == null) return;
-    setState(() => _boardQuestion = null);
+    BoardLog.write('answer', {'bus': q.id, 'yes': yes});
     if (yes) {
-      _board(q.vehicle);
+      _startBoarding(q);
     } else {
-      _boardDetector.dismiss(q.id, DateTime.now()); // other buses may still be asked about
+      setState(() => _boardQuestion = null);
+      _boardDetector.dismiss(q.id, DateTime.now());
+      _checkBoarding(); // the next most likely bus, if any
     }
+  }
+
+  /// Boards [b] ([_board]); meanwhile the bar says the ride is loading and
+  /// can be cancelled, and nothing else is asked.
+  void _startBoarding(({String id, Vehicle vehicle}) b) {
+    BoardLog.write('boarding', {'bus': b.id, 'asked': _boardQuestion?.id});
+    setState(() {
+      _boardQuestion = null;
+      _boarding = b;
+    });
+    _board(b);
+  }
+
+  /// "Cancel" while the ride loads: as a "no" to that bus.
+  void _cancelBoarding() {
+    final b = _boarding;
+    if (b == null) return;
+    BoardLog.write('cancel', {'bus': b.id});
+    setState(() => _boarding = null);
+    _boardDetector.dismiss(b.id, DateTime.now());
+    _checkBoarding();
   }
 
   /// Preferences or servers changed: the routes shown were made with the
@@ -1232,7 +1323,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           final id = '${(f as Map)['properties']?['id'] ?? f['id']}';
           final v = areaBuses.tracker.buses[id]?.vehicle ?? tracker.buses[id]?.vehicle;
           if (v != null) {
-            _board(v);
+            _startBoarding((id: id, vehicle: v));
             return;
           }
         }
@@ -1246,26 +1337,40 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// You're riding [v]: journeys start on board from now on, the toolbar at
   /// the top says so (its ✕ goes back to your location). Its run is looked up in
   /// the planner, under another id if it came from another timetable
-  /// version (see TripDetails.sameRun).
-  Future<void> _board(Vehicle v) async {
+  /// version (see TripDetails.sameRun). Started by [_startBoarding]; dropped
+  /// if that boarding was cancelled meanwhile.
+  Future<void> _board(({String id, Vehicle vehicle}) b) async {
+    final v = b.vehicle;
     final trips = backend.trips;
     final id = v.backendTripId, name = v.routeShortName;
-    if (trips == null || id == null || name == null) return;
+    bool current() => mounted && identical(_boarding, b);
+    void done() {
+      if (current()) setState(() => _boarding = null);
+    }
+
+    if (trips == null || id == null || name == null) return done();
     HapticFeedback.heavyImpact();
-    if (_boardQuestion != null) setState(() => _boardQuestion = null);
+    final watch = Stopwatch()..start();
     String? plannerId = id;
     TripInfo? info;
     try {
       info = await trips.trip(id);
-    } catch (_) {
+      BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch.elapsedMilliseconds, 'ok': true});
+    } catch (e) {
+      BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch.elapsedMilliseconds, 'ok': false, 'error': '$e'});
       try {
         final stop = v.stopId;
         plannerId = stop == null ? null : await trips.sameRun(id, stopId: stop, at: DateTime.now(), line: name);
+        BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch.elapsedMilliseconds, 'found': plannerId != null});
         if (plannerId != null) info = await trips.trip(plannerId);
-      } catch (_) {}
+        BoardLog.write('boardLoad', {'step': 'trip2', 'ms': watch.elapsedMilliseconds, 'ok': info != null});
+      } catch (e) {
+        BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch.elapsedMilliseconds, 'ok': false, 'error': '$e'});
+      }
     }
-    if (!mounted) return;
+    if (!mounted || !current()) return; // cancelled
     if (plannerId == null || info == null) {
+      done();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.errorLoadLine(name))));
       return;
     }
@@ -1283,6 +1388,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
     if (line != null) _closeLine();
     await _setOrigin(place);
+    BoardLog.write('boardLoad', {'step': 'boarded', 'ms': watch.elapsedMilliseconds});
+    done();
     if (mounted && to == null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -1291,7 +1398,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   /// Off the bus: journeys start from your location again.
-  void _leaveBoard() => _setOrigin(here != null ? _myLocation(here!) : _noOrigin);
+  void _leaveBoard() {
+    // That run isn't offered again (you'd still be near it for a while).
+    if (from.onBoard?.liveTripId case final run?) _leftRuns.add(run);
+    BoardLog.write('leave', {'run': from.onBoard?.liveTripId});
+    _setOrigin(here != null ? _myLocation(here!) : _noOrigin);
+  }
 
   /// The open line's buses going the shown trip's way (the direction
   /// switch shows the others). Its direction: the loaded trip's, else that
@@ -2289,7 +2401,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               ),
             ),
             // Settings, top left; not while the on-board toolbar is up there.
-            if (from.onBoard == null && _boardQuestion == null)
+            if (from.onBoard == null && _boardQuestion == null && _boarding == null)
               SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 0, 0),
@@ -2310,6 +2422,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 // (The toolbar's own safeArea flag leaves it under the status bar.)
                 child: SafeArea(
                   child: OnBoardBar(line: lineName(ride.line), mode: ride.mode, headsign: ride.headsign, onLeave: _leaveBoard),
+                ),
+              )
+            else if (_boarding case final b?)
+              Positioned.fill(
+                child: SafeArea(
+                  child: BoardLoadingBar(mode: b.vehicle.mode, onCancel: _cancelBoarding),
                 ),
               )
             else if (_boardQuestion case final q?)

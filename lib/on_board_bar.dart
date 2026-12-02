@@ -94,3 +94,31 @@ class BoardQuestionBar extends StatelessWidget {
     );
   }
 }
+
+/// Same place, after "Yes" (or when boarded without asking): the ride is
+/// loading; "Cancel" if that was a mistake.
+class BoardLoadingBar extends StatelessWidget {
+  const BoardLoadingBar({super.key, required this.mode, required this.onCancel});
+  final String mode;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final fg = Theme.of(context).colorScheme.onPrimaryContainer;
+    return M3EToolbar.floating(
+      alignment: Alignment.topCenter,
+      colorStyle: M3EToolbarColorStyle.vibrant,
+      leading: _VehicleBadge(mode),
+      title: Row(mainAxisSize: MainAxisSize.min, children: [
+        Flexible(
+          child: Text(l.loadingRide,
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: emphasized(context).titleLarge.copyWith(color: fg)),
+        ),
+        const SizedBox(width: 12),
+        SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: fg)),
+      ]),
+      trailing: M3EButton(style: M3EButtonStyle.text, label: Text(l.cancel), onPressed: onCancel),
+    );
+  }
+}

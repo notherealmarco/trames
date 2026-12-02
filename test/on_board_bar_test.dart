@@ -51,4 +51,17 @@ void main() {
     await t.tap(find.text('Yes'));
     expect(answers, [false, true]);
   });
+
+  testWidgets('loading the ride fits a phone and can be cancelled', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.75;
+    addTearDown(t.view.reset);
+    var cancelled = false;
+    await t.pumpWidget(_app(BoardLoadingBar(mode: 'BUS', onCancel: () => cancelled = true)));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.takeException(), isNull);
+    expect(find.text('Loading the ride…'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    expect(cancelled, isTrue);
+  });
 }

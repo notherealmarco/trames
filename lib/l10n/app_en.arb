@@ -193,6 +193,8 @@
   "@onBoardYouAreOn": {"description": "Floating toolbar while journeys start on a vehicle.", "placeholders": {"line": {"type": "String"}}},
   "onBoardQuestion": "Are you on the {line}?",
   "@onBoardQuestion": {"description": "Asked when you seem to be riding a bus.", "placeholders": {"line": {"type": "String"}}},
+  "loadingRide": "Loading the ride…",
+  "@loadingRide": {"description": "While the ride you said you are on loads; it can be cancelled."},
   "yes": "Yes",
   "no": "No",
   "leaveBoard": "Not on board any more",

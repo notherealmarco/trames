@@ -54,6 +54,15 @@ Map<String, dynamic> _trip(String trip, int dep, int ride, {bool reachesPugliese
 List<TramiteRow> _board(List<Map<String, dynamic>> rows) => TramiteClient.parseRows({'stopTimes': rows});
 
 void main() {
+  test("a bus ending its trip at the stop is on the board with an arrival only: not a departure", () {
+    final ending = {..._row('ends', 15)}
+      ..remove('departure')
+      ..remove('scheduledDeparture')
+      ..['arrival'] = _iso(_m(15))
+      ..['scheduledArrival'] = _iso(_m(15));
+    expect(_board([_row('leaves', 12), ending]).map((r) => r.departure.tripId), ['leaves']);
+  });
+
   group('which departures are missing', () {
     test('the same line the same way, not known, not cancelled, not gone, soonest first, at most 4', () {
       final ride = _ride('known', 10, 40);

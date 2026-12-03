@@ -325,11 +325,13 @@ class TramiteClient {
     return groupDepartures(stop, shown);
   }
 
-  /// Each stop time of a departures answer: as a board item, plus what a
-  /// followed ride needs (where its bus is).
+  /// Each departure of a stop's board: as a board item, plus what a
+  /// followed ride needs (where its bus is). A board also lists the buses
+  /// that end their trip there, with an arrival and no departure: nothing
+  /// to board, so not a departure.
   static List<TramiteRow> parseRows(Object? data) => [
         for (final s in ((data as Map<String, dynamic>?)?['stopTimes'] as List? ?? const []).cast<Map<String, dynamic>>())
-          _row(s),
+          if (s['departure'] != null) _row(s),
       ];
 
   static TramiteRow _row(Map<String, dynamic> s) {

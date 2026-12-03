@@ -1,0 +1,87 @@
+{
+ "tramiteRides": {
+  "it-Lazio-Rome_73353>it-Lazio-Rome_70697": [
+   "310@17:36[0#4896-21] it-Lazio-Rome_73353>it-Lazio-Rome_70697"
+  ]
+ },
+ "rows": [
+  {
+   "signature": "MEB",
+   "section": "live",
+   "tags": [
+    "fastest"
+   ],
+   "options": [
+    {
+     "rides": [
+      "MEB@17:35[50820_1000000103053_66240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9 noBus"
+     ],
+     "start": "17:34",
+     "end": "17:48",
+     "missed": false,
+     "swipe": [
+      [
+       "MEB@17:35[50820_1000000103053_66240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@17:36[56083_1000000103055_66420_4] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@17:45[56083_1000000103055_66960_6] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "MEB@17:35[50820_1000000103053_66240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9"
+     ],
+     "openedLive": [
+      "MEB@17:35[50820_1000000103053_66240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "",
+   "section": "walk",
+   "tags": [],
+   "options": [
+    {
+     "rides": [],
+     "start": "17:34",
+     "end": "17:54",
+     "missed": false
+    }
+   ]
+  },
+  {
+   "signature": "61",
+   "section": "live",
+   "showMore": "LittleWalkSaved",
+   "tags": [],
+   "options": [
+    {
+     "rides": [
+      "61@17:43[0#2406-14] it-Lazio-Rome_70128>it-Lazio-Rome_80499 moving"
+     ],
+     "start": "17:41",
+     "end": "17:58",
+     "missed": false,
+     "swipe": [
+      [
+       "61@17:43[0#2406-14] it-Lazio-Rome_70128>it-Lazio-Rome_80499",
+       "61@17:59[0#2411-13] it-Lazio-Rome_70128>it-Lazio-Rome_80499",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "61@17:43[0#2406-14] it-Lazio-Rome_70128>it-Lazio-Rome_80499"
+     ],
+     "openedLive": [
+      "61@17:43[0#2406-14] it-Lazio-Rome_70128>it-Lazio-Rome_80499"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  }
+ ],
+ "leftOut": [
+  "littleWalkSaved: 495@17:58[0#5999-13] it-Lazio-Rome_80471>it-Lazio-Rome_80499 17:52-18:15"
+ ]
+}

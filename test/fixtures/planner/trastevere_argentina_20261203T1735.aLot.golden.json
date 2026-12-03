@@ -1,0 +1,21 @@
+{
+ "rows": [
+  {
+   "signature": "",
+   "section": "walk",
+   "tags": [
+    "fastest",
+    "onFoot"
+   ],
+   "options": [
+    {
+     "rides": [],
+     "start": "17:35",
+     "end": "17:50",
+     "missed": false
+    }
+   ]
+  }
+ ],
+ "leftOut": []
+}

@@ -1,0 +1,82 @@
+{
+ "rows": [
+  {
+   "signature": "RVURB",
+   "section": "scheduled",
+   "tags": [
+    "fastest"
+   ],
+   "options": [
+    {
+     "rides": [
+      "RVURB@17:32[160_8982136] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE scheduled"
+     ],
+     "start": "17:28",
+     "end": "17:43",
+     "missed": false,
+     "swipe": [
+      [
+       "RVURB@17:32[160_8982136] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE",
+       "RVURB@17:44[160_8982138] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE",
+       "RVURB@17:56[160_8982140] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE",
+       "RVURB@18:08[160_8982142] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE",
+       "RVURB@18:20[160_8982144] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE",
+       "RVURB@18:30[160_8982146] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "RVURB@17:32[160_8982136] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
+     ],
+     "openedLive": [
+      "RVURB@17:32[160_8982136] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "982",
+   "section": "live",
+   "tags": [],
+   "options": [
+    {
+     "rides": [
+      "982@17:35[101748982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_72015 moving"
+     ],
+     "start": "17:27",
+     "end": "17:54",
+     "missed": false,
+     "swipe": [
+      [
+       "982@17:35[101748982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_72015",
+       "982@18:11[101812982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_72015",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "982@17:35[101748982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_72015"
+     ],
+     "openedLive": [
+      "982@17:35[101748982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_72015"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "",
+   "section": "walk",
+   "tags": [],
+   "options": [
+    {
+     "rides": [],
+     "start": "17:28",
+     "end": "18:00",
+     "missed": false
+    }
+   ]
+  }
+ ],
+ "leftOut": []
+}

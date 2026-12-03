@@ -1,12 +1,17 @@
-// Buses Transitous leaves out, taken from Tramite's boards, on a real search:
+// Every bus of a stretch, from Tramite's board limited to it, on a real
+// search:
 //   flutter test --tags live test/live/tramite_rides_live_test.dart
 // Checks that Transitous and Tramite agree on what's needed to match a
-// ride with the board (stop ids, line, headsign, trip ids): each ride's own
-// bus is found on its stop's board as the same line the same way.
+// ride with its stretch board (stop ids, lines, trip ids): each ride's own
+// bus is on its stretch's board, and the board's other buses are made
+// into rides over the same stretch.
 @Tags(['live'])
 library;
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:roma_transit/backend/backend.dart';
 import 'package:roma_transit/backend/config.dart';
@@ -16,39 +21,32 @@ import 'package:roma_transit/backend/tramite_rides.dart';
 String _hm(DateTime t) => t.toLocal().toIso8601String().substring(11, 16);
 
 void main() {
-  test('rides matched with their stop board, missing buses built', () async {
+  test('rides found on their stretch board, its buses made rides', () async {
     final t = TramiteClient(baseUrl: kTramiteUrl);
     await t.loadCoverage();
     final b = transitousRome();
     // Termini to Piazza Venezia: buses day and night.
     final groups = await RouteSearch(b.planner).search(const LatLng(41.9010, 12.5013), const LatLng(41.8960, 12.4823));
-    final rides = [
-      for (final g in groups)
-        for (final it in g.options) ...it.transitLegs,
-    ].where((l) => l.fromStopId != null && t.covers(l.fromStopId) && l.mode == 'BUS').take(8).toList();
-    expect(rides, isNotEmpty, reason: 'no bus ride covered by Tramite in this search');
-    var matched = 0, added = 0;
-    for (final ride in rides) {
-      final board = await t.departures(ride.fromStopId!);
-      // The ride's own bus, as the same line the same way.
-      final own = missingRides(ride, board, known: const {}, notBefore: DateTime.now().subtract(const Duration(minutes: 2)))
-          .where((r) => r.departure.tripId == ride.tripId);
-      if (own.isNotEmpty) matched++;
-      final missing = missingRides(ride, board, known: {ride.tripId}, knownTimes: [ride.start], notBefore: DateTime.now());
-      for (final r in missing) {
-        final trip = await t.trip(r.departure.backendTripId ?? r.departure.tripId!, stopId: ride.fromStopId);
-        final leg = rideFromTramite(ride, r, trip);
-        if (leg != null) {
-          added++;
-          expect(leg.end.isAfter(leg.start), isTrue);
-        }
+    final journeys = [for (final g in groups) ...g.options];
+    final known = [for (final it in journeys) for (final l in it.transitLegs) ...[l, for (final a in l.alternatives) a.ride]];
+    final queries = stretchQueries(journeys, covers: t.covers, now: DateTime.now());
+    expect(queries, isNotEmpty, reason: 'no stretch covered by Tramite in this search');
+    var found = 0, added = 0;
+    for (final q in queries) {
+      final uri = Uri.parse('$kTramiteUrl/v1/stops/${Uri.encodeComponent(q.stop)}/departures').replace(queryParameters: q.queryParameters);
+      final res = await http.get(uri);
+      expect(res.statusCode, 200, reason: '$uri');
+      final rows = TramiteClient.parseRows(jsonDecode(utf8.decode(res.bodyBytes)));
+      final ids = {for (final r in rows) r.departure.tripId};
+      found += known.where((l) => l.fromStopId == q.stop && l.toStopId == q.to && ids.contains(l.tripId)).length;
+      for (final l in stretchRides(q, rows, known)) {
+        added++;
         // ignore: avoid_print
-        print('${ride.routeShortName} ${ride.fromName} -> ${ride.toName}: ${r.departure.tripId} ${_hm(r.departure.time)} '
-            '${leg == null ? 'no time at ${ride.toName}' : 'there ${_hm(leg.end)}'}');
+        print('${q.key} ${l.routeShortName} ${_hm(l.start)}→${_hm(l.end)} ${l.tripId}');
       }
     }
+    expect(found, greaterThan(0), reason: "Transitous's buses are on Tramite's stretch boards");
     // ignore: avoid_print
-    print('rides ${rides.length}: own bus found on the board for $matched, buses built $added');
-    expect(matched, greaterThan(rides.length ~/ 2), reason: 'Transitous and Tramite should agree on most rides');
-  }, timeout: const Timeout(Duration(minutes: 3)));
+    print('$found of Transitous on the boards, $added more from Tramite');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

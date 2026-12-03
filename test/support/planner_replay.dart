@@ -182,14 +182,24 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
       sectionOf: (it) => it.missedConnection ? '${kind(it)}|missed' : kind(it));
   final rows = [...listed.where((g) => !g.best.missedConnection), ...listed.where((g) => g.best.missedConnection)];
 
-  // The buses only Tramite's boards have, asked as the list comes (as the
-  // app does); a recording without the boards has none.
-  final tramite = TramiteClient(baseUrl: kTramiteUrlForTests, client: client);
-  final tramiteRides = await tramiteRidesFor([...its, for (final g in rows) ...g.options],
-      covers: (stop) => stop.startsWith('it-Lazio-Rome_'),
-      departures: (stop) => tramite.departures(stop),
-      trip: (id, stop) => tramite.trip(id, stopId: stop),
-      notBefore: at.subtract(const Duration(minutes: 1)));
+  // Every bus of the stretches from Tramite, asked as the list comes (as
+  // the app does on the stream; the data is the same as the endpoint's). A
+  // recording without these boards has none.
+  final journeys = [...its, for (final g in rows) ...g.options];
+  final known = [
+    for (final it in journeys)
+      for (final x in {it, ?it.base})
+        for (final l in x.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
+  ];
+  final tramiteRides = <String, List<Leg>>{};
+  for (final q in stretchQueries(journeys, covers: (stop) => stop.startsWith('it-Lazio-Rome_'), now: at)) {
+    final uri = Uri.parse('$kTramiteUrlForTests/v1/stops/${Uri.encodeComponent(q.stop)}/departures')
+        .replace(queryParameters: q.queryParameters);
+    final res = await client.get(uri);
+    if (res.statusCode != 200) continue;
+    final rides = stretchRides(q, TramiteClient.parseRows(jsonDecode(utf8.decode(res.bodyBytes))), known);
+    if (rides.isNotEmpty) tramiteRides[q.key] = rides;
+  }
   Map<int, List<Leg>> extraOf(Itinerary it) => tramiteRidesOf(it, tramiteRides);
 
   Map<String, dynamic> journey(Itinerary it) {

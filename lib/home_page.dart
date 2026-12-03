@@ -179,8 +179,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   /// What Tramite says about a ride of a journey: its times, or that it's gone.
   /// Trips followed at once for the journeys (a Tramite stream takes 200
-  /// topics, boards and map buses included).
+  /// topics: with the stretch boards, the bus you're on and the buses
+  /// around you, they stay within it).
   static const _maxLegTopics = 150;
+
 
   LiveRide? _liveOf(Leg ride) => liveRideFor(ride, _legTrips[ride.tripId]);
 
@@ -401,14 +403,17 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// rides) are applied, to re-plan them when new estimates arrive.
   List<Itinerary> _routeItineraries = [];
 
-  /// Buses only Tramite's boards have for the listed journeys' rides, by
-  /// stretch (see tramiteRidesFor): asked as soon as the list comes, so a
-  /// journey opens with them in its swipe and a row's pill names them.
+  /// Every bus of the listed journeys' stretches from Tramite, by stretch
+  /// ([StretchQuery.key], see stretchRides): followed as soon as the list
+  /// comes ([_followStretches]), so a journey opens with them in its swipe
+  /// and a row's pill names them.
   Map<String, List<Leg>> _tramiteRides = const {};
+  late final LiveTopics _stretchTopics = LiveTopics(live);
 
-  /// Whether [_tramiteRides] came for the journeys listed (a new search
-  /// clears them; the periodic refresh keeps them until new ones come).
-  bool _tramiteRidesIn = false;
+  /// The buses of [_tramiteRides] the open journey took, by stretch: those
+  /// there when it opened, and once each stretch that came after. Its dots
+  /// don't change under you as the boards do.
+  Map<String, List<Leg>> _openedRides = const {};
 
   /// [routes] from [_routeItineraries] at Tramite's times ([_liveOf]): rides
   /// moved and connections re-planned, then grouped and ranked again.
@@ -640,6 +645,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _lifecycle.dispose();
     _leaveBrowsing();
     _legTopics.clear();
+    _stretchTopics.clear();
     _leaveRide();
     _lineTopics.clear();
     _lineTripTopics.clear();
@@ -1159,9 +1165,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         routes = [];
         _routeItineraries = [];
         _tramiteRides = const {};
-        _tramiteRidesIn = false;
       });
       _syncLegTopics();
+      _followStretches();
       if (!silent) _raiseForOrigin();
       return;
     }
@@ -1179,7 +1185,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         routes = [];
         _routeItineraries = [];
         _tramiteRides = const {};
-        _tramiteRidesIn = false;
       }
     });
     try {
@@ -1200,7 +1205,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         _syncLegTopics();
         routes = _buildRoutes();
       });
-      _fetchTramiteRides(seq);
+      _followStretches();
     } on OnBoardTripOver {
       if (mounted && seq == _planSeq) setState(() => error = context.l10n.onBoardTripOver);
     } catch (e) {
@@ -1990,10 +1995,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       routes = [];
       _routeItineraries = [];
       _tramiteRides = const {};
-      _tramiteRidesIn = false;
       error = null;
     });
     _syncLegTopics(); // nothing left to follow
+    _followStretches();
     toSearch.clear();
     _drawNearbyStops();
     _drawEndpoints();
@@ -2015,9 +2020,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // the walk rules replaced still walked by default, and the buses of the
     // other journeys listed that do the same stretch as more to swipe to.
     // With the buses only Tramite's boards have, when they came already.
+    _openedRides = _tramiteRides;
     final v = openJourneyLive(it, _routeItineraries, _liveOf,
-        extra: tramiteRidesOf(it, _tramiteRides), walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
-    _openedWithTramiteRides = _tramiteRidesIn;
+        extra: tramiteRidesOf(it, _openedRides), walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
     setState(() {
       variants = v;
       // Its buses may already miss a connection (it says so).
@@ -2029,34 +2034,45 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _fetchTripWalks(v, all: true);
   }
 
-  /// Whether the open journey opened with [_tramiteRides] in (else they
-  /// join its swipe once when they come, see [_fetchTramiteRides]).
-  bool _openedWithTramiteRides = false;
-
-  /// Buses of the listed journeys' lines that only Tramite's boards have
-  /// (Transitous leaves some out, e.g. a 60 an hour late), for search
-  /// [seq]: one board per stop boarded at, one trip per bus found (see
-  /// tramiteRidesFor). A journey opened before they came gets them once,
-  /// then never again while open: its dots don't change under you.
-  Future<void> _fetchTramiteRides(int seq) async {
+  /// Follows on the stream the stretch boards of the listed journeys (see
+  /// stretchQueries): every bus of each stretch, kept in [_tramiteRides] as
+  /// the boards change. Asked from the planner's times, so live updates of
+  /// the list don't change what is followed; again with each new list.
+  void _followStretches() {
     final journeys = [..._routeItineraries, for (final g in routes) ...g.options];
-    final rides = await tramiteRidesFor(journeys,
-        covers: tramite.covers,
-        departures: (stop) => tramite.departures(stop),
-        trip: (id, stop) => tramite.trip(id, stopId: stop),
-        notBefore: DateTime.now().subtract(const Duration(minutes: 1)));
-    if (!mounted || seq != _planSeq) return;
-    setState(() {
-      _tramiteRides = rides;
-      _tramiteRidesIn = true;
+    final queries = stretchQueries(journeys, covers: tramite.covers, now: DateTime.now());
+    final keys = {for (final q in queries) q.key};
+    _tramiteRides = {for (final e in _tramiteRides.entries) if (keys.contains(e.key)) e.key: e.value};
+    _stretchTopics.sync({
+      for (final q in queries)
+        q.topic: (data) {
+          if (!mounted) return;
+          // Every bus Transitous gave for the listed journeys.
+          final known = [
+            for (final it in [..._routeItineraries, for (final g in routes) ...g.options])
+              for (final x in {it, ?it.base})
+                for (final l in x.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
+          ];
+          setState(() => _tramiteRides = {..._tramiteRides, q.key: stretchRides(q, TramiteClient.parseRows(data), known)});
+          _openedStretchCame(q.key);
+        },
     });
+  }
+
+  /// A stretch's buses came while a journey is open: it takes them, once.
+  void _openedStretchCame(String key) {
     final v = variants;
-    if (v == null || _openedWithTramiteRides) return;
-    _openedWithTramiteRides = true;
-    final extra = tramiteRidesOf(v.current, rides);
+    final rides = _tramiteRides[key];
+    if (v == null || rides == null || _openedRides.containsKey(key)) return;
+    _openedRides = {..._openedRides, key: rides};
+    final extra = tramiteRidesOf(v.current, {key: rides});
     if (extra.isEmpty) return;
     final more = openJourneyLive(v.current, _routeItineraries, _liveOf,
-        extra: extra, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, pinned: _pinnedSlots);
+        extra: tramiteRidesOf(v.current, _openedRides),
+        walks: walkCache,
+        policy: appSettings.walkPolicy,
+        when: _planWhen,
+        pinned: _pinnedSlots);
     setState(() {
       variants = more;
       selected = more.feasible ? more.current : more.current.withMissedConnection();

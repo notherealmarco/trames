@@ -37,7 +37,7 @@ Map<String, dynamic> stopTime(String trip, String sched, String dep,
 void main() {
   final stop = Stop(id: 'it-Lazio-Rome_71527', name: 'LGO PUGLIESE', position: const LatLng(41.946, 12.554), distanceMeters: 0);
 
-  test('board rows: waiting bus with its position, inferred late, timetable', () {
+  test('board rows: waiting bus, inferred late, timetable', () {
     final rows = TramiteClient.parseRows({
       'stopTimes': [
         stopTime('0#2384-15', '2026-11-13T13:33:00Z', '2026-11-13T13:44:54Z', realTime: true, reason: 'PREDICTED', vehicle: {
@@ -54,14 +54,10 @@ void main() {
       ],
     });
     expect(rows.map((r) => r.departure.certainty), [Certainty.waiting, Certainty.estimated, Certainty.scheduled]);
-    expect(rows[0].bus?.id, '5039');
-    expect(rows[0].bus?.started, isFalse);
     expect(rows[0].departure.backendTripId, '20261113_13:33_it-Lazio-Rome_0#2384-15');
     expect(rows[0].departure.stopId, 'it-Lazio-Rome_71527');
     expect(rows[1].inferred, isTrue);
-    expect(rows[1].bus, isNull, reason: 'an inferred bus is on another trip: no position here');
     expect(rows[0].departure.occupancy, Occupancy.fewSeats);
-    expect(rows[0].bus?.occupancy, Occupancy.fewSeats);
     expect(rows[1].departure.occupancy, isNull, reason: 'none reported');
     expect(rows[1].departure.time.difference(rows[1].scheduled), const Duration(seconds: 426));
     final board = TramiteClient.parseBoard({'stopTimes': [stopTime('a', '2026-11-13T13:33:00Z', '2026-11-13T13:33:00Z')]}, stop);

@@ -779,7 +779,7 @@ Itinerary withOtherJourneysRides(
   // The buses each ride can take (where they board and get off, not yet
   // when), with their walk on.
   final legs = [...base.legs];
-  final candidates = <int, List<({Leg ride, Leg? walkOn})>>{};
+  final candidates = <int, List<({Leg ride, Leg? walkTo, Leg? walkOn})>>{};
   // The walk to each ride and the walk on from it, as the journey rides it
   // now: its own, or those of the alternative it took (another stop).
   final walkTo = <int, Leg?>{}, walkFrom = <int, Leg?>{};
@@ -827,14 +827,23 @@ Itinerary withOtherJourneysRides(
       // breaks. Last ride: anywhere, with its own walk to the destination.
       if (!sameStop && !sameLine && !sameChange && !(last && o.next == null)) continue;
       buses.add(c.tripId);
-      list.add((ride: sameLine ? c.ridingTo(r) : c, walkOn: sameStop || sameLine ? after : o.walkAfter));
+      list.add((ride: sameLine ? c.ridingTo(r) : c, walkTo: null, walkOn: sameStop || sameLine ? after : o.walkAfter));
     }
-    // Buses of this line from Tramite's board that the planner left out
-    // (see missingRides): from this stop to where this ride gets off.
+    // Buses only Tramite has (see stretchRides) over a stretch one of this
+    // ride's buses goes over (the same stops to board and get off at): with
+    // that bus's walks.
+    final like = [
+      (ride: r, walkTo: walkTo[i], walkOn: after),
+      for (final a in r0.alternatives)
+        (ride: a.ride, walkTo: walkAt(a.legs, 0), walkOn: walkAt(a.legs, a.legs.length - 1)),
+      for (final c in list) (ride: c.ride, walkTo: c.walkTo ?? walkTo[i], walkOn: c.walkOn),
+    ];
     for (final c in extra[rideOrdinal[i]] ?? const <Leg>[]) {
-      if (c.tripId == null || buses.contains(c.tripId) || !boardsAtSameStop(c, r) || !getsOffAtSameStop(c, r)) continue;
+      if (c.tripId == null || buses.contains(c.tripId)) continue;
+      final same = like.where((o) => boardsAtSameStop(o.ride, c) && getsOffAtSameStop(o.ride, c)).firstOrNull;
+      if (same == null) continue;
       buses.add(c.tripId);
-      list.add((ride: c, walkOn: after));
+      list.add((ride: c, walkTo: same.walkTo, walkOn: same.walkOn));
     }
   }
 
@@ -844,7 +853,7 @@ Itinerary withOtherJourneysRides(
   for (final i in candidates.keys) {
     final r = legs[i];
     final before = walkTo[i];
-    final more = [for (final c in candidates[i]!) LegAlternative([?before, c.ride, ?c.walkOn])];
+    final more = [for (final c in candidates[i]!) LegAlternative([?(c.walkTo ?? before), c.ride, ?c.walkOn])];
     if (more.isEmpty) continue;
     legs[i] = r.withAlternatives([...r.alternatives, ...more]);
     added = true;
@@ -911,7 +920,7 @@ List<List<LineTag>> swipeLines(Itinerary it, Iterable<Itinerary> others, {Map<in
 /// ([withOtherJourneysRides]): the same rides chosen, found by trip and
 /// timetable time (adding buses moves the positions), walked slots kept.
 /// [extra]: more buses per ride (by its place among the planner's rides),
-/// e.g. those only Tramite's board has (see missingRides). Exactly as
+/// e.g. those only Tramite has (see stretchRides). Exactly as
 /// before when nothing is added.
 TripVariants openJourney(
   Itinerary it,

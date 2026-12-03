@@ -226,10 +226,6 @@ class TramiteClient {
     return [for (final j in list) ?parseTrip(j)];
   }
 
-  /// A stop's departures within [window] (the stop board, one-shot).
-  Future<List<TramiteRow>> departures(String stopId, {Duration window = const Duration(minutes: 90)}) async =>
-      parseRows(await _get('/v1/stops/${Uri.encodeComponent(stopId)}/departures?window=${window.inMinutes}m'));
-
   /// A whole trip with its times at every stop (one-shot). [lineId] and
   /// [stopId] (a stop it calls at) let Tramite match a trip id of another
   /// timetable version.
@@ -340,6 +336,7 @@ class TramiteClient {
     final line = _line(s) ?? '?';
     final from = s['tripFrom'] as Map<String, dynamic>?;
     final v = s['vehicle'] as Map<String, dynamic>?;
+    final to = s['to'] as Map<String, dynamic>?;
     final departure = Departure(
       time: time,
       realtime: s['realTime'] as bool? ?? false,
@@ -357,30 +354,12 @@ class TramiteClient {
       routeTextColor: s['routeTextColor'] as String?,
       occupancy: Occupancy.parse(v?['occupancyStatus']),
     );
-    Vehicle? bus;
-    if (v != null && v['lat'] != null && v['timestamp'] != null) {
-      bus = Vehicle(
-        id: v['id'] as String,
-        label: v['id'] as String,
-        tripId: s['gtfsTripId'] as String?,
-        backendTripId: s['tripId'] as String?,
-        routeShortName: line,
-        position: LatLng((v['lat'] as num).toDouble(), (v['lon'] as num).toDouble()),
-        timestamp: _time(v['timestamp'] as String),
-        bearing: (v['bearing'] as num?)?.toDouble(),
-        directionId: s['directionId'] as int?,
-        stopSequence: v['currentStopSequence'] as int?,
-        mode: modeOfRouteType(s['routeType'] as int?),
-        occupancy: Occupancy.parse(v['occupancyStatus']),
-        gpsPosition: _gps(v),
-      );
-    }
     return TramiteRow(
       item: (line: line, mode: modeOfRouteType(s['routeType'] as int?), headsign: s['headsign'] as String? ?? '', departure: departure),
       scheduled: sched,
       inferred: s['departureTimestampReason'] == 'INFERRED',
       cancelled: s['cancelled'] == true,
-      bus: bus,
+      to: to == null ? null : (arrival: _time(to['arrival'] as String), scheduled: _time(to['scheduledArrival'] as String)),
     );
   }
 
@@ -461,7 +440,7 @@ class TramiteClient {
 
 /// One stop time from Tramite.
 class TramiteRow {
-  TramiteRow({required this.item, required this.scheduled, required this.inferred, required this.cancelled, this.bus});
+  TramiteRow({required this.item, required this.scheduled, required this.inferred, required this.cancelled, this.to});
   final ({String line, String mode, String headsign, Departure departure}) item;
   final DateTime scheduled;
 
@@ -469,10 +448,49 @@ class TramiteRow {
   final bool inferred;
   final bool cancelled;
 
-  /// The bus on this trip, with its position (live buses only).
-  final Vehicle? bus;
+  /// On a board asked with a stop to get off at (see [StretchQuery]): when
+  /// the trip gets there, and when the timetable says.
+  final ({DateTime arrival, DateTime scheduled})? to;
 
   Departure get departure => item.departure;
+}
+
+/// A stop's board limited to a stretch, as Tramite gives it: from [stop],
+/// the trips of [lines] that call at [to] after it, each with its arrival
+/// there; from [start] for [window], and after it more until each line has
+/// [perLine] (see Tramite's board options).
+class StretchQuery {
+  StretchQuery({required this.stop, required this.to, required this.lines, required this.start, required this.window, this.perLine = 2});
+  final String stop;
+  final String to;
+  final Set<String> lines;
+  final DateTime start;
+  final Duration window;
+  final int perLine;
+
+  /// As many rows as Tramite gives: the lines and the stop to get off at
+  /// keep the board small.
+  static const maxRows = 200;
+
+  /// What it is for: the stretch from [stop] to [to].
+  String get key => '$stop>$to';
+
+  List<String> get _lines => lines.toList()..sort();
+  String get _from => start.toUtc().toIso8601String().replaceFirst(RegExp(r'\.\d+Z$'), 'Z');
+
+  /// The stream topic.
+  String get topic => 'departures=$stop,$maxRows,lines=${_lines.join(';')},to=$to,from=$_from,'
+      'window=${window.inMinutes}m,perLine=$perLine';
+
+  /// The same board's query parameters (GET /v1/stops/[stop]/departures).
+  Map<String, String> get queryParameters => {
+        'n': '$maxRows',
+        'lines': _lines.join(','),
+        'to': to,
+        'from': _from,
+        'window': '${window.inMinutes}m',
+        'perLine': '$perLine',
+      };
 }
 
 class TramiteException implements Exception {

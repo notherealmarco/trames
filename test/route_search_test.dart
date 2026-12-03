@@ -32,6 +32,7 @@ void main() {
   _missedTests();
   _sensibleTests();
   _moreChangesThanLiveTests();
+  _farFromBestArrivalTests();
   test('merges profiles, dedupes the same trip, groups by line sequence and tags', () async {
     final fast = _it([_walk(0, 4), _ride('211', 'a', 4, 10), _ride('MEB', 'b', 12, 30), _walk(30, 34)]);
     final fastAgainMoreWalk = _it([_walk(0, 8), _ride('211', 'a', 4, 10), _ride('MEB', 'b', 12, 30), _walk(30, 40)]);
@@ -205,5 +206,37 @@ void _moreChangesThanLiveTests() {
     expect(why(search.group([live, change()], sureness: (_) => 0), 'a'), isNull);
     expect(why(search.group([live, change()], sureness: (_) => 2), 'a'), isNull);
     expect(why(search.group([live, change()]), 'a'), isNull);
+  });
+}
+
+void _farFromBestArrivalTests() {
+  final search = RouteSearch(_FakePlanner(const []), rank: RoutePreference.balanced.rank, policy: WalkLiking.aBit.policy);
+  // One bus each, its own line: the first there at 30.
+  Itinerary bus(String trip, int leave, int there) => _it([_walk(leave, leave + 2), _ride(trip, trip, leave + 2, there - 2), _walk(there - 2, there)]);
+  int none(Leg l) => 0;
+  HiddenReason? why(List<RouteGroup> groups, String trip) =>
+      groups.firstWhere((g) => g.best.transitLegs.first.tripId == trip).hiddenBecause;
+
+  test('leaving now: more than 30 min after the first to arrive, under "show more", unless all live', () {
+    final groups = search.group([bus('a', 0, 30), bus('b', 5, 60), bus('c', 10, 61)], sureness: none);
+    expect(why(groups, 'a'), isNull);
+    expect(why(groups, 'b'), isNull, reason: '30 min after: still listed');
+    final r = why(groups, 'c');
+    expect(r, isA<FarFromBestArrival>());
+    expect(((r as FarFromBestArrival).best, r.arriveBy), (_m(30), false));
+    expect(groups, hasLength(3), reason: 'moved, never left out');
+    // All live: listed whenever it arrives.
+    expect(why(search.group([bus('a', 0, 30), bus('c', 10, 61)], sureness: (l) => l.tripId == 'c' ? 2 : 0), 'c'), isNull);
+  });
+
+  test('arriving by a time: more than 30 min before the arrival closest to it, under "show more", unless all live', () {
+    final by = PlanTime(time: _m(100), arriveBy: true);
+    final groups = search.group([bus('a', 60, 95), bus('b', 30, 65), bus('c', 20, 64)], when: by, sureness: none);
+    expect(why(groups, 'a'), isNull);
+    expect(why(groups, 'b'), isNull, reason: '30 min before 95: still listed');
+    final r = why(groups, 'c');
+    expect(r, isA<FarFromBestArrival>());
+    expect(((r as FarFromBestArrival).best, r.arriveBy), (_m(95), true));
+    expect(why(search.group([bus('a', 60, 95), bus('c', 20, 64)], when: by, sureness: (l) => l.tripId == 'c' ? 2 : 0), 'c'), isNull);
   });
 }

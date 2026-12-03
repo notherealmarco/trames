@@ -56,6 +56,11 @@ class RankPolicy {
 
 const kRankPolicy = RankPolicy();
 
+/// Journeys not all live arriving more than this after the first to arrive
+/// (arriving by a time: before the arrival closest to it) are listed under
+/// "show more" (see RouteSearch._farFromBestArrival).
+const kArrivalWindow = Duration(minutes: 30);
+
 enum RouteTag { fastest, fewestChanges, leastWalking, onFoot, stayOnBoard, leaveEarlier }
 
 /// All departures of one line sequence, earliest arrival first.
@@ -260,8 +265,8 @@ class RouteSearch {
     return [for (final it in all) if (!senseless(it)) it];
   }
 
-  /// The last rule, after the others: it only moves journeys under "show
-  /// more", never leaves one out. With journeys all live listed (every bus
+  /// A rule after the others (only [_farFromBestArrival] comes later): it
+  /// only moves journeys under "show more", never leaves one out. With journeys all live listed (every bus
   /// on its way or waiting to leave, by [sureness]: the arrival is green or
   /// yellow), a journey that isn't goes there when, next to one of them, it
   /// has at least one change more, doesn't arrive sooner by more than
@@ -273,8 +278,7 @@ class RouteSearch {
   /// way, starting on the bus you're on or already under "show more" stay
   /// as they are.
   List<Itinerary> _moreChangesThanLive(List<Itinerary> all, int Function(Leg ride) sureness, PlanTime when) {
-    bool allLive(Itinerary it) =>
-        !it.walkOnly && !it.missedConnection && it.transitLegs.isNotEmpty && it.transitLegs.every((l) => sureness(l) >= 2);
+    bool allLive(Itinerary it) => _allLive(it, sureness);
     final live = [for (final it in all) if (allLive(it) && it.hiddenBecause == null) it];
     if (live.isEmpty) return all;
     final walk = live.map((it) => it.walkTime).reduce((a, b) => a < b ? a : b);
@@ -296,6 +300,44 @@ class RouteSearch {
           }
           if (by == null) return it;
           return it.hiddenFor(MoreChangesThanLive(lines: by.signature, arrival: by.end, changesSaved: it.transfers - by.transfers));
+        }(),
+    ];
+  }
+
+  /// Every bus of [it] live (on its way or waiting to leave, by [sureness]:
+  /// its arrival is green or yellow) and its connections made.
+  static bool _allLive(Itinerary it, int Function(Leg ride) sureness) =>
+      !it.walkOnly && !it.missedConnection && it.transitLegs.isNotEmpty && it.transitLegs.every((l) => sureness(l) >= 2);
+
+  /// The very last rule, after [_moreChangesThanLive]: it only moves
+  /// journeys under "show more", never leaves one out. Leaving now or at a
+  /// time, a journey arriving more than [kArrivalWindow] after the first to
+  /// arrive goes there; arriving by a time, one arriving more than that
+  /// before the arrival closest to the time chosen. The first (or closest)
+  /// is among the journeys listed normally that make their connections,
+  /// walking the whole way included. Journeys all live, walking the whole
+  /// way, starting on the bus you're on or already under "show more" stay as
+  /// they are.
+  List<Itinerary> _farFromBestArrival(List<Itinerary> all, int Function(Leg ride) sureness, PlanTime when) {
+    final listed = [for (final it in all) if (it.hiddenBecause == null && !it.missedConnection) it];
+    if (listed.isEmpty) return all;
+    final target = when.time;
+    final DateTime best;
+    if (when.arriveBy && target != null) {
+      Duration off(Itinerary it) => it.end.difference(target).abs();
+      best = listed.reduce((a, b) => off(b) < off(a) ? b : a).end;
+    } else {
+      best = listed.map((it) => it.end).reduce((a, b) => b.isBefore(a) ? b : a);
+    }
+    final arriveBy = when.arriveBy && target != null;
+    return [
+      for (final it in all)
+        () {
+          if (it.walkOnly || it.hiddenBecause != null || it.legs.any((l) => l.onBoard) || _allLive(it, sureness)) return it;
+          final far = arriveBy
+              ? it.end.isBefore(best.subtract(kArrivalWindow))
+              : it.end.isAfter(best.add(kArrivalWindow));
+          return far ? it.hiddenFor(FarFromBestArrival(best: best, arriveBy: arriveBy)) : it;
         }(),
     ];
   }
@@ -631,17 +673,19 @@ class RouteSearch {
   /// lets you leave latest first, and "fastest" is the shortest one.
   ///
   /// [sureness] (how sure each bus is, 2 = live: on its way or waiting to
-  /// leave) moves journeys with changes that don't pay next to one all live
-  /// under "show more" (see [_moreChangesThanLive]); without it, none.
+  /// leave) moves under "show more" journeys with changes that don't pay
+  /// next to one all live ([_moreChangesThanLive]), then those not all live
+  /// arriving far from the best arrival ([_farFromBestArrival]); without
+  /// it, none.
   List<RouteGroup> group(Iterable<Itinerary> all,
       {PlanTime when = const PlanTime(), int Function(Leg ride)? sureness}) {
     final order = when.arriveBy ? _byDeparture : _byArrival;
     final now = _clock().subtract(const Duration(minutes: 1));
     final unique = <String, Itinerary>{};
     for (var it in all) {
-      // Whether it saves enough walking, or changes too much next to a
-      // journey all live, is worked out below, anew.
-      if (it.hiddenBecause is LittleWalkSaved || it.hiddenBecause is MoreChangesThanLive) it = it.unhidden();
+      // Whether it saves enough walking, changes too much next to a journey
+      // all live or arrives too far from the best is worked out below, anew.
+      if (it.hiddenBecause case LittleWalkSaved() || MoreChangesThanLive() || FarFromBestArrival()) it = it.unhidden();
       // You should have left already (unless it starts on the vehicle
       // you're already on). Its first bus still to come: listed as it is,
       // where it is (running, you may make it; it says you're late). Gone
@@ -675,7 +719,7 @@ class RouteSearch {
     int working(Itinerary a, Itinerary b) =>
         a.missedConnection == b.missedConnection ? order(a, b) : (a.missedConnection ? 1 : -1);
     final kept = _sensible(_worthTaking(unique.values));
-    final judged = sureness == null ? kept : _moreChangesThanLive(kept, sureness, when);
+    final judged = sureness == null ? kept : _farFromBestArrival(_moreChangesThanLive(kept, sureness, when), sureness, when);
     for (final it in judged..sort(working)) {
       final same = it.walkOnly
           ? null

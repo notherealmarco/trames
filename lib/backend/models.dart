@@ -330,6 +330,15 @@ class MoreChangesThanLive extends HiddenReason {
   final int changesSaved;
 }
 
+/// Not all live, it arrives more than 30 min after the first journey to
+/// arrive, at [best]; arriving by a time ([arriveBy]), more than 30 min
+/// before the arrival closest to it (see RouteSearch.group).
+class FarFromBestArrival extends HiddenReason {
+  const FarFromBestArrival({required this.best, required this.arriveBy});
+  final DateTime best;
+  final bool arriveBy;
+}
+
 /// Another connection that can replace a transit leg without breaking the
 /// rest of the journey: the walk to its stop, the ride, the walk on to where
 /// the journey continues (e.g. "or the 450 from the next stop").

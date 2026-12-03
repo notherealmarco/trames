@@ -2985,9 +2985,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                   child: Row(children: [
                     Icon(
-                        hidden[j].hiddenBecause is LittleWalkSaved
-                            ? Icons.directions_walk_rounded
-                            : Icons.event_seat_rounded,
+                        switch (hidden[j].hiddenBecause) {
+                          LittleWalkSaved() => Icons.directions_walk_rounded,
+                          FarFromBestArrival() => Icons.schedule_rounded,
+                          _ => Icons.event_seat_rounded,
+                        },
                         size: 16,
                         color: cs.onSurfaceVariant),
                     const SizedBox(width: 6),
@@ -2997,6 +2999,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           StayOnReason r => context.l10n.hiddenJourneyReason(lineName(r.line), hm(r.arrival), r.changesSaved),
                           LittleWalkSaved r => context.l10n.littleWalkSavedReason(r.walk.inMinutes, r.saved.inMinutes), // as the list shows minutes
                           MoreChangesThanLive r => context.l10n.moreChangesThanLiveReason(r.lines, hm(r.arrival), r.changesSaved),
+                          FarFromBestArrival r => r.arriveBy
+                              ? context.l10n.arrivesTooEarlyReason(hm(r.best))
+                              : context.l10n.arrivesTooLateReason(hm(r.best)),
                         },
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
                       ),

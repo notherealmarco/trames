@@ -69,6 +69,71 @@ void main() {
     expect(v.current.legs.map((l) => l.routeShortName ?? 'walk'), ['walk', '3', 'walk', '60', 'walk']);
   });
 
+  group('a swipe that misses a connection moves the other rides', () {
+    // walk 0-4, 88 4-10, walk 10-12, 60 15-40, walk 40-43
+    test('a later first bus: the second moves forward to the first one it makes', () {
+      final late88 = LegAlternative([_walk(10, 12), _ride('88', 'f', 12, 18), _walk(18, 20)]);
+      final at22 = LegAlternative([_walk(18, 20), _ride('60', 'g', 22, 47), _walk(47, 50)]);
+      final at30 = LegAlternative([_walk(18, 20), _ride('60', 'h', 30, 55), _walk(55, 58)]);
+      final v = TripVariants(clock: () => _t0, base(first: [late88], second: [at22, at30]));
+      expect(v.rideOf(0, 1).tripId, 'f');
+      expect(v.choose(0, 1), isTrue);
+      expect(v.current.transitLegs.map((l) => l.tripId), ['f', 'g'], reason: 'the 60 at 22, not 30');
+      expect(v.adapted, {1});
+      expect(v.feasible, isTrue);
+    });
+
+    test('an earlier second bus: the first moves back to the last one that makes it', () {
+      final early88 = LegAlternative([_walk(0, 1), _ride('88', 'x', 1, 7), _walk(7, 9)]);
+      final earlier88 = LegAlternative([_walk(0, 1), _ride('88', 'y', 1, 5), _walk(5, 7)]);
+      final at11 = LegAlternative([_walk(9, 11), _ride('61', 'e', 11, 33), _walk(33, 36)]);
+      final v = TripVariants(clock: () => _t0, base(first: [early88, earlier88], second: [at11]));
+      expect(v.rideOf(1, 0).tripId, 'e');
+      expect(v.choose(1, 0), isTrue);
+      // The 88 at 4 gets you there at 12, too late for 11; of those before, the
+      // last that makes it.
+      expect(v.current.transitLegs.map((l) => l.tripId).last, 'e');
+      expect(v.adapted, {0});
+      expect(v.feasible, isTrue);
+    });
+
+    test('a swipe that keeps the connection moves nothing', () {
+      final at22 = LegAlternative([_walk(10, 12), _ride('60', 'g', 22, 47), _walk(47, 50)]);
+      final v = TripVariants(clock: () => _t0, base(second: [at22]));
+      expect(v.choose(1, 1), isTrue);
+      expect(v.adapted, isEmpty);
+      expect(v.current.transitLegs.map((l) => l.tripId), ['a', 'g']);
+    });
+  });
+
+  group('a ride of a minute or less', () {
+    // walk, a 1-min ride from A to B, walk. B is ~[meters] from A.
+    Itinerary oneMinute(double meters) {
+      const a = LatLng(41.9, 12.5);
+      final b = LatLng(41.9 + meters / 111320, 12.5);
+      Leg at(Leg l, LatLng f, LatLng t) => Leg(
+          mode: l.mode, transit: l.transit, start: l.start, end: l.end, fromName: '', toName: '', from: f, to: t,
+          points: [f, t], distanceMeters: 0, routeShortName: l.routeShortName, tripId: l.tripId);
+      return Itinerary(start: _m(0), end: _m(8), transfers: 0, legs: [
+        at(_walk(0, 4), a, a),
+        at(_ride('63', 'r', 5, 6), a, b),
+        at(_walk(6, 8), b, b),
+      ]);
+    }
+
+    test('is walked instead when the walk is short', () {
+      final v = TripVariants(oneMinute(300), clock: () => _t0, policy: WalkLiking.aBit.policy);
+      expect(v.hasHidden, isTrue);
+    });
+
+    test('stays when walking it is longer than the setting accepts (broken times)', () {
+      // ~2.5 km: about 39 min on foot, over the 12 of "a bit".
+      expect(TripVariants(oneMinute(2500), clock: () => _t0, policy: WalkLiking.aBit.policy).hasHidden, isFalse);
+      // "A lot" has no time limit: walked, as before.
+      expect(TripVariants(oneMinute(2500), clock: () => _t0, policy: WalkLiking.aLot.policy).hasHidden, isTrue);
+    });
+  });
+
   test('alternatives that have already left are not offered', () {
     // Now is 6: the 3 at 5 has left, the 3 at 7 needs a 2-min walk from 5.
     final gone = LegAlternative([_walk(3, 5), _ride('3', 'c', 5, 11), _walk(11, 14)]);
@@ -188,13 +253,24 @@ void _otherJourneysTests() {
 
   test('not added: another stop, another stop to change at, or a bus that breaks the connection', () {
     final others = [
-      _journey([_walk(0, 6), _at('88', 'v', 6, 12, 'A', 'F'), _walk(12, 14), _at('60', 'b2', 22, 45, 'C', 'D'), _walk(45, 48)]), // gets off at F: change elsewhere
+      _journey([_walk(0, 6), _at('88', 'w', 6, 12, 'A', 'F'), _walk(12, 14), _at('60', 'g2', 22, 45, 'G', 'D'), _walk(45, 48)]), // changes at G
       _journey([_walk(0, 6), _at('60', 'u', 16, 41, 'G', 'D'), _walk(41, 44)]), // boards at G
       _journey([_walk(0, 9), _at('60', 'z', 11, 38, 'C', 'D'), _walk(38, 41)]), // leaves C at 11, before the 88 gets you there (12)
     ];
     final r = withOtherJourneysRides(j(), others);
     expect(alts(r, 0), isEmpty);
-    expect(alts(r, 1), ['b2'], reason: 'only the 60 leaving C after 12');
+    expect(alts(r, 1), isEmpty);
+  });
+
+  test('a bus getting off elsewhere is added when its journey changes at the same stop, with its walk there', () {
+    // The 88 to F, then 2 min on foot to C, where this journey changes too.
+    final other = _journey([_walk(0, 6), _at('88', 'v', 6, 12, 'A', 'F'), _walk(12, 14), _at('60', 'b2', 22, 45, 'C', 'D'), _walk(45, 48)]);
+    final r = withOtherJourneysRides(j(), [other]);
+    final added = r.transitLegs.first.alternatives.single;
+    expect(added.ride.tripId, 'v');
+    expect(added.ride.toStopId, 'F', reason: 'it gets off where it does');
+    expect(added.legs.last.end, _m(14), reason: 'with its own walk to the change');
+    expect(alts(r, 1), ['b2'], reason: 'the 60 leaving C after the 88 gets you there');
   });
 
   test('on the last ride a bus getting off elsewhere comes with its own walk to the destination', () {

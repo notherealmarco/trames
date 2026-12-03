@@ -125,15 +125,31 @@ void main() {
   });
 
   group('rows', () {
-    test('a journey joins a row only boarding near its first one, whatever its line', () {
-      // The same line from two stops 372 m apart: two rows.
+    test('a journey joins a row only when every bus is boarded at the same stop, whatever its line', () {
       final rows = _rows(_search(WalkLiking.notAtAll).group([
-        _bus(4, 4, line: '92', trip: 'po', stop: _north(900)),
-        _bus(5, 4, line: '92', trip: 'salaria', stop: _north(900 + 372)),
+        _bus(4, 4, line: '3', trip: 'tram', stop: _north(900)),
+        _bus(5, 4, line: '19L', trip: 'bus', stop: _north(900)), // same stop, another line: joins
+        _bus(6, 4, line: '3', trip: 'near', stop: _north(900 + 60)), // the same line 60 m away: a row of its own
       ]));
       expect(rows, [
-        ['po'],
-        ['salaria'],
+        ['tram', 'bus'],
+        ['near'],
+      ]);
+    });
+
+    test("a row's pill lists only the lines boarded at the same stop", () {
+      final it = _bus(4, 4, line: '3', trip: 'tram', stop: _north(900));
+      final ride = it.legs[1];
+      final withAlts = it.withLegs([
+        it.legs[0],
+        ride.withAlternatives([
+          LegAlternative([_ride('19L', 'same', 6, 9, ride.from, ride.to)]),
+          LegAlternative([_ride('3L', 'near', 6, 9, _north(1000), ride.to)]), // 100 m away: only in the swipe
+        ]),
+        it.legs[2],
+      ]);
+      expect(lineOptions(withAlts), [
+        ['3', '19L'],
       ]);
     });
 

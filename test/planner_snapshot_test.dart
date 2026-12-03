@@ -57,10 +57,15 @@ void main() {
         // A bus's live data not recorded (a journey listed since the
         // recording): it has none, as when Tramite doesn't know it; the
         // snapshot says which. Anything else new fails: re-record.
-        bool live(String k) => k.contains('/v1/trips/');
+        // The same for a run's stops asked of the planner (to tell whether
+        // staying on a bus takes you there): unknown, that check is skipped.
+        bool live(String k) => k.contains('/v1/trips/') || k.contains('/api/v6/trip?');
         expect(replay.missing.where((k) => !live(k)), isEmpty,
             reason: 'requests not recorded: the pipeline asked for something new');
-        final noLive = {for (final k in replay.missing.where(live)) Uri.parse(k.split(' ')[1]).pathSegments.last};
+        final noLive = {
+          for (final k in replay.missing.where(live))
+            Uri.parse(k.split(' ')[1]).queryParameters['tripId'] ?? Uri.parse(k.split(' ')[1]).pathSegments.last,
+        };
         final again = await runPipeline(ReplayClient(c.calls, c.failed), c.from, c.to, c.at, liking: liking);
         expect(diff(snap, again), isEmpty, reason: 'the same replay must give the same result');
         if (noLive.isNotEmpty) snap['liveNotRecorded'] = noLive.toList()..sort();

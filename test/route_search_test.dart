@@ -12,7 +12,8 @@ Leg _walk(int a, int b) => Leg(
     from: _p, to: _p, points: const [], distanceMeters: 100);
 Leg _ride(String line, String trip, int a, int b) => Leg(
     mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: _p, to: _p, points: const [], distanceMeters: 0, routeShortName: line, tripId: trip);
+    from: _p, to: _p, points: const [], distanceMeters: 0, routeShortName: line, tripId: trip,
+    fromStopId: 'stop of the $line'); // each line its stop: different lines are different rows
 Itinerary _it(List<Leg> legs) =>
     Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: legs.where((l) => l.transit).length - 1);
 

@@ -141,15 +141,31 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
     ];
   }
 
-  Itinerary _itinerary(Map<String, dynamic> it) => Itinerary(
-        start: _time(it['startTime']),
-        end: _time(it['endTime']),
-        transfers: it['transfers'] as int? ?? 0,
-        legs: [
-          for (final l in it['legs'] as List)
-            if (!_sameStopWalk(l as Map<String, dynamic>)) _leg(l),
-        ],
-      );
+  Itinerary _itinerary(Map<String, dynamic> it) {
+    final legs = _afterRides([
+      for (final l in it['legs'] as List)
+        if (!_sameStopWalk(l as Map<String, dynamic>)) _leg(l),
+    ]);
+    final end = _time(it['endTime']);
+    return Itinerary(
+      start: _time(it['startTime']),
+      end: legs.isNotEmpty && legs.last.end.isAfter(end) ? legs.last.end : end,
+      transfers: it['transfers'] as int? ?? 0,
+      legs: legs,
+    );
+  }
+
+  /// [legs] with every walk starting no sooner than the ride before it ends
+  /// (a ride whose inconsistent live arrival was replaced arrives later
+  /// than the planner timed the walk after it, see [_leg]).
+  static List<Leg> _afterRides(List<Leg> legs) {
+    for (var j = 1; j < legs.length; j++) {
+      if (!legs[j].transit && legs[j - 1].transit && legs[j].start.isBefore(legs[j - 1].end)) {
+        legs[j] = legs[j].movedTo(legs[j - 1].end);
+      }
+    }
+    return legs;
+  }
 
   // ---- OnBoardPlanner ----
 
@@ -261,16 +277,35 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
     final from = j['from'] as Map<String, dynamic>;
     final to = j['to'] as Map<String, dynamic>;
     final geom = j['legGeometry'] as Map<String, dynamic>?;
-    final start = _time(j['startTime']);
+    var start = _time(j['startTime']);
     final scheduled = j['scheduledStartTime'] == null ? null : _time(j['scheduledStartTime']);
-    final end = _time(j['endTime']);
+    var end = _time(j['endTime']);
     final scheduledEnd = j['scheduledEndTime'] == null ? null : _time(j['scheduledEndTime']);
     final transit = j['tripId'] != null;
+    var realtime = j['realTime'] as bool? ?? false;
+    // Live times Transitous marks inconsistent are not used (e.g. the 63
+    // from Conca d'Oro with every stop at 20:20, a 0-min ride where the
+    // timetable says 20 min): such an end takes its timetable time moved by
+    // the delay known at the other end (left at 20:20, 36 min late: there
+    // at 20:04 + 36 = 20:40); both ends: the timetable. Tramite's times,
+    // when it has them, replace these anyway (see applyLiveTimes).
+    const broken = 'INCONSISTENT_RT';
+    final badStart = transit && scheduled != null && from['departureTimestampReason'] == broken;
+    final badEnd = transit && scheduledEnd != null && to['arrivalTimestampReason'] == broken;
+    if (badStart && badEnd) {
+      start = scheduled;
+      end = scheduledEnd;
+      realtime = false;
+    } else if (badEnd) {
+      end = scheduledEnd.add(scheduled == null ? Duration.zero : start.difference(scheduled));
+    } else if (badStart) {
+      start = scheduled.add(scheduledEnd == null ? Duration.zero : end.difference(scheduledEnd));
+    }
     return Leg(
       mode: j['mode'] as String,
       transit: transit,
       start: start,
-      end: _time(j['endTime']),
+      end: end,
       fromName: from['name'] as String? ?? '',
       toName: to['name'] as String? ?? '',
       from: _pos(from),
@@ -285,7 +320,7 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
       headsign: j['headsign'] as String?,
       tripId: rawTripId(j['tripId'] as String?),
       backendTripId: j['tripId'] as String?,
-      realtime: j['realTime'] as bool? ?? false,
+      realtime: realtime,
       delaySeconds: transit && scheduled != null ? start.difference(scheduled).inSeconds : null,
       arrivalDelaySeconds: transit && scheduledEnd != null ? end.difference(scheduledEnd).inSeconds : null,
       intermediateStops: (j['intermediateStops'] as List?)?.length ?? 0,
@@ -313,10 +348,10 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
 
   /// An alternative is `[ingress walk, transit, egress walk]`.
   LegAlternative? _alternative(List legs) {
-    final parsed = [
+    final parsed = _afterRides([
       for (final l in legs)
         if (!_sameStopWalk(l as Map<String, dynamic>)) _leg(l),
-    ];
+    ]);
     return parsed.any((l) => l.transit) ? LegAlternative(parsed) : null;
   }
 

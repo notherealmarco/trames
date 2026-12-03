@@ -850,12 +850,6 @@ class RouteGroupRow extends StatelessWidget {
   final Color Function(Itinerary, Leg) colorFor;
   final Certainty Function(Leg) certaintyFor;
 
-  /// Per transit leg: its own line first, then the other lines that can
-  /// replace it (from the planner's leg alternatives).
-  static List<List<String>> _lineOptions(Itinerary it) => [
-        for (final leg in it.transitLegs)
-          <String>{leg.label, for (final a in leg.alternatives) a.label}.toList(),
-      ];
 
   @override
   Widget build(BuildContext context) {
@@ -870,7 +864,7 @@ class RouteGroupRow extends StatelessWidget {
         it: group.best,
         colorFor: colorFor,
         certaintyFor: certaintyFor,
-        lineOptions: _lineOptions(group.best),
+        lineOptions: lineOptions(group.best),
         padding: EdgeInsets.fromLTRB(20, hasTags ? 8 : 16, 20, 16),
       ),
     ]);

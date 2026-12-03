@@ -488,6 +488,40 @@ class Leg {
     );
   }
 
+  /// This ride staying on: [rest] is the same run from where this one
+  /// gets off (e.g. the 63 from Fiume to Conca d'Oro, and the same 63 on
+  /// from Conca d'Oro to Ojetti/Jacopone da Todi): one ride, from here to
+  /// where [rest] gets off.
+  Leg stayingOn(Leg rest) => Leg(
+        mode: mode,
+        transit: transit,
+        start: start,
+        end: rest.end,
+        fromName: fromName,
+        toName: rest.toName,
+        from: from,
+        to: rest.to,
+        points: [...points, ...rest.points],
+        distanceMeters: distanceMeters + rest.distanceMeters,
+        routeShortName: routeShortName,
+        routeColor: routeColor,
+        routeTextColor: routeTextColor,
+        headsign: headsign,
+        tripId: tripId,
+        backendTripId: backendTripId,
+        realtime: realtime,
+        delaySeconds: delaySeconds,
+        arrivalDelaySeconds: rest.arrivalDelaySeconds,
+        intermediateStops: intermediateStops + 1 + rest.intermediateStops,
+        via: [...via, TripStop(name: toName, position: to, stopId: toStopId), ...rest.via],
+        origin: origin,
+        fromStopId: fromStopId,
+        toStopId: rest.toStopId,
+        onBoard: onBoard,
+        plannedStart: planned,
+        plannedEnd: rest.plannedArrival,
+      );
+
   Leg _copy({DateTime? start, DateTime? end, List<LegAlternative>? alternatives, DateTime? plannedStart, DateTime? plannedEnd}) {
     return Leg(
       mode: mode,

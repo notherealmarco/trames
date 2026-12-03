@@ -158,6 +158,21 @@ double distanceMeters(LatLng a, LatLng b) {
   return 2 * r * math.asin(math.sqrt(h));
 }
 
+/// Whether rides [a] and [b] are boarded at the same stop: the same stop
+/// code, or (a stop without one) the same place, within 30 m.
+bool boardsAtSameStop(Leg a, Leg b) {
+  final x = a.fromStopId, y = b.fromStopId;
+  if (x != null && y != null) return x == y;
+  return distanceMeters(a.from, b.from) <= 30;
+}
+
+/// Whether rides [a] and [b] get off at the same stop (as [boardsAtSameStop]).
+bool getsOffAtSameStop(Leg a, Leg b) {
+  final x = a.toStopId, y = b.toStopId;
+  if (x != null && y != null) return x == y;
+  return distanceMeters(a.to, b.to) <= 30;
+}
+
 /// Where a bus is along its trip's [stops], from the stop the feed says it
 /// is at or heading to: at stop [index] ([atStop]), or on the way from the
 /// stop before to [index]. Null when the feed doesn't say or the stop isn't

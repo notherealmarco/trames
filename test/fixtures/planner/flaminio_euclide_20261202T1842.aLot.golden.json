@@ -28,7 +28,29 @@
       "RVURB@18:54[160_8982150] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
      ],
      "openedLiveMissed": false
-    },
+    }
+   ]
+  },
+  {
+   "signature": "",
+   "section": "walk",
+   "tags": [],
+   "options": [
+    {
+     "rides": [],
+     "start": "18:42",
+     "end": "19:14",
+     "missed": false
+    }
+   ]
+  },
+  {
+   "signature": "RVURB",
+   "section": "scheduled",
+   "tags": [
+    "leastWalking"
+   ],
+   "options": [
     {
      "rides": [
       "RVURB@19:30[160_8982156] it-Lazio-Cotral-Ferrovie_RN_EUCLIDE>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE scheduled"
@@ -49,19 +71,6 @@
       "RVURB@19:30[160_8982156] it-Lazio-Cotral-Ferrovie_RN_EUCLIDE>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
      ],
      "openedLiveMissed": false
-    }
-   ]
-  },
-  {
-   "signature": "",
-   "section": "walk",
-   "tags": [],
-   "options": [
-    {
-     "rides": [],
-     "start": "18:42",
-     "end": "19:14",
-     "missed": false
     }
    ]
   },

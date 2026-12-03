@@ -16,6 +16,7 @@ Itinerary _it(String name, int start, int end, int rides) {
         mode: 'BUS', transit: true, start: _m(start + i * step), end: _m(i == rides - 1 ? end : start + (i + 1) * step),
         fromName: '', toName: '', from: _p, to: _p, points: const [], distanceMeters: 0,
         routeShortName: '$name$i', tripId: '$name$i',
+        fromStopId: 'stop of $name$i', // each line its stop: different journeys are different rows
       ),
   ]);
 }

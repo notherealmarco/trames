@@ -85,6 +85,15 @@ class RouteGroup {
   HiddenReason? get hiddenBecause => best.hiddenBecause;
 }
 
+/// Per ride of [it]: its own line first, then the other lines that can
+/// replace it boarded at the same stop (from its swipe options), as a row's
+/// split pill shows them: "3/19L" means both from the same stop. Options
+/// from a stop nearby stay in the swipe, under their stop's name.
+List<List<String>> lineOptions(Itinerary it) => [
+      for (final leg in it.transitLegs)
+        <String>{leg.label, for (final a in leg.alternatives) if (boardsAtSameStop(a.ride, leg)) a.label}.toList(),
+    ];
+
 /// Why [RouteSearch.group] leaves a journey out.
 enum LeftOut {
   /// It walks at most [WalkPolicy.pointlessWalkSaved] less than walking the
@@ -181,11 +190,14 @@ class RouteSearch {
       {OnBoardTrip? riding, PlanTime when = const PlanTime()}) async {
     raw = mergeSameJourneys(raw);
     final rides = [for (final it in raw) ...it.transitLegs];
+    final everyRide = [
+      for (final l in rides) ...[l, for (final a in l.alternatives) a.ride],
+    ];
     var all = [
       for (final it in raw) ...[
         trimAlternatives(it, rides: rides),
         // The same rules for their other rides as for every journey.
-        for (final split in splitFarAlternatives(it, when: when)) trimAlternatives(split, rides: rides),
+        for (final split in splitFarAlternatives(it, when: when, rides: everyRide)) trimAlternatives(split, rides: rides),
       ],
     ];
     final cache = walks, details = trips;
@@ -275,7 +287,13 @@ class RouteSearch {
   /// ride is the one arriving first, then leaving latest, among those you
   /// don't have to leave before [when]'s time for (any, when none is).
   /// Those alighting far, at a change, are still left out for now.
-  List<Itinerary> splitFarAlternatives(Itinerary it, {PlanTime when = const PlanTime()}) {
+  ///
+  /// When such a bus goes on, on the same run, to where the ride after it
+  /// gets off ([rides]: every ride and alternative the planner gave), the
+  /// journey stays on it rather than changing: the 63 from Fiume, an
+  /// alternative to the metro B1 to Conca d'Oro, runs on to Ojetti/Jacopone
+  /// da Todi, where the journey's 63 from Conca d'Oro gets off: one 63.
+  List<Itinerary> splitFarAlternatives(Itinerary it, {PlanTime when = const PlanTime(), Iterable<Leg> rides = const []}) {
     final max = policy.maxAlternativeStopDistanceMeters;
     bool near(LatLng a, LatLng b) => distanceMeters(a, b) <= max;
     final now = _clock(), leave = when.leaveFrom(now);
@@ -299,7 +317,53 @@ class RouteSearch {
       // The span the alternatives replace: the ride and the walks around it.
       final start = i > 0 && !it.legs[i - 1].transit ? i - 1 : i;
       final end = i + 1 < it.legs.length && !it.legs[i + 1].transit ? i + 1 : i;
-      for (final c in clusters) {
+      // The ride after the span, and what stays on to where it gets off.
+      final rest = it.legs.sublist(end + 1);
+      final n = rest.indexWhere((x) => x.transit);
+      Leg? stayingOn(LegAlternative a) {
+        if (n < 0) return null;
+        final p = a.ride, next = rest[n];
+        bool fromHere(Leg x) => x.fromStopId != null && p.toStopId != null
+            ? x.fromStopId == p.toStopId
+            : distanceMeters(x.from, p.to) <= 30;
+        final on = rides
+            .where((x) => x.tripId != null && x.tripId == p.tripId && fromHere(x) && getsOffAtSameStop(x, next))
+            .firstOrNull;
+        return on == null ? null : p.stayingOn(on);
+      }
+
+      final walkOn = n >= 0 && n + 1 < rest.length && !rest[n + 1].transit ? rest[n + 1] : null;
+      final staying = {for (final a in far) a: ?stayingOn(a)};
+      if (staying.isNotEmpty) {
+        // Per cluster (boarding near each other): one journey, on the
+        // first to arrive (of those you don't have to leave sooner for).
+        final byArrival = staying.keys.toList()..sort((a, b) => staying[a]!.end.compareTo(staying[b]!.end));
+        for (final group in [
+          for (final c in clusters)
+            [for (final a in byArrival) if (c.contains(a)) a],
+        ]) {
+          if (group.isEmpty) continue;
+          final onTime = group.where((a) => a.reachableFrom(leave)).toList();
+          final pick = (onTime.isEmpty ? group : onTime).first;
+          // The walk on leaves when the bus stayed on gets there.
+          LegAlternative whole(LegAlternative a) => LegAlternative([
+                for (final x in a.legs.takeWhile((x) => !x.transit)) x,
+                staying[a]!,
+                ?walkOn?.movedTo(staying[a]!.end),
+              ]);
+          final after = rest.sublist(n + 1);
+          final legs = [
+            ...it.legs.sublist(0, start),
+            for (final x in pick.legs.takeWhile((x) => !x.transit)) x,
+            staying[pick]!.withAlternatives([for (final a in group) if (!identical(a, pick)) whole(a)]),
+            for (final (j, x) in after.indexed) j == 0 && !x.transit ? x.movedTo(staying[pick]!.end) : x,
+          ];
+          out.add(Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: it.transfers - 1));
+        }
+      }
+      for (final c0 in clusters) {
+        final c = [for (final a in c0) if (!staying.containsKey(a)) a];
+        if (c.isEmpty) continue;
         final onTime = c.where((a) => a.reachableFrom(leave)).toList();
         // With a ride after it they all arrive with that ride: the latest
         // to leave wins. Replacing the last ride, the first to arrive.
@@ -611,20 +675,17 @@ class RouteSearch {
     return result;
   }
 
-  /// Same rides leg by leg, up to interchangeable lines: boarding and getting
-  /// off near the same stops, with a line in common among each leg's line
-  /// and its alternatives.
+  /// The same way to go: as many rides, each boarded at the same stop
+  /// (whatever the line, wherever it gets off: the next one is boarded at
+  /// the same stop anyway, the last walks you on). So a row's lines are all
+  /// caught at the same stops, e.g. the tram 3 and the 3L/19L from Bioparco
+  /// (71849); the 60 and the 80 to Lgo Pugliese, from Nomentana/Regina
+  /// Margherita and Dalmazia 285 m apart, are two rows.
   bool _interchangeable(Itinerary a, Itinerary b) {
     final ra = a.transitLegs.toList(), rb = b.transitLegs.toList();
     if (ra.isEmpty || ra.length != rb.length) return false;
-    final max = policy.maxAlternativeStopDistanceMeters;
-    Set<String> lines(Leg l) => {l.routeShortName ?? l.mode, for (final x in l.alternatives) x.line};
     for (var i = 0; i < ra.length; i++) {
-      // The last ride may get off anywhere: each walks you on to the
-      // destination (as its alternatives may, see [trimAlternatives]).
-      final last = i == ra.length - 1;
-      if (distanceMeters(ra[i].from, rb[i].from) > max || (!last && distanceMeters(ra[i].to, rb[i].to) > max)) return false;
-      if (lines(ra[i]).intersection(lines(rb[i])).isEmpty) return false;
+      if (!boardsAtSameStop(ra[i], rb[i])) return false;
     }
     return true;
   }

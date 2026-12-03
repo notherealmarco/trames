@@ -30,7 +30,7 @@ void main() {
     expect(alts.map((a) => a.line), ['MEB1']); // the 88 boards ~900 m away: not an alternative
   });
 
-  test('routes differing only by an interchangeable line are one route', () {
+  test('routes boarding every bus at the same stops are one route, whatever the lines', () {
     final search = RouteSearch(_NoPlanner(), clock: () => _t0);
     Itinerary trip(int dep, String second, List<String> alts) => Itinerary(start: _m(dep), end: _m(dep + 30), transfers: 1, legs: [
           _ride('60', _concaBus, _policlinico, dep, dep + 18),
@@ -41,8 +41,10 @@ void main() {
           ]),
         ]);
     final groups = search.group([trip(0, '19BUS', ['3BUS', '88']), trip(40, '3BUS', ['88']), trip(20, '62', [])]);
-    expect(groups.map((g) => g.signature), ['60 › 19BUS', '60 › 62']); // the 62 has no line in common
-    expect(groups.first.options.map((it) => it.start), [_m(0), _m(40)]);
+    // Every bus boarded at the same stops: one route, whatever the line
+    // (the 62 has no line in common with the others).
+    expect(groups.map((g) => g.signature), ['60 › 19BUS']);
+    expect(groups.first.options.map((it) => it.start), [_m(0), _m(20), _m(40)]);
   });
 
   test('the last ride may get off elsewhere and still be the same route; an earlier ride may not', () {

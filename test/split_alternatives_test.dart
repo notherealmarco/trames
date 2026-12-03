@@ -45,6 +45,22 @@ void main() {
   final search = RouteSearch(_NoPlanner(), clock: () => _t0);
   final alts = [_bus88(55), _bus88(49), _bus88(39), _bus88(23)];
 
+  test('a bus that goes on to where the ride after it gets off: the journey stays on it', () {
+    // The 88 at 55 is the same run that, from the 60's stop, goes on to the
+    // 60's last stop (another journey lists it from there): one 88.
+    final runOn = _ride('88', '88@55', _change, _end, 62, 88);
+    final out = search.splitFarAlternatives(_trip([_bus88(55)]), rides: [runOn]);
+    expect(out.map(_rides), ['88@55']);
+    final it = out.single;
+    expect(it.transitLegs.single.to, _end);
+    expect(it.transitLegs.single.end, _m(88), reason: 'there when the run is');
+    expect(it.legs.last.start, _m(88), reason: 'the walk on leaves when the 88 gets there');
+    expect(it.end, _m(99));
+    expect(it.transfers, 0);
+    // Without that run in the answers: the change, as before.
+    expect(search.splitFarAlternatives(_trip([_bus88(55)])).map(_rides), ['88@55 60@68']);
+  });
+
   test('buses boarding too far to be alternatives are not dropped: they make a journey', () {
     final it = _trip(alts);
     expect(search.trimAlternatives(it).legs[1].alternatives, isEmpty); // not the 19L's alternatives

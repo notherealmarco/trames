@@ -328,14 +328,7 @@
       "REG 20729@19:16[0083_10083_0_v_1-20729-562F-0083_v_1-20729-562F-0083] it-trenitalia_08406>it-trenitalia_08217"
      ],
      "openedLiveMissed": false
-    }
-   ]
-  },
-  {
-   "signature": "REG 20381",
-   "section": "scheduled",
-   "tags": [],
-   "options": [
+    },
     {
      "rides": [
       "REG 20381@19:37[0083_10083_0_v_1-20381-1198-0083_v_1-20381-1198-0083] it-trenitalia_08406>it-trenitalia_08217 scheduled"

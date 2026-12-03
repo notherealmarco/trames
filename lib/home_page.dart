@@ -2038,8 +2038,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final v = variants;
     if (v == null) return;
     final kept = v.choose(slot, variant);
-    // The others went back to their own rides when the mix didn't work.
-    _pinnedSlots = {if (kept) ..._pinnedSlots, slot};
+    // Rides moved to keep the connections are part of your choice too; the
+    // others went back to their own rides when no mix worked.
+    _pinnedSlots = {if (kept) ..._pinnedSlots, slot, if (kept) ...v.adapted};
     setState(() => selected = v.current);
     _syncLegTopics();
     _loadTripPaths(v.current);

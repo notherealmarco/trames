@@ -138,7 +138,8 @@ void main() {
     LatLng p = _s(0);
     final fastest = _it([_ride('211', 'a', 2, 10, from: p, to: p), _ride('MEB', 'b', 11, 20, from: p, to: p)]);
     final direct1 = _it([_walk(0, 3), _ride('63', 'c', 3, 24, from: p, to: p)]);
-    final direct2 = _it([_walk(0, 1), _ride('66', 'd', 1, 26, from: p, to: p)]);
+    // From another stop (~415 m away): a route of its own.
+    final direct2 = _it([_walk(0, 1), _ride('66', 'd', 1, 26, from: _s(1), to: _s(1))]);
     final groups = RouteSearch(_NoPlanner()).group([fastest, direct1, direct2]);
     final tagged = groups.where((g) => g.tags.contains(RouteTag.fewestChanges)).map((g) => g.signature);
     expect(tagged, unorderedEquals(['63', '66']));

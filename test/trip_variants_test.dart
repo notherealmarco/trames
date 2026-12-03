@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
-import 'package:roma_transit/backend/models.dart';
+import 'package:roma_transit/backend/backend.dart';
 import 'package:roma_transit/backend/preferences.dart';
 import 'package:roma_transit/backend/trip_variants.dart';
 import 'package:roma_transit/backend/walk_rules.dart';
@@ -18,6 +18,7 @@ Leg _ride(String line, String trip, int a, int b, {List<LegAlternative> alts = c
 
 void main() {
   group('buses of the other journeys', _otherJourneysTests);
+  group('the fit: a swipe moves the other legs as little as needed, the way it moves', _fitTests);
 
   // walk 0-4, 88 4-10, walk 10-12, 60 15-40, walk 40-43
   Itinerary base({List<LegAlternative> first = const [], List<LegAlternative> second = const []}) => Itinerary(
@@ -361,3 +362,126 @@ void _otherJourneysTests() {
     expect(again.rideOf(1, again.choiceOf(1)).tripId, 'e');
   });
 }
+
+/// A walk router that knows one walk: [minutes] long.
+class _Router implements WalkRouter {
+  _Router(this.minutes);
+  final int minutes;
+  @override
+  Future<WalkRoute?> walk(LatLng from, LatLng to) async =>
+      WalkRoute(duration: Duration(minutes: minutes), distanceMeters: minutes * 70.0, points: [from, to]);
+}
+
+List<String?> _trips(TripVariants v) => [for (final l in v.current.transitLegs) l.tripId];
+int _variant(TripVariants v, int slot, String trip) =>
+    [for (var k = 0; k < v.variantCount(slot); k++) k].firstWhere((k) => !v.isWalk(slot, k) && v.rideOf(slot, k).tripId == trip);
+/// [ride] with [before] minutes on foot to it and [after] on from it.
+LegAlternative _alt(Leg ride, {int before = 0, int after = 0}) {
+  final (a, b) = (ride.start.difference(_t0).inMinutes, ride.end.difference(_t0).inMinutes);
+  return LegAlternative([_walk(a - before, a), ride, _walk(b, b + after)]);
+}
+
+void _fitTests() {
+  // San Pietro to Colosseo, the times shifted: the 64 at 7 gets to Ara
+  // Coeli at 21, the 62 at 5 only at 24 (it leaves sooner, arrives later).
+  // Then the 51 at 21 or the 85 at 26.
+  Itinerary sanPietro() => Itinerary(start: _m(0), end: _m(33), transfers: 1, legs: [
+        _walk(0, 7),
+        _ride('64', 'a', 7, 21, alts: [_alt(_ride('62', 'p', 5, 24), before: 5)]),
+        _walk(21, 21),
+        _ride('51', 'b', 21, 29, alts: [_alt(_ride('85', 'q', 26, 34), after: 4)]),
+        _walk(29, 33),
+      ]);
+
+  test('a bus that leaves sooner but arrives later: the leg after it moves later', () {
+    final v = TripVariants(sanPietro(), clock: () => _t0);
+    final p = _variant(v, 0, 'p');
+    expect(v.dotsOf(0), contains(p), reason: 'the 62 gives a journey that works');
+    expect(v.choose(0, p), isTrue);
+    expect(_trips(v), ['p', 'q'], reason: 'the 62 at 5, then the 85 at 26');
+    expect(v.adapted, {1});
+  });
+
+  test('a later bus on the leg after: the leg before may take a bus that leaves later but gets there sooner', () {
+    // Ponte Mammolo to Tiburtina: the 163 at 56 gets there at 74, the P30
+    // at 61 at 68. On the 163 and the MEB at 81, the MEB at 72 is offered:
+    // the first leg moves to the P30.
+    final it = Itinerary(start: _m(50), end: _m(85), transfers: 1, legs: [
+      _walk(50, 56),
+      _ride('163', 'a', 56, 74, alts: [_alt(_ride('P30', 'p', 61, 68), before: 6, after: 2)]),
+      _walk(74, 76),
+      _ride('MEB', 'm', 81, 83, alts: [_alt(_ride('MEB', 'e', 72, 74), before: 2, after: 2)]),
+      _walk(83, 85),
+    ]);
+    final v = TripVariants(it, clock: () => _m(40));
+    final e = _variant(v, 1, 'e');
+    expect(v.dotsOf(1), contains(e));
+    expect(v.choose(1, e), isTrue);
+    expect(_trips(v), ['p', 'e']);
+  });
+
+  test('when the first bus that connects leads nowhere, the closest mix that works', () {
+    // Swiped to the A at 14 (there at 18): the B at 12 is missed. The first
+    // B that connects, at 19, is slow (40): no C after it. The B at 21
+    // gets there at 25, in time for the C at 27.
+    final it = Itinerary(start: _m(0), end: _m(31), transfers: 2, legs: [
+      _walk(0, 2),
+      _ride('A', 'a0', 2, 10, alts: [_alt(_ride('A', 'a1', 14, 18), before: 2, after: 1)]),
+      _walk(10, 11),
+      _ride('B', 'b0', 12, 20, alts: [_alt(_ride('B', 'b1', 19, 40), after: 1), _alt(_ride('X', 'b2', 21, 25), after: 1)]),
+      _walk(20, 21),
+      _ride('C', 'c0', 22, 30, alts: [_alt(_ride('C', 'c1', 27, 35), after: 1)]),
+      _walk(30, 31),
+    ]);
+    final v = TripVariants(it, clock: () => _t0);
+    expect(v.choose(0, _variant(v, 0, 'a1')), isTrue);
+    expect(_trips(v), ['a1', 'b2', 'c1']);
+    expect(v.adapted, {1, 2});
+  });
+
+  test('walking is never added: a bus that only works walking the leg after is not offered', () {
+    // The 88 at 30 gets there at 36; no 60 after it. The 60 leg could be
+    // walked, but the swipe doesn't walk it for you.
+    final it = base2(firstAlts: [_alt(_ride('88', 'f', 30, 36), before: 2, after: 2)]);
+    final v = TripVariants(it, walks: WalkCache(_Router(10)), clock: () => _t0);
+    final f = _variant(v, 0, 'f');
+    expect(v.walkIndex(1), isNotNull);
+    expect(v.dotsOf(0), isNot(contains(f)));
+    expect(v.choose(0, f), isFalse);
+    expect(v.isWalk(1, v.choiceOf(1)), isFalse, reason: 'the 60 stays a ride');
+  });
+
+  test('a walked leg may become a ride again', () async {
+    // The middle leg is walked: 20 min. Swiped to the A at 20 (there at
+    // 28), walking gets you to the C at 46 at 48, too late: the B at 29
+    // (there at 33) makes it.
+    const far = LatLng(41.91, 12.51);
+    Leg at(Leg l, LatLng from, LatLng to) => Leg(
+        mode: l.mode, transit: l.transit, start: l.start, end: l.end, fromName: '', toName: '', from: from, to: to,
+        points: const [], distanceMeters: l.distanceMeters, routeShortName: l.routeShortName, tripId: l.tripId,
+        alternatives: l.alternatives);
+    final it = Itinerary(start: _m(0), end: _m(52), transfers: 2, legs: [
+      _walk(0, 2),
+      _ride('A', 'a0', 2, 10, alts: [_alt(_ride('A', 'a1', 20, 28), before: 2)]),
+      at(_walk(10, 11), _p, _p),
+      at(_ride('B', 'b0', 12, 15, alts: [LegAlternative([_walk(28, 29), at(_ride('B', 'b1', 29, 33), _p, far), at(_walk(33, 34), far, far)])]), _p, far),
+      at(_walk(15, 16), far, far),
+      at(_ride('C', 'c0', 46, 51), far, far),
+      _walk(51, 52),
+    ]);
+    final cache = WalkCache(_Router(20));
+    await cache.fetch([(_p, far)]);
+    final v = TripVariants(it, walks: cache, walkSlots: {1}, clock: () => _t0);
+    expect(v.isWalk(1, v.choiceOf(1)), isTrue);
+    expect(v.choose(0, _variant(v, 0, 'a1')), isTrue);
+    expect(_trips(v), ['a1', 'b1', 'c0']);
+  });
+}
+
+/// walk 0-4, 88 4-10, walk 10-12, 60 15-40, walk 40-43.
+Itinerary base2({List<LegAlternative> firstAlts = const []}) => Itinerary(
+      start: _m(0),
+      end: _m(43),
+      transfers: 1,
+      legs: [_walk(0, 4), _ride('88', 'a', 4, 10, alts: firstAlts), _walk(10, 12), _ride('60', 'b', 15, 40), _walk(40, 43)],
+    );

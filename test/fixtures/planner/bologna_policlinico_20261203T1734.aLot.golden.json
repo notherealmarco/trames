@@ -1,9 +1,4 @@
 {
- "tramiteRides": {
-  "it-Lazio-Rome_73353>it-Lazio-Rome_70697": [
-   "310@17:36[0#4896-21] it-Lazio-Rome_73353>it-Lazio-Rome_70697"
-  ]
- },
  "rows": [
   {
    "signature": "MEB",
@@ -82,6 +77,10 @@
   }
  ],
  "leftOut": [
-  "littleWalkSaved: 495@17:58[0#5999-13] it-Lazio-Rome_80471>it-Lazio-Rome_80499 17:52-18:15"
+  "littleWalkSaved: 495@17:58[0#5999-13] it-Lazio-Rome_80471>it-Lazio-Rome_80499 17:52-18:15",
+  "littleWalkSaved: 649@18:06[0#2552-8] it-Lazio-Rome_80499>it-Lazio-Rome_70697 17:54-18:18"
+ ],
+ "liveNotRecorded": [
+  "20261203_18:33_it-Lazio-Rome_0#1358-10"
  ]
 }

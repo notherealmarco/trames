@@ -35,7 +35,6 @@
       ],
       [
        "70@09:53[0#2716-8] it-Lazio-Rome_70170>it-Lazio-Rome_78886",
-       "71@09:53[0#4705-6] it-Lazio-Rome_70269>it-Lazio-Rome_78413",
        "walk"
       ]
      ],
@@ -76,15 +75,93 @@
      "openedLiveMissed": false
     }
    ]
+  },
+  {
+   "signature": "590",
+   "section": "live",
+   "showMore": "LittleWalkSaved",
+   "tags": [],
+   "options": [
+    {
+     "rides": [
+      "590@10:06[0#4972-6] it-Lazio-Rome_70506>it-Lazio-Rome_78886 moving"
+     ],
+     "start": "09:50",
+     "end": "10:16",
+     "missed": false,
+     "swipe": [
+      [
+       "3@09:47[0#1330-6] it-Lazio-Rome_71290>it-Lazio-Rome_70862",
+       "walk"
+      ],
+      [
+       "590@10:06[0#4972-6] it-Lazio-Rome_70506>it-Lazio-Rome_78886",
+       "360@10:06[0#1553-6] it-Lazio-Rome_70506>it-Lazio-Rome_78886",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "590@10:06[0#4972-6] it-Lazio-Rome_70506>it-Lazio-Rome_78886"
+     ],
+     "openedLive": [
+      "590@10:06[0#4972-6] it-Lazio-Rome_70506>it-Lazio-Rome_78886"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "71 › FA 8583",
+   "section": "live",
+   "tags": [
+    "leastWalking"
+   ],
+   "options": [
+    {
+     "rides": [
+      "71@10:08[0#4708-6] it-Lazio-Rome_70292>it-Lazio-Rome_82737 moving",
+      "FA 8583@10:27[0083_690083_0_v_69-8583-7211-0083_v_69-8583-7211-0083] it-trenitalia_08217>it-trenitalia_08409 moving"
+     ],
+     "start": "10:05",
+     "end": "10:42",
+     "missed": false,
+     "swipe": [
+      [
+       "71@10:08[0#4708-6] it-Lazio-Rome_70292>it-Lazio-Rome_82737",
+       "492@10:09[0#4777-4] it-Lazio-Rome_70292>it-Lazio-Rome_82924",
+       "walk"
+      ],
+      [
+       "FA 8583@10:27[0083_690083_0_v_69-8583-7211-0083_v_69-8583-7211-0083] it-trenitalia_08217>it-trenitalia_08409",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "71@10:08[0#4708-6] it-Lazio-Rome_70292>it-Lazio-Rome_82737",
+      "FA 8583@10:27[0083_690083_0_v_69-8583-7211-0083_v_69-8583-7211-0083] it-trenitalia_08217>it-trenitalia_08409"
+     ],
+     "openedLive": [
+      "71@10:08[0#4708-6] it-Lazio-Rome_70292>it-Lazio-Rome_82737",
+      "FA 8583@10:27[0083_690083_0_v_69-8583-7211-0083_v_69-8583-7211-0083] it-trenitalia_08217>it-trenitalia_08409"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
   }
  ],
  "leftOut": [
   "littleWalkSaved: 3@09:48[0#1330-6] it-Lazio-Rome_71292>it-Lazio-Rome_70862 09:44-10:21",
   "littleWalkSaved: MEA@10:04[50817_1000000102944_38700_12] it-Lazio-Rome_AP14>it-Lazio-Rome_AP16 09:47-10:10",
-  "littleWalkSaved: MEB@10:12[50820_1000000103053_39780_5] it-Lazio-Rome_BD7>it-Lazio-Rome_BD11 09:43-10:22"
+  "littleWalkSaved: MEB@10:12[50820_1000000103053_39780_5] it-Lazio-Rome_BD7>it-Lazio-Rome_BD11 09:43-10:22",
+  "littleWalkSaved: 71@10:06[0#4708-6] it-Lazio-Rome_70292>it-Lazio-Rome_82737 + 490@10:19[0#5911-8] it-Lazio-Rome_82007>it-Lazio-Rome_80164 10:03-10:44",
+  "littleWalkSaved: 71@10:06[0#4708-6] it-Lazio-Rome_70292>it-Lazio-Rome_82737 + 492@10:17[0#1924-8] it-Lazio-Rome_82924>it-Lazio-Rome_74318 10:03-10:45",
+  "lastBusOfNoUse: 71@10:08[0#4708-6] it-Lazio-Rome_70292>it-Lazio-Rome_82737 10:05-10:53"
  ],
  "liveNotRecorded": [
   "20261203_10:07_it-Lazio-Rome_0#4775-7",
-  "20261203_10:21_it-Lazio-Rome_0#4776-5"
+  "20261203_10:21_it-Lazio-Rome_0#4776-5",
+  "20261203_10:58_it-Lazio-Rome_0#4658-14",
+  "20261203_10:58_it-Lazio-Rome_0#4661-13",
+  "20261203_11:13_it-Lazio-Rome_0#4709-7"
  ]
 }

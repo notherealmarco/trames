@@ -16,16 +16,10 @@
      "missed": false,
      "swipe": [
       [
-       "310@09:39[0#4851-6] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
        "MEB1@09:39[56083_1000000103055_37800_18] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
-       "310@09:43[0#4895-7] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
        "MEB@09:47[50820_1000000103053_38160_19] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
-       "310@09:54[0#4896-11] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
        "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
-       "310@10:07[0#4897-11] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
-       "310@10:16[0#1248-9] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
-       "310@10:25[0#1249-11] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
        "walk"
       ]
      ],
@@ -34,6 +28,41 @@
      ],
      "openedLive": [
       "MEB1@09:39[56083_1000000103055_37800_18] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "310",
+   "section": "live",
+   "tags": [
+    "leastWalking"
+   ],
+   "options": [
+    {
+     "rides": [
+      "310@09:43[0#4895-7] it-Lazio-Rome_73353>it-Lazio-Rome_73359 moving"
+     ],
+     "start": "09:41",
+     "end": "09:56",
+     "missed": false,
+     "swipe": [
+      [
+       "310@09:39[0#4851-6] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
+       "310@09:43[0#4895-7] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
+       "310@09:54[0#4896-11] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
+       "310@10:07[0#4897-11] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
+       "310@10:16[0#1248-9] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
+       "310@10:25[0#1249-11] it-Lazio-Rome_73353>it-Lazio-Rome_73359",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "310@09:43[0#4895-7] it-Lazio-Rome_73353>it-Lazio-Rome_73359"
+     ],
+     "openedLive": [
+      "310@09:43[0#4895-7] it-Lazio-Rome_73353>it-Lazio-Rome_73359"
      ],
      "openedLiveMissed": false
     }
@@ -55,28 +84,56 @@
   {
    "signature": "MEB1",
    "section": "live",
-   "tags": [
-    "leastWalking"
-   ],
+   "tags": [],
    "options": [
     {
      "rides": [
-      "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9 scheduled"
+      "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9 scheduled"
      ],
-     "start": "09:56",
-     "end": "10:10",
+     "start": "09:47",
+     "end": "10:01",
      "missed": false,
      "swipe": [
       [
+       "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9",
        "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9",
        "walk"
       ]
      ],
      "opened": [
-      "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9"
+      "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9"
      ],
      "openedLive": [
-      "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9"
+      "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "61",
+   "section": "scheduled",
+   "showMore": "LittleWalkSaved",
+   "tags": [],
+   "options": [
+    {
+     "rides": [
+      "61@09:46[0#2410-6] it-Lazio-Rome_70128>it-Lazio-Rome_80499 scheduled"
+     ],
+     "start": "09:44",
+     "end": "10:02",
+     "missed": false,
+     "swipe": [
+      [
+       "61@09:46[0#2410-6] it-Lazio-Rome_70128>it-Lazio-Rome_80499",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "61@09:46[0#2410-6] it-Lazio-Rome_70128>it-Lazio-Rome_80499"
+     ],
+     "openedLive": [
+      "61@09:46[0#2410-6] it-Lazio-Rome_70128>it-Lazio-Rome_80499"
      ],
      "openedLiveMissed": false
     }
@@ -85,5 +142,8 @@
  ],
  "leftOut": [
   "littleWalkSaved: 495@09:44[0#5997-7] it-Lazio-Rome_80471>it-Lazio-Rome_80499 09:38-10:01"
+ ],
+ "liveNotRecorded": [
+  "20261203_10:18_it-Lazio-Rome_0#2410-6"
  ]
 }

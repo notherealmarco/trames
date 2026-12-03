@@ -47,9 +47,8 @@
   {
    "signature": "RVURB",
    "section": "scheduled",
-   "tags": [
-    "leastWalking"
-   ],
+   "showMore": "FarFromBestArrival",
+   "tags": [],
    "options": [
     {
      "rides": [
@@ -77,6 +76,7 @@
   {
    "signature": "982",
    "section": "scheduled",
+   "showMore": "FarFromBestArrival",
    "tags": [],
    "options": [
     {

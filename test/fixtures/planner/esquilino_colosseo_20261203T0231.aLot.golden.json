@@ -68,10 +68,6 @@
        "nMC@02:48[0#4442-11] it-Lazio-Rome_74627>it-Lazio-Rome_72066",
        "nMC@03:24[0#4423-11] it-Lazio-Rome_74627>it-Lazio-Rome_72066",
        "nMC@04:00[0#4439-3] it-Lazio-Rome_74627>it-Lazio-Rome_72066",
-       "85@04:44[0#3492-2] it-Lazio-Rome_80610>it-Lazio-Rome_70479",
-       "51@04:54[0#2083-2] it-Lazio-Rome_80610>it-Lazio-Rome_70479",
-       "85@04:56[0#3493-2] it-Lazio-Rome_80610>it-Lazio-Rome_70479",
-       "51@05:00[0#2091-2] it-Lazio-Rome_80610>it-Lazio-Rome_70479",
        "walk"
       ]
      ],
@@ -90,6 +86,8 @@
  ],
  "leftOut": [
   "lastBusOfNoUse: nMA@03:33[0#5184-11] it-Lazio-Rome_70485>it-Lazio-Rome_70487 03:31-03:52",
-  "littleWalkSaved: nMC@03:40[0#4439-2] it-Lazio-Rome_71223>it-Lazio-Rome_70745 03:26-03:49"
+  "littleWalkSaved: nMC@03:40[0#4439-2] it-Lazio-Rome_71223>it-Lazio-Rome_70745 03:26-03:49",
+  "littleWalkSaved: n3d@03:53[0#5167-13] it-Lazio-Rome_81953>it-Lazio-Rome_70744 03:38-04:02",
+  "littleWalkSaved: 8@03:51[0#4826-2] it-Lazio-Rome_72100>it-Lazio-Rome_70865 03:37-04:03"
  ]
 }

@@ -130,6 +130,33 @@ void _sensibleTests() {
     expect([for (final g in groups) g.best.transitLegs.single.tripId], ['n']);
   });
 
+  test('the same lines from another stop, leaving sooner for the same arrival and walk: left out', () {
+    // The 90 at 20:03 then the 343 from Tirreno/Sempione, and the 90 at
+    // 20:09 then the 343 from Maiella/Sempione: both 5 min on foot, there
+    // at 20:37.
+    Itinerary two(String trip, int leave, String stop) => _it([
+          _walk(leave, leave + 2),
+          ride2('90', '90$trip', leave + 2, leave + 14, 'NOMENTANA'),
+          _walk(leave + 14, leave + 15),
+          ride2('343', '343$trip', 30, 40, stop),
+          _walk(40, 42),
+        ]);
+    final early = two('a', 3, 'TIRRENO'), late = two('b', 9, 'MAIELLA');
+    final groups = RouteSearch(_FakePlanner(const [])).group([early, late]);
+    expect([for (final g in groups) g.best.transitLegs.first.tripId], ['90b']);
+    // Leaving at the same time too: nothing is worse, both stay.
+    expect(RouteSearch(_FakePlanner(const [])).group([two('a', 9, 'TIRRENO'), late]), hasLength(2));
+    // Leaving later and arriving later, walking as much: another departure, both stay.
+    Itinerary later(String trip, int leave, int there, String stop) => _it([
+          _walk(leave, leave + 2),
+          ride2('90', '90$trip', leave + 2, leave + 14, 'NOMENTANA'),
+          _walk(leave + 14, leave + 15),
+          ride2('343', '343$trip', leave + 20, there - 2, stop),
+          _walk(there - 2, there),
+        ]);
+    expect(RouteSearch(_FakePlanner(const [])).group([later('a', 3, 42, 'TIRRENO'), later('b', 9, 48, 'MAIELLA')]), hasLength(2));
+  });
+
   test('kept when it gets you there sooner, or its lines are others', () {
     expect(RouteSearch(_FakePlanner(const [])).group([near, portaPia(20, 28)]), hasLength(2));
     final other = _it([_walk(10, 17), ride2('62', 'x', 17, 58, 'PORTA PIA'), _walk(58, 68)]);

@@ -221,12 +221,16 @@ class RouteSearch {
   /// [all] without the journeys that make no sense next to another one
   /// listed: the same lines (as many rides, each with a line in common, its
   /// own or one its swipe offers from that stop: "60/66" and "60", "1/2 > 3/4"
-  /// and "1 > 3"), boarded somewhere else, more walking (its stops farther
-  /// away) and arriving no sooner. (Boarded at the same stops they share a
-  /// row: its later buses are a swipe away.) E.g. Nomentana/Regina Margherita to Jacopone, 19:46: the 60
-  /// from Porta Pia (7 min on foot, there at 20:54) next to the 66/60 from
-  /// the stop at hand (4 min, there at 20:17). Only journeys that make
-  /// their connections and are listed normally count against another.
+  /// and "1 > 3"), boarded somewhere else, arriving no sooner and either
+  /// walking more (its stops farther away) or as much and leaving sooner.
+  /// (Boarded at the same stops they share a row: its later buses are a
+  /// swipe away.) E.g. Nomentana/Regina Margherita to Jacopone, 19:46: the
+  /// 60 from Porta Pia (7 min on foot, there at 20:54) next to the 66/60
+  /// from the stop at hand (4 min, there at 20:17); the 90 at 20:03 then
+  /// the 343 from Tirreno/Sempione next to the 90 at 20:09 then the 343
+  /// from Maiella/Sempione (both 5 min on foot, there at 20:37). Only
+  /// journeys that make their connections and are listed normally count
+  /// against another.
   List<Itinerary> _sensible(List<Itinerary> all) {
     final lines = {
       for (final it in all)
@@ -245,9 +249,10 @@ class RouteSearch {
       if (it.walkOnly || it.legs.any((l) => l.onBoard)) return false;
       for (final other in all) {
         if (identical(other, it) || other.walkOnly || other.missedConnection || other.hiddenBecause != null) continue;
-        if (it.walkTime > other.walkTime && !it.end.isBefore(other.end) && !_interchangeable(it, other) && same(it, other)) {
-          return true;
-        }
+        // Arriving no sooner: walking more, or as much and leaving sooner.
+        final worse = !it.end.isBefore(other.end) &&
+            (it.walkTime > other.walkTime || (it.walkTime == other.walkTime && it.start.isBefore(other.start)));
+        if (worse && !_interchangeable(it, other) && same(it, other)) return true;
       }
       return false;
     }

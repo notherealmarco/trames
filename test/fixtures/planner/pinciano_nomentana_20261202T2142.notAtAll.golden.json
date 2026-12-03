@@ -211,56 +211,6 @@
    ]
   },
   {
-   "signature": "92 › 19L",
-   "section": "predicted",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "92@21:58[0#3865-24] it-Lazio-Rome_84300>it-Lazio-Rome_73629 waiting",
-      "19L@22:09[0#877-27] it-Lazio-Rome_71265>it-Lazio-Rome_71270 estimated"
-     ],
-     "start": "21:52",
-     "end": "22:15",
-     "missed": false,
-     "swipe": [
-      [
-       "83@21:50[0#3438-15] it-Lazio-Rome_84300>it-Lazio-Rome_73629",
-       "63@21:57[0#5191-16] it-Lazio-Rome_84300>it-Lazio-Rome_73629",
-       "92@21:58[0#3865-24] it-Lazio-Rome_84300>it-Lazio-Rome_73629",
-       "walk"
-      ],
-      [
-       "3@21:57[0#1324-14] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "63@22:00[0#5191-16] it-Lazio-Rome_73629>it-Lazio-Rome_73662",
-       "92@22:01[0#3869-20] it-Lazio-Rome_73595>it-Lazio-Rome_70237",
-       "3@22:02[0#1338-14] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "92@22:02[0#3865-24] it-Lazio-Rome_73629>it-Lazio-Rome_73662",
-       "19L@22:09[0#877-27] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "19L@22:10[0#878-29] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "83@22:13[0#3413-17] it-Lazio-Rome_73629>it-Lazio-Rome_73662",
-       "3@22:17[0#1442-14] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "3L@22:20[0#1342-15] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "19L@22:24[0#880-29] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "63@22:28[0#5200-14] it-Lazio-Rome_73595>it-Lazio-Rome_70237",
-       "3@22:38[0#1501-13] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "19L@22:38[0#881-31] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "92@21:58[0#3865-24] it-Lazio-Rome_84300>it-Lazio-Rome_73629",
-      "19L@22:09[0#877-27] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
-     ],
-     "openedLive": [
-      "92@21:58[0#3865-24] it-Lazio-Rome_84300>it-Lazio-Rome_73629",
-      "19L@22:09[0#877-27] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
    "signature": "360 › 19L",
    "section": "scheduled",
    "tags": [

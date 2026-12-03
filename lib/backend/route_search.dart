@@ -309,10 +309,13 @@ class RouteSearch {
     return !last.start.add(on).isAfter(it.end);
   }
 
-  /// Keeps only alternatives that board and get off near the planned ride's
-  /// stops ([WalkPolicy.maxAlternativeStopDistanceMeters]): a change stays
-  /// where it is, and you board where the journey says (those boarding
-  /// elsewhere become journeys, see [splitFarAlternatives]). On the last
+  /// Keeps only alternatives boarded at the planned ride's stop (the same
+  /// stop, [boardsAtSameStop]: the swipe offers what the row's pill names)
+  /// and getting off near its stop ([WalkPolicy.maxAlternativeStopDistanceMeters]):
+  /// a change stays where it is, and you board where the journey says (those
+  /// boarding elsewhere become journeys, see [splitFarAlternatives]). Termini
+  /// has many stops all called "TERMINI (MA-MB-FS)": the A10 from 70240 is
+  /// no bus to swipe to from the 514's stop (80725), 60 m away. On the last
   /// ride where you get off doesn't matter: the planner picks, per bus, the
   /// stop that gets you there first and walks you on (the later 60s to the
   /// Lgo Pugliese terminus, 543 m from home instead of 886 m). Those the
@@ -320,11 +323,11 @@ class RouteSearch {
   /// and only its live time tells (see [applyLiveTimes]; [TripVariants]
   /// offers a ride only while it can be reached).
   ///
-  /// Alternatives [trimAlternatives] leaves out because they board too far
-  /// from the ride's stop (e.g. the 88 from Verano for the 19L from Reti,
-  /// 354 m apart) are other ways to go, not mistakes: never thrown away,
-  /// they become journeys of their own. Per ride, those boarding near each
-  /// other make one journey: the ride swapped for one of them (the rest of
+  /// Alternatives [trimAlternatives] leaves out because they board at
+  /// another stop (e.g. the 88 from Verano for the 19L from Reti, 354 m
+  /// apart, or the A10 from another Termini stop for the 514) are other ways
+  /// to go, not mistakes: never thrown away, they become journeys of their
+  /// own. Per ride, those boarding at the same stop make one journey: the ride swapped for one of them (the rest of
   /// the trip as planned), the others its alternatives to swipe to. Its
   /// ride is the one arriving first, then leaving latest, among those you
   /// don't have to leave before [when]'s time for (any, when none is).
@@ -344,12 +347,12 @@ class RouteSearch {
       if (!l.transit || l.onBoard) continue;
       final far = [
         for (final a in l.alternatives)
-          if (!near(a.ride.from, l.from) && (_lastRide(it, i) || near(a.ride.to, l.to)) && a.reachableFrom(now)) a,
+          if (!boardsAtSameStop(a.ride, l) && (_lastRide(it, i) || near(a.ride.to, l.to)) && a.reachableFrom(now)) a,
       ];
-      // Boarding near each other: one journey.
+      // Boarding at the same stop: one journey.
       final clusters = <List<LegAlternative>>[];
       for (final a in far) {
-        final c = clusters.where((c) => near(c.first.ride.from, a.ride.from)).firstOrNull;
+        final c = clusters.where((c) => boardsAtSameStop(c.first.ride, a.ride)).firstOrNull;
         if (c == null) {
           clusters.add([a]);
         } else {
@@ -497,7 +500,7 @@ class RouteSearch {
             final keep = [
               for (final a in l.alternatives)
                 if (!(stayOnWorks && a.line == line(prev)) &&
-                    near(a.ride.from, l.from) &&
+                    boardsAtSameStop(a.ride, l) &&
                     (_lastRide(it, i) || near(a.ride.to, l.to)))
                   a,
             ];

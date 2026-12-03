@@ -62,6 +62,9 @@ void main() {
           // offered on purpose (see duplicateWindow): that bus is.
           final hidden = cur.hiddenRides;
           for (final it in g.options.skip(1)) {
+            // Too late for its first bus (listed where it was, "the next
+            // one comes in…"): the swipe offers only buses you can catch.
+            if (it.lateForFirstRide(ctx.clock())) continue;
             // Its rides by slot: taken, or (walked) null.
             final taken = it.transitLegs.toList();
             final planned = (it.base ?? it).transitLegs.length;

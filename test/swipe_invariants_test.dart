@@ -168,10 +168,15 @@ void main() {
               // from a journey that works (one missing a connection offers
               // what fixes it). Not when walking a leg or back: buses
               // reached only on foot are offered while you walk (a swipe
-              // never adds walking). Not with a bus in use you can no
-              // longer catch: it is offered, never picked for you.
+              // never adds walking), nor when the fit rides a leg that was
+              // walked (62 › on foot › 51 at San Pietro: the 51 at 18:49
+              // needs the 40, and the 62s that only walking connected go).
+              // Not with a bus in use you can no longer catch: it is
+              // offered, never picked for you.
               final inUse = {...inUseBefore, for (final l in w.current.transitLegs) rideKey(l)};
-              final walking = was[slot] == 'walk' || asked == 'walk';
+              final walking = was[slot] == 'walk' ||
+                  asked == 'walk' ||
+                  [for (var s = 0; s < w.slotCount; s++) (was[s] == 'walk') != (_on(w, s) == 'walk')].any((x) => x);
               for (var s = 0; s < w.slotCount; s++) {
                 if (s == slot || !worked || walking || lateBefore || uncatchable(w)) continue;
                 final now = {for (final k in w.dotsOf(s)) _on(w, s, k)}.difference(inUse);

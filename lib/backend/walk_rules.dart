@@ -50,8 +50,9 @@ class WalkPolicy {
   final Duration? maxRideWalk;
 
   /// A planner "alternative" for a ride only counts as one (split pill,
-  /// swipe) when it boards and gets off within this distance of the planned
-  /// ride's stops. Farther ones are different routes, listed on their own.
+  /// swipe) when it boards at the planned ride's stop and, before a change,
+  /// gets off within this distance of its stop. Others are different
+  /// routes, listed on their own.
   final double maxAlternativeStopDistanceMeters;
 
   /// Rides this short are never offered: walking or another ride replaces

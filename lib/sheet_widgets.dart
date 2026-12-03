@@ -15,9 +15,13 @@ String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toStri
 /// a warning, whatever its buses. [live]: every ride has a live time, so
 /// the connection is missed, not just likely to be.
 class MissedWarning extends StatelessWidget {
-  const MissedWarning(this.it, {super.key, required this.live});
+  const MissedWarning(this.it, {super.key, required this.live, this.next});
   final Itinerary it;
   final bool live;
+
+  /// Too late for the first stop: the next bus you can get to there, if
+  /// any ("the next one comes in 12 min"; its line when it is another).
+  final Leg? next;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +33,12 @@ class MissedWarning extends StatelessWidget {
       Flexible(
         child: Text(
             it.lateForFirstRide(DateTime.now())
-                ? l.tooLateForFirstStop
+                ? switch (next) {
+                    null => l.tooLateForFirstStop,
+                    final n when n.routeShortName == it.transitLegs.first.routeShortName =>
+                      '${l.tooLateForFirstStop} · ${l.nextBusIn(inMinutes(l, n.start))}',
+                    final n => '${l.tooLateForFirstStop} · ${l.nextLineIn(n.label, inMinutes(l, n.start))}',
+                  }
                 : live
                     ? l.missedConnectionLive
                     : l.missedConnectionWarning,
@@ -88,16 +97,12 @@ class SheetSectionHeader extends StatelessWidget {
 /// Sub-header inside the route list: "Live · 3" (green, live icon) or
 /// "Scheduled · 8".
 class RouteSectionLabel extends StatelessWidget {
-  const RouteSectionLabel(
-      {super.key, required this.live, required this.count, this.onFoot = false, this.predicted = false});
+  const RouteSectionLabel({super.key, required this.live, required this.count, this.onFoot = false});
   final bool live;
   final int count;
 
   /// "On foot" (walking the whole way) instead of Live / Scheduled.
   final bool onFoot;
-
-  /// "Predicted": some ride's time is our estimate (purple or red).
-  final bool predicted;
 
   @override
   Widget build(BuildContext context) {
@@ -105,11 +110,9 @@ class RouteSectionLabel extends StatelessWidget {
     final l = context.l10n;
     final (icon, label, color) = onFoot
         ? (Icons.directions_walk_rounded, l.routeSectionOnFoot, cs.onSurfaceVariant)
-        : predicted
-            ? (certaintyIcon(Certainty.estimated)!, l.routeSectionPredicted, certaintyColor(context, Certainty.estimated))
-            : live
-                ? (Icons.sensors_rounded, l.routeSectionLive, liveColor(context))
-                : (Icons.schedule_rounded, l.routeSectionScheduled, cs.onSurfaceVariant);
+        : live
+            ? (Icons.sensors_rounded, l.routeSectionLive, liveColor(context))
+            : (Icons.schedule_rounded, l.routeSectionScheduled, cs.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 12, 24, 8),
       child: Row(children: [

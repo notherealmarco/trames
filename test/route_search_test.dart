@@ -29,6 +29,7 @@ class _FakePlanner implements TripPlanner {
 void main() {
   _reachTests();
   _missedTests();
+  _sensibleTests();
   test('merges profiles, dedupes the same trip, groups by line sequence and tags', () async {
     final fast = _it([_walk(0, 4), _ride('211', 'a', 4, 10), _ride('MEB', 'b', 12, 30), _walk(30, 34)]);
     final fastAgainMoreWalk = _it([_walk(0, 8), _ride('211', 'a', 4, 10), _ride('MEB', 'b', 12, 30), _walk(30, 40)]);
@@ -70,30 +71,72 @@ class _ThrowingPlanner implements TripPlanner {
 
 void _reachTests() {
   // _t0 is 5 min from now.
-  test('first bus still coming but its stop out of reach: listed as missed, not dropped', () {
+  test('first bus still coming but its stop out of reach: listed where it is, not as missed (you may run)', () {
     final search = RouteSearch(_FakePlanner(const []));
     // An 8 min walk to a bus leaving in 5: you should have left 3 min ago.
     final late = _it([_walk(-8, 0), _ride('60', 'a', 0, 20), _walk(20, 22)]);
-    // Its bus left 6 min ago: gone.
-    final gone = _it([_walk(-13, -11), _ride('61', 'b', -11, 10), _walk(10, 12)]);
     final fine = _it([_walk(-4, 0), _ride('62', 'c', 0, 30), _walk(30, 32)]);
-    final groups = search.group([late, gone, fine]);
-    expect({for (final g in groups) g.signature: g.best.missedConnection}, {'60': true, '62': false});
+    final groups = search.group([late, fine]);
+    expect({for (final g in groups) g.signature: g.best.missedConnection}, {'60': false, '62': false});
+    expect(groups.first.signature, '60', reason: 'in its place: it arrives first');
     expect(late.lateForFirstRide(DateTime.now()), isTrue);
     expect(fine.lateForFirstRide(DateTime.now()), isFalse);
+  });
+
+  test('its bus gone by: on the next bus of that ride you can catch, else left out', () {
+    final search = RouteSearch(_FakePlanner(const []));
+    // The 61 left 6 min ago; the next one leaves in 15 (minute 10).
+    final next = LegAlternative([_walk(8, 10), _ride('61', 'd', 10, 31), _walk(31, 33)]);
+    final gone = _it([_walk(-13, -11), _ride('61', 'b', -11, 10).withAlternatives([next]), _walk(10, 12)]);
+    final groups = search.group([gone]);
+    expect(groups.single.best.transitLegs.single.tripId, 'd');
     expect(gone.lateForFirstRide(DateTime.now()), isFalse);
+    final alone = _it([_walk(-13, -11), _ride('61', 'b', -11, 10), _walk(10, 12)]);
+    expect(search.group([alone]), isEmpty);
   });
 }
 
 void _missedTests() {
-  test('a missed journey is a row of its own and never the fastest', () {
+  test('a missed journey joins the row of its lines, never ahead of one that works', () {
     final search = RouteSearch(_FakePlanner(const []));
     final missed = _it([_walk(0, 4), _ride('60', 'a', 4, 20), _walk(20, 22)]).withMissedConnection();
     final next = _it([_walk(10, 14), _ride('60', 'b', 14, 30), _walk(30, 32)]);
-    final groups = search.group([missed, next], sectionOf: (it) => it.missedConnection ? 'live|missed' : 'live');
-    expect(groups.length, 2);
-    final ok = groups.firstWhere((g) => !g.best.missedConnection);
-    expect(ok.tags, contains(RouteTag.fastest));
+    final groups = search.group([missed, next]);
+    expect(groups.single.best, same(next));
+    expect(groups.single.options, hasLength(2));
+    expect(groups.single.tags, contains(RouteTag.fastest));
+  });
+
+  test('a row with only missed journeys is never the fastest', () {
+    final search = RouteSearch(_FakePlanner(const []));
+    final missed = _it([_walk(0, 4), _ride('60', 'a', 4, 20), _walk(20, 22)]).withMissedConnection();
+    final other = _it([_walk(10, 14), _ride('62', 'b', 14, 30), _walk(30, 32)]);
+    final groups = search.group([missed, other]);
+    expect(groups.firstWhere((g) => !g.best.missedConnection).tags, contains(RouteTag.fastest));
     expect(groups.firstWhere((g) => g.best.missedConnection).tags, isEmpty);
   });
 }
+
+void _sensibleTests() {
+  // Nomentana/Regina Margherita to Jacopone, 19:46: the 66 (or the 60 from
+  // the same stop) gets there at 20:17 walking 4 min; the 60 from Porta Pia
+  // (7 min on foot, then 10) at 20:54.
+  final sixty = LegAlternative([_walk(0, 2), ride2('60', 's', 2, 27, 'NOMENTANA'), _walk(27, 31)]);
+  final near = _it([_walk(0, 2), ride2('66', 'n', 2, 27, 'NOMENTANA').withAlternatives([sixty]), _walk(27, 31)]);
+  Itinerary portaPia(int ride, int there) => _it([_walk(10, 17), ride2('60', 'p', 17, ride, 'PORTA PIA'), _walk(ride, there)]);
+
+  test('the same lines from a stop farther away, arriving no sooner: left out', () {
+    final groups = RouteSearch(_FakePlanner(const [])).group([near, portaPia(58, 68)]);
+    expect([for (final g in groups) g.best.transitLegs.single.tripId], ['n']);
+  });
+
+  test('kept when it gets you there sooner, or its lines are others', () {
+    expect(RouteSearch(_FakePlanner(const [])).group([near, portaPia(20, 28)]), hasLength(2));
+    final other = _it([_walk(10, 17), ride2('62', 'x', 17, 58, 'PORTA PIA'), _walk(58, 68)]);
+    expect(RouteSearch(_FakePlanner(const [])).group([near, other]), hasLength(2));
+  });
+}
+
+Leg ride2(String line, String trip, int a, int b, String stop) => Leg(
+    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '', from: _p, to: _p,
+    points: const [], distanceMeters: 0, routeShortName: line, tripId: trip, fromStopId: stop);

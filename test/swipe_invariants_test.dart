@@ -116,8 +116,7 @@ void main() {
         for (final g in ctx.rows) {
           for (final it in g.options) {
             if (it.walkOnly) continue;
-            TripVariants open() => openJourneyLive(it, ctx.planned, ctx.liveOf,
-                extra: ctx.extraOf(it), walks: ctx.walks, policy: policy, clock: ctx.clock);
+            TripVariants open() => openJourneyLive(it, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
             final opened = open();
 
             /// Swipes [w]'s [slot] to [variant] and checks 1-4; the journey

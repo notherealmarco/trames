@@ -66,7 +66,7 @@ void main() {
 
   TripVariants open(Itinerary it) {
     final ctx = lastContext;
-    return openJourneyLive(it, ctx.planned, ctx.liveOf, extra: ctx.extraOf(it), walks: ctx.walks, clock: ctx.clock);
+    return openJourneyLive(it, ctx.liveOf, walks: ctx.walks, clock: ctx.clock);
   }
 
   String name(TripVariants v, int s, int k) =>

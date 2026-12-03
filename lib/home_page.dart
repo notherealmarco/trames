@@ -269,7 +269,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // stream has room for.
     final legs = [
       ...rides,
-      for (final it in selected == null ? _routeItineraries : [selected!.base ?? selected!])
+      for (final it in selected == null ? _journeys : [selected!.base ?? selected!])
         for (final l in it.transitLegs)
           for (final a in l.alternatives) a.ride,
     ];
@@ -403,6 +403,42 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// rides) are applied, to re-plan them when new estimates arrive.
   List<Itinerary> _routeItineraries = [];
 
+  /// [_routeItineraries] with every bus their rides can take: the other
+  /// journeys' and those only Tramite has ([_tramiteRides], see
+  /// withAllRides), without the timetable-only buses that won't come
+  /// (withoutGhosts). The list and an opened journey both work on these, so
+  /// what opens is what the list shows. Made again when the journeys or
+  /// the stretch boards change.
+  List<Itinerary> get _journeys {
+    final (planned, rides, journeys) = _journeysOf;
+    if (identical(planned, _routeItineraries) && identical(rides, _tramiteRides)) return journeys;
+    final all = [
+      for (final it in _routeItineraries)
+        withAllRides(it, _routeItineraries, extraOf: (more) => tramiteRidesOf(more, _tramiteRides)),
+    ];
+    final ghosts = ghostRides(all, _isLive);
+    final made = [
+      for (final it in all) withoutGhosts(it, ghosts, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen),
+    ];
+    _journeysOf = (_routeItineraries, _tramiteRides, made);
+    return made;
+  }
+
+  /// How sure each bus of the stretch boards is, by trip (Tramite's view:
+  /// those Transitous gave too).
+  Map<String, Certainty> _boardCertainty = const {};
+
+  /// Whether [ride] is live, estimated or predicted (green, yellow, purple),
+  /// not timetable only (grey). The metro counts as live.
+  bool _isLive(Leg ride) =>
+      ride.mode == 'SUBWAY' ||
+      switch (_boardCertainty[ride.tripId] ?? _certainty(ride.realtime, ride.tripId)) {
+        Certainty.scheduled || Certainty.noBus => false,
+        _ => true,
+      };
+
+  (List<Itinerary>, Map<String, List<Leg>>, List<Itinerary>) _journeysOf = (const [], const {}, const []);
+
   /// Every bus of the listed journeys' stretches from Tramite, by stretch
   /// ([StretchQuery.key], see stretchRides): followed as soon as the list
   /// comes ([_followStretches]), so a journey opens with them in its swipe
@@ -417,21 +453,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   /// [routes] from [_routeItineraries] at Tramite's times ([_liveOf]): rides
   /// moved and connections re-planned, then grouped and ranked again.
-  /// Journeys whose first bus has gone by are dropped; those that can't
-  /// make a connection go last (in their section).
+  /// Journeys whose first bus has gone by take the next one; rows where
+  /// no journey makes its connections go last.
   List<RouteGroup> _buildRoutes() {
-    // Each journey is grouped within its own section: a row's swipe options
-    // are all as sure as the row (they move when a bus turns gray, red...).
     final groups = routeSearch.group(
-      // Each journey at its live times: on an earlier bus when that pays,
-      // and on the surest buses its rides can swap to (live, then
-      // estimated, then timetable) when those differ; both are listed,
-      // each in its section.
-      liveJourneys(_routeItineraries, _liveOf,
+      // Each journey at its live times: on an earlier bus when that pays.
+      liveJourneys(_journeys, _liveOf,
           walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, sureness: _sureness),
-      // A missed journey is a row of its own, so the next buses of its
-      // lines keep theirs (and their place in the section).
-      sectionOf: (it) => it.missedConnection ? '${_journeyKind(it)}|missed' : _journeyKind(it),
       when: _planWhen,
     );
     return [...groups.where((g) => !g.best.missedConnection), ...groups.where((g) => g.best.missedConnection)];
@@ -1165,6 +1193,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         routes = [];
         _routeItineraries = [];
         _tramiteRides = const {};
+        _boardCertainty = const {};
       });
       _syncLegTopics();
       _followStretches();
@@ -1185,6 +1214,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         routes = [];
         _routeItineraries = [];
         _tramiteRides = const {};
+        _boardCertainty = const {};
       }
     });
     try {
@@ -1995,6 +2025,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       routes = [];
       _routeItineraries = [];
       _tramiteRides = const {};
+      _boardCertainty = const {};
       error = null;
     });
     _syncLegTopics(); // nothing left to follow
@@ -2020,9 +2051,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // the walk rules replaced still walked by default, and the buses of the
     // other journeys listed that do the same stretch as more to swipe to.
     // With the buses only Tramite's boards have, when they came already.
+    // As listed: the same buses (see _journeys), nothing added.
     _openedRides = _tramiteRides;
-    final v = openJourneyLive(it, _routeItineraries, _liveOf,
-        extra: tramiteRidesOf(it, _openedRides), walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
+    final v = openJourneyLive(it, _liveOf, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
     setState(() {
       variants = v;
       // Its buses may already miss a connection (it says so).
@@ -2035,25 +2066,43 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   /// Follows on the stream the stretch boards of the listed journeys (see
-  /// stretchQueries): every bus of each stretch, kept in [_tramiteRides] as
-  /// the boards change. Asked from the planner's times, so live updates of
-  /// the list don't change what is followed; again with each new list.
+  /// stretchQueries): every bus of each stretch, kept in [_tramiteRides]
+  /// when a board's buses change (the list is made again with them). Asked
+  /// from the planner's times, so live updates of the list don't change
+  /// what is followed; again with each new list.
   void _followStretches() {
-    final journeys = [..._routeItineraries, for (final g in routes) ...g.options];
-    final queries = stretchQueries(journeys, covers: tramite.covers, now: DateTime.now());
+    final now = DateTime.now();
+    final queries = stretchQueries(_routeItineraries, covers: tramite.covers, now: now, leave: _planWhen.leaveFrom(now));
     final keys = {for (final q in queries) q.key};
     _tramiteRides = {for (final e in _tramiteRides.entries) if (keys.contains(e.key)) e.key: e.value};
     _stretchTopics.sync({
       for (final q in queries)
         q.topic: (data) {
           if (!mounted) return;
-          // Every bus Transitous gave for the listed journeys.
+          // Every bus Transitous gave for the journeys.
           final known = [
-            for (final it in [..._routeItineraries, for (final g in routes) ...g.options])
+            for (final it in _routeItineraries)
               for (final x in {it, ?it.base})
                 for (final l in x.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
           ];
-          setState(() => _tramiteRides = {..._tramiteRides, q.key: stretchRides(q, TramiteClient.parseRows(data), known)});
+          final rows = TramiteClient.parseRows(data);
+          final rides = stretchRides(q, rows, known);
+          final sure = {for (final r in rows) ?r.departure.tripId: r.departure.certainty ?? Certainty.scheduled};
+          // Only a new set of buses, or one turning live or back to the
+          // timetable, changes the journeys: their live times come from
+          // their trips, followed like any ride's.
+          bool grey(Certainty? c) => c == null || c == Certainty.scheduled || c == Certainty.noBus;
+          final had = _tramiteRides[q.key];
+          if (had != null &&
+              had.map((l) => l.tripId).join(',') == rides.map((l) => l.tripId).join(',') &&
+              sure.entries.every((e) => grey(_boardCertainty[e.key]) == grey(e.value))) {
+            return;
+          }
+          setState(() {
+            _boardCertainty = {..._boardCertainty, ...sure};
+            _tramiteRides = {..._tramiteRides, q.key: rides};
+            _syncLegTopics(); // their trips followed, the list made again
+          });
           _openedStretchCame(q.key);
         },
     });
@@ -2067,8 +2116,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _openedRides = {..._openedRides, key: rides};
     final extra = tramiteRidesOf(v.current, {key: rides});
     if (extra.isEmpty) return;
-    final more = openJourneyLive(v.current, _routeItineraries, _liveOf,
-        extra: tramiteRidesOf(v.current, _openedRides),
+    final more = openJourneyLive(
+        () {
+          final more = withAllRides(v.current, const [], extraOf: (_) => extra);
+          return withoutGhosts(more, ghostRides([more], _isLive),
+              walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
+        }(),
+        _liveOf,
         walks: walkCache,
         policy: appSettings.walkPolicy,
         when: _planWhen,
@@ -2645,15 +2699,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
-  /// Which section a route goes in, by how sure each ride's time is:
+  /// How sure a journey's times are, by its rides:
   ///  * live: every ride is on its way or waiting to start (green, yellow);
   ///    the metro counts as live (no feed, but frequent and reliable);
   ///  * predicted: some ride's time is our estimate (purple);
   ///  * scheduled: the rest (some ride is timetable only).
-  /// A journey that misses a connection stays where its rides put it (the
-  /// section says how sure the times are, not whether they can be made).
-  String _routeKind(RouteGroup g) => _journeyKind(g.best);
-
   String _journeyKind(Itinerary it) {
     if (it.walkOnly) return 'walk';
     final sure = [
@@ -2879,39 +2929,31 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       if (planning && routes.isEmpty)
         SliverToBoxAdapter(child: SheetLoading(label: context.l10n.comparingRoutes))
       else ...[
-        // Walking suggested ("Faster on foot") first, then live, predicted,
-        // timetable-only, then walking when it isn't competitive; each list
-        // keeps the ranking order.
+        // Walking suggested ("Faster on foot") first, then the journeys by
+        // bus (each bus shows how sure its time is), then walking when it
+        // isn't competitive; each list keeps the ranking order.
         for (final (label, list) in [
           (null, routes.where((g) => g.tags.contains(RouteTag.onFoot)).toList()),
-          ('live', _shown('live')),
-          ('predicted', _shown('predicted')),
-          ('scheduled', _shown('scheduled')),
+          ('transit', _shown()),
           ('walk', routes.where((g) => g.isWalk && !g.tags.contains(RouteTag.onFoot)).toList()),
         ])
-          if (list.isNotEmpty || _hidden(label).isNotEmpty) ...[
-            if (label != null)
-              SliverToBoxAdapter(
-                child: RouteSectionLabel(
-                    live: label == 'live', predicted: label == 'predicted', onFoot: label == 'walk', count: list.length),
-              )
+          if (list.isNotEmpty || (label == 'transit' && _hidden().isNotEmpty)) ...[
+            if (label == 'walk')
+              SliverToBoxAdapter(child: RouteSectionLabel(live: false, onFoot: true, count: list.length))
             else
               const SliverToBoxAdapter(child: SizedBox(height: 4)),
-            _routeList(list, _hidden(label)),
+            _routeList(list, label == 'transit' ? _hidden() : const []),
           ],
       ],
     ];
   }
 
-  /// Journeys listed normally in a section (live, predicted, scheduled).
-  List<RouteGroup> _shown(String kind) =>
-      routes.where((g) => !g.isWalk && g.hiddenBecause == null && _routeKind(g) == kind).toList();
+  /// Journeys by bus listed normally.
+  List<RouteGroup> _shown() => routes.where((g) => !g.isWalk && g.hiddenBecause == null).toList();
 
-  /// Journeys of a section under "show more" (see checkStayingOn and
+  /// Journeys by bus under "show more" (see checkStayingOn and
   /// RouteSearch.group).
-  List<RouteGroup> _hidden(String? kind) => kind == null || kind == 'walk'
-      ? const []
-      : routes.where((g) => !g.isWalk && g.hiddenBecause != null && _routeKind(g) == kind).toList();
+  List<RouteGroup> _hidden() => routes.where((g) => !g.isWalk && g.hiddenBecause != null).toList();
 
   /// A section's journeys; those staying on a bus would beat, or that
   /// save little walking, end in one expandable "N more journeys" item,
@@ -2922,7 +2964,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           colorFor: _colorFor,
           certaintyFor: (l) => _certainty(l.realtime, l.tripId),
           // The lines its swipe offers (other journeys' buses included).
-          lines: g.isWalk ? null : swipeLines(g.best, _routeItineraries, extra: tramiteRidesOf(g.best, _tramiteRides)),
+          lines: g.isWalk ? null : swipeLines(g.best),
         );
     return M3EList.sliver(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -3046,7 +3088,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             // first stop out of reach): the next bus is a swipe away.
             if (it.missedConnection || it.lateForFirstRide(DateTime.now())) ...[
               const SizedBox(height: 4),
-              MissedWarning(it, live: _journeyKind(it) == 'live'),
+              MissedWarning(it, live: _journeyKind(it) == 'live', next: nextFirstBus(it, DateTime.now())),
             ],
                       // A bus swiped to that leaves before the time chosen: say so.
             if (_leavesEarly(it) case final minutes?) ...[

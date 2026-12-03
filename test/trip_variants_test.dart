@@ -19,6 +19,7 @@ Leg _ride(String line, String trip, int a, int b, {List<LegAlternative> alts = c
 void main() {
   group('buses of the other journeys', _otherJourneysTests);
   group('the fit: a swipe moves the other legs as little as needed, the way it moves', _fitTests);
+  group('grey buses before a live one of the line are left out', _ghostTests);
 
   // walk 0-4, 88 4-10, walk 10-12, 60 15-40, walk 40-43
   Itinerary base({List<LegAlternative> first = const [], List<LegAlternative> second = const []}) => Itinerary(
@@ -257,7 +258,7 @@ void main() {
 }
 
 // Buses of the other journeys listed, added to a journey's rides when it is
-// opened (withOtherJourneysRides / openJourney), and the swipe rebuilt on the
+// opened (withOtherJourneysRides / withAllRides), and the swipe rebuilt on the
 // rides a journey uses (variantsFor).
 Leg _at(String line, String trip, int a, int b, String from, String to) => Leg(
     mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: from, toName: to, from: _p, to: _p,
@@ -292,7 +293,7 @@ void _otherJourneysTests() {
     // The 60 z leaves C at 11, before any 88 gets you there (12).
     final other = _journey([_walk(0, 9), _at('60', 'z', 11, 38, 'C', 'D'), _walk(38, 41)]);
     expect(alts(withOtherJourneysRides(j(), [other]), 1), ['z'], reason: 'whether it connects is the swipe\'s call');
-    final v = openJourney(j(), [other], clock: () => _t0.subtract(const Duration(minutes: 10)));
+    final v = variantsFor(withAllRides(j(), [other]), clock: () => _t0.subtract(const Duration(minutes: 10)));
     expect([for (final k in v.dotsOf(1)) if (!v.isWalk(1, k)) v.rideOf(1, k).tripId], ['b']);
   });
 
@@ -338,12 +339,12 @@ void _otherJourneysTests() {
 
   test('opened with the buses added: the same rides chosen, a walked ride still walked', () {
     final other = _journey([_walk(0, 6), _at('88', 'x', 2, 8, 'A', 'B'), _walk(8, 10), _at('60', 'y', 20, 45, 'C', 'D'), _walk(45, 48)]);
-    final v = openJourney(j(), [other], clock: () => _t0.subtract(const Duration(minutes: 10)));
+    final v = variantsFor(withAllRides(j(), [other]), clock: () => _t0.subtract(const Duration(minutes: 10)));
     expect(v.current.transitLegs.map((l) => l.tripId), ['a', 'b']);
     expect(v.variantCount(0), greaterThan(1));
     // The same journey with its second ride walked (as the walk rules do).
     final walked = TripVariants(j(), walks: null, walkSlots: {1}, clock: () => _t0.subtract(const Duration(minutes: 10))).current;
-    final w = openJourney(walked, [other], clock: () => _t0.subtract(const Duration(minutes: 10)));
+    final w = variantsFor(withAllRides(walked, [other]), clock: () => _t0.subtract(const Duration(minutes: 10)));
     expect(w.current.transitLegs.map((l) => l.tripId), walked.transitLegs.map((l) => l.tripId));
   });
 
@@ -485,3 +486,54 @@ Itinerary base2({List<LegAlternative> firstAlts = const []}) => Itinerary(
       transfers: 1,
       legs: [_walk(0, 4), _ride('88', 'a', 4, 10, alts: firstAlts), _walk(10, 12), _ride('60', 'b', 15, 40), _walk(40, 43)],
     );
+
+void _ghostTests() {
+  // The 60 at 15 (grey), then 60s at 20 (grey), 25 (yellow), 30 (grey), 35
+  // (green), 40 (grey); a 61 at 18 (grey). Live: 25 and 35.
+  final live = {'y25', 'g35'};
+  bool isLive(Leg l) => live.contains(l.tripId);
+  Itinerary journey(String own, int at) => Itinerary(start: _m(0), end: _m(at + 30), transfers: 0, legs: [
+        _walk(at - 4, at),
+        _ride('60', own, at, at + 25, alts: [
+          for (final (id, t, line) in [('a15', 15, '60'), ('b20', 20, '60'), ('y25', 25, '60'), ('c30', 30, '60'), ('g35', 35, '60'), ('d40', 40, '60'), ('e18', 18, '61')])
+            if (id != own) _alt(_ride(line, id, t, t + 25), before: 4, after: 5),
+        ]),
+        _walk(at + 25, at + 30),
+      ]);
+  List<String?> buses(Itinerary it) => [
+        for (final l in (it.base ?? it).transitLegs) ...[l.tripId, for (final a in l.alternatives) a.ride.tripId],
+      ];
+
+  test('every grey of the line before its last live bus there goes; later greys and other lines stay', () {
+    final it = withoutGhosts(journey('y25', 25), ghostRides([journey('y25', 25)], isLive));
+    expect(buses(it), ['y25', 'g35', 'd40', 'e18']);
+  });
+
+  test('a journey on one takes the next bus of the same stretch, composed again', () {
+    final it = withoutGhosts(journey('b20', 20), ghostRides([journey('b20', 20)], isLive), clock: () => _t0);
+    expect(it.transitLegs.single.tripId, 'y25');
+    expect(it.start, _m(21), reason: 'the walk to it: 4 min before 25');
+    expect(buses(it), ['y25', 'g35', 'd40', 'e18']);
+  });
+
+  test('a journey on one takes the next bus of the line even if it gets off elsewhere, with its walk', () {
+    // The grey 60 at 10 from A to B; the live 60 at 20 is listed from A to
+    // C only, then 8 min on foot.
+    final it = _journey([
+      _walk(6, 10),
+      _at('60', 'grey', 10, 30, 'A', 'B').withAlternatives([
+        LegAlternative([_walk(16, 20), _at('60', 'live', 20, 38, 'A', 'C'), _walk(38, 46)]),
+      ]),
+      _walk(30, 33),
+    ]);
+    final out = withoutGhosts(it, ghostRides([it], (l) => l.tripId == 'live'), clock: () => _t0);
+    expect(out.transitLegs.single.tripId, 'live');
+    expect(out.transitLegs.single.toStopId, 'C');
+    expect(out.end, _m(46), reason: 'its own walk on from C');
+  });
+
+  test('with no live bus of the line, nothing goes', () {
+    final it = journey('b20', 20);
+    expect(identical(withoutGhosts(it, ghostRides([it], (_) => false)), it), isTrue);
+  });
+}

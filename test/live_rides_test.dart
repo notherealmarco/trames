@@ -281,9 +281,9 @@ void main() {
     });
   });
 
-  group('the surest buses', () {
-    // Now is minute 0. Planned: walk 9-10, 66 'g' 10-30 (timetable), walk
-    // 30-32, 88 'h' 40-50, walk 50-51.
+  group('a sooner bus never less sure', () {
+    // Now is minute 0. Planned: walk 9-10, 66 'g' 10-30, walk 30-32, 88 'h'
+    // 40-50, walk 50-51.
     LegAlternative alt(String line, String trip, int a) =>
         LegAlternative([_walk(a - 1, a), _ride(line, trip, a, a + 20), _walk(a + 20, a + 22)]);
     Itinerary trip(List<LegAlternative> first) => Itinerary(
@@ -293,44 +293,15 @@ void main() {
           legs: [_walk(9, 10), _ride('66', 'g', 10, 30, alts: first), _walk(30, 32), _ride('88', 'h', 40, 50), _walk(50, 51)],
         );
     // Sureness by trip: 2 live, 1 estimated, else timetable.
-    Itinerary pick(Itinerary it, Map<String, int> sure, {bool surest = true, bool earlier = true}) => applyLiveTimes(
-        it, (_) => null,
-        clock: () => _t0, earlier: earlier, surest: surest, sureness: (l) => sure[l.tripId] ?? 0);
-
-    test('a live bus of the line a little later: taken over the timetable one', () {
-      final it = trip([alt('66', 'live', 14)]);
-      expect(rides(pick(it, {'live': 2})), '66@14 88@40');
-      // The planner's own version keeps its bus: both get listed.
-      expect(pick(it, {'live': 2}, surest: false), same(it));
-    });
-
-    test('live over estimated over timetable, whatever the line', () {
-      final it = trip([alt('60', 'est', 12), alt('60', 'live', 16)]);
-      expect(rides(pick(it, {'est': 1, 'live': 2})), '60@16 88@40');
-      expect(rides(pick(it, {'est': 1})), '60@12 88@40');
-    });
-
-    test('nothing surer, or the surer bus breaks the connection: unchanged', () {
-      final it = trip([alt('66', 'x', 14)]);
-      expect(pick(it, {}), same(it));
-      final late = trip([alt('66', 'live', 25)]); // arrives 45, the 88 leaves at 40
-      expect(pick(late, {'live': 2}), same(late));
-    });
-
-    test('walking is never the surer choice', () async {
-      final walks = WalkCache(_Walk20());
-      await walks.fetch([(_p, _p)]);
-      final it = trip(const []);
-      expect(applyLiveTimes(it, (_) => null, walks: walks, clock: () => _t0, surest: true, earlier: true, sureness: (_) => 0),
-          same(it));
-    });
+    Itinerary pick(Itinerary it, Map<String, int> sure) =>
+        applyLiveTimes(it, (_) => null, clock: () => _t0, earlier: true, sureness: (l) => sure[l.tripId] ?? 0);
 
     test('the earlier-bus rule never moves onto a less sure bus', () {
       // Planned on the live 66 at 10; a timetable 66 at 5 gets there no later.
       final it = trip([alt('66', 'grey', 5)]);
-      expect(pick(it, {'g': 2, 'h': 2}, surest: false), same(it));
+      expect(pick(it, {'g': 2, 'h': 2}), same(it));
       // As sure as the planned one: taken.
-      expect(rides(pick(it, {'g': 2, 'h': 2, 'grey': 2}, surest: false)), '66@5 88@40');
+      expect(rides(pick(it, {'g': 2, 'h': 2, 'grey': 2})), '66@5 88@40');
     });
   });
 

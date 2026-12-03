@@ -65,7 +65,6 @@
   "routeSectionOnFoot": "A piedi",
   "routeSectionLive": "In tempo reale",
   "routeSectionScheduled": "Da orario",
-  "routeSectionPredicted": "Previsti",
 
   "tagLeaveEarlier": "Partendo un po' prima",
   "tagFastest": "Più veloce",
@@ -78,6 +77,8 @@
   "itineraryWalk": "A piedi",
   "itineraryLeave": "Parti {when}",
   "tooLateForFirstStop": "Non fai in tempo ad arrivare alla fermata",
+  "nextBusIn": "il prossimo passa {when}",
+  "nextLineIn": "il prossimo, {line}, passa {when}",
   "missedConnectionLive": "Coincidenza persa",
   "rideAlreadyLeft": "Il {line} delle {time} è già passato da {stop}",
   "rideCancelled": "Questa corsa è soppressa",

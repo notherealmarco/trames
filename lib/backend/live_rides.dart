@@ -91,11 +91,6 @@ bool firstRideGone(Itinerary it, LiveRide? Function(Leg ride) liveOf) {
 /// ones it has ([sureness]: higher is surer, e.g. live over estimated over
 /// timetable). Not for a journey whose rides the user picked.
 ///
-/// With [surest], a journey that works takes instead, ride by ride, the
-/// surest bus among the alternatives: the mix whose least sure ride is the
-/// surest, then with the surest rides overall, then arriving earliest.
-/// Walking is not tried. Unchanged when no ride has a surer alternative.
-///
 /// Rides in [pinned] slots (picked by the user) are never changed: one that
 /// is gone stays, its slot left out of the repair (the leg says it's gone).
 /// Gone alternatives are dropped, except the rides [it] uses.
@@ -120,7 +115,6 @@ Itinerary applyLiveTimes(
   PlanTime when = const PlanTime(),
   int maxCombinations = 200,
   bool earlier = false,
-  bool surest = false,
   int Function(Leg ride)? sureness,
   Set<int> pinned = const {},
 }) {
@@ -176,7 +170,7 @@ Itinerary applyLiveTimes(
   bool sameSet(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
   bool hiddenChanged() => !sameSet(coverOf.keys.toSet(), it.hiddenRides);
   bool usedHidden() => usedKeys.any(coverOf.containsKey);
-  if (!moved && !dropped && !hiddenChanged() && !usedHidden() && !earlier && !surest && !it.transitLegs.any(gone)) {
+  if (!moved && !dropped && !hiddenChanged() && !usedHidden() && !earlier && !it.transitLegs.any(gone)) {
     return it;
   }
   final liveBase = Itinerary(
@@ -301,31 +295,6 @@ Itinerary applyLiveTimes(
     return best != null;
   }
 
-  // The journey works. Its surest buses, when asked for.
-  void takeSurest() {
-    final sure = sureness;
-    if (sure == null) return;
-    final options = [
-      for (var s = 0; s < tv.slotCount; s++)
-        [
-          tv.choiceOf(s),
-          if (chosen(s) case final ride? when !ride.onBoard)
-            for (var v = 0; v < rideCount(s); v++)
-              if (v != tv.choiceOf(s) && allowed(s, v) && sure(tv.rideOf(s, v)) > sure(ride)) v,
-        ],
-    ];
-    if (options.every((o) => o.length == 1)) return;
-    (int, int)? bestScore;
-    pick(options, (now, best) {
-      final sc = score();
-      final wins = best == null ||
-          surer(sc, bestScore!) ||
-          (sc == bestScore && (now.end.isBefore(best.end) || (now.end == best.end && now.start.isAfter(best.start))));
-      if (wins) bestScore = sc;
-      return wins;
-    });
-  }
-
   // An earlier bus at the first ride that has one; the rides after it take
   // whichever variant arrives first. Never onto less sure buses.
   void takeEarlier() {
@@ -366,7 +335,6 @@ Itinerary applyLiveTimes(
   }
 
   if (ok()) {
-    if (surest) takeSurest();
     if (earlier) takeEarlier();
     return !moved && !dropped && !hiddenChanged() && _sameChoices(tv.current, it) ? it : tv.current;
   }
@@ -429,13 +397,12 @@ bool _sameChoices(Itinerary a, Itinerary b) =>
     a.walkSlots.length == b.walkSlots.length &&
     a.walkSlots.containsAll(b.walkSlots);
 
-/// The journeys to list for [planned] (the planner's) at their live times:
-///  * each on an earlier bus when that pays ([applyLiveTimes] `earlier`),
-///    unless another journey leaves no sooner and arrives before it: then
-///    leaving earlier is pointless and the planner's stands;
-///  * and each on its surest buses (`surest`), when those are other buses.
-/// Journeys whose first ride has gone are left out. The same journey may
-/// come out twice: grouping dedupes.
+/// The journeys to list for [planned] (the planner's) at their live times,
+/// each on an earlier bus when that pays ([applyLiveTimes] `earlier`),
+/// unless another journey leaves no sooner and arrives before it: then
+/// leaving earlier is pointless and the planner's stands. Journeys whose
+/// first ride has gone are left out. The same journey may come out twice:
+/// grouping dedupes.
 List<Itinerary> liveJourneys(
   List<Itinerary> planned,
   LiveRide? Function(Leg ride) liveOf, {
@@ -445,8 +412,8 @@ List<Itinerary> liveJourneys(
   PlanTime when = const PlanTime(),
   int Function(Leg ride)? sureness,
 }) {
-  Itinerary at(Itinerary it, {bool earlier = false, bool surest = false}) => applyLiveTimes(it, liveOf,
-      walks: walks, policy: policy, clock: clock, when: when, earlier: earlier, surest: surest, sureness: sureness);
+  Itinerary at(Itinerary it, {bool earlier = false}) => applyLiveTimes(it, liveOf,
+      walks: walks, policy: policy, clock: clock, when: when, earlier: earlier, sureness: sureness);
   bool listed(Itinerary it) => !firstRideGone(it, liveOf);
   final plain = [for (final it in planned) at(it)];
   bool beaten(Itinerary it, int by) {
@@ -463,30 +430,27 @@ List<Itinerary> liveJourneys(
     final sooner = at(it, earlier: true);
     final first = _sameChoices(sooner, plain[i]) || beaten(sooner, i) ? plain[i] : sooner;
     if (listed(first)) out.add(first);
-    final sure = at(it, surest: true);
-    if (!_sameChoices(sure, plain[i]) && listed(sure)) out.add(sure);
   }
   return out;
 }
 
-/// [it] opened for swiping ([openJourney], with [others]' buses and
-/// [extra]) and at once at the live times ([applyLiveTimes], keeping the
-/// [pinned] slots): the swipe's order is the buses' live order from the
+/// [it], a journey as listed ([withAllRides], see liveJourneys), opened
+/// for swiping and at once at the live times ([applyLiveTimes], keeping
+/// the [pinned] slots): the swipe's order is the buses' live order from the
 /// start. Opened at the planner's times, the first live update reordered
 /// them under your finger (the 490 swiped to from the 495 came back first:
-/// it leaves first, live), and swiping on went back to the 495.
+/// it leaves first, live), and swiping on went back to the 495. Nothing is
+/// added: it has the buses the list worked on.
 TripVariants openJourneyLive(
   Itinerary it,
-  Iterable<Itinerary> others,
   LiveRide? Function(Leg ride) liveOf, {
-  Map<int, List<Leg>> extra = const {},
   WalkCache? walks,
   WalkPolicy policy = kWalkPolicy,
   PlanTime when = const PlanTime(),
   DateTime Function()? clock,
   Set<int> pinned = const {},
 }) {
-  final v = openJourney(it, others, extra: extra, walks: walks, policy: policy, when: when, clock: clock);
+  final v = variantsFor(it, walks: walks, policy: policy, when: when, clock: clock);
   final now = applyLiveTimes(v.current, liveOf, walks: walks, policy: policy, when: when, clock: clock, pinned: pinned);
   return identical(now, v.current) ? v : variantsFor(now, walks: walks, policy: policy, when: when, clock: clock);
 }

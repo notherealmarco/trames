@@ -751,7 +751,6 @@ class _Slot {
 Itinerary withOtherJourneysRides(
   Itinerary base,
   Iterable<Itinerary> others, {
-  Map<int, Leg> riding = const {},
   Map<int, List<Leg>> extra = const {},
 }) {
   bool lastRide(List<Leg> legs, int i) => !legs.skip(i + 1).any((l) => l.transit);
@@ -780,8 +779,7 @@ Itinerary withOtherJourneysRides(
   // when), with their walk on.
   final legs = [...base.legs];
   final candidates = <int, List<({Leg ride, Leg? walkTo, Leg? walkOn})>>{};
-  // The walk to each ride and the walk on from it, as the journey rides it
-  // now: its own, or those of the alternative it took (another stop).
+  // The walk to each ride and the walk on from it.
   final walkTo = <int, Leg?>{}, walkFrom = <int, Leg?>{};
   final rideOrdinal = <int, int>{};
   for (var i = 0, k = 0; i < legs.length; i++) {
@@ -790,54 +788,52 @@ Itinerary withOtherJourneysRides(
   for (var i = 0; i < legs.length; i++) {
     final r0 = legs[i];
     if (!r0.transit || r0.onBoard) continue;
-    // The bus the journey takes for this ride (the planner's, or one of its
-    // alternatives, e.g. an earlier bus from another stop at live times).
-    final using = riding[rideOrdinal[i]];
-    // By bus and stop: the same bus may be an alternative from another
-    // stop (the 81 boarded at Cola di Rienzo/Catone instead of Crescenzio/
-    // Risorgimento).
-    final alt = using == null || (using.tripId == r0.tripId && boardsAtSameStop(using, r0))
-        ? null
-        : r0.alternatives.where((a) => a.ride.tripId == using.tripId && boardsAtSameStop(a.ride, using)).firstOrNull;
-    final r = alt?.ride ?? r0;
-    walkTo[i] = alt == null ? walkAt(legs, i - 1) : walkAt(alt.legs, 0);
-    walkFrom[i] = alt == null ? walkAt(legs, i + 1) : walkAt(alt.legs, alt.legs.length - 1);
+    walkTo[i] = walkAt(legs, i - 1);
+    walkFrom[i] = walkAt(legs, i + 1);
     final last = lastRide(legs, i);
-    final after = walkFrom[i];
     final next = legs.skip(i + 1).firstWhere((l) => l.transit, orElse: () => r0);
     final buses = {r0.tripId, for (final a in r0.alternatives) a.ride.tripId};
     final list = candidates[i] = [];
+    // The buses this ride already has, each with its walks: another
+    // journey's bus is matched with any of them (the 81 boarded at Cola di
+    // Rienzo/Catone, an alternative of the one from Crescenzio/
+    // Risorgimento, takes the other 81s from Catone).
+    final own = [
+      (ride: r0, walkTo: walkTo[i], walkOn: walkFrom[i]),
+      for (final a in r0.alternatives)
+        (ride: a.ride, walkTo: walkAt(a.legs, 0), walkOn: walkAt(a.legs, a.legs.length - 1)),
+    ];
     for (final o in offered) {
       final c = o.ride;
-      if (c.tripId == null || buses.contains(c.tripId) || !boardsAtSameStop(c, r)) continue;
-      final sameStop = getsOffAtSameStop(c, r);
-      // The same line the same way (its journey may get off sooner, to
-      // change): it goes on to where this ride gets off.
-      final sameLine = !sameStop &&
-          c.routeShortName != null &&
-          c.routeShortName == r.routeShortName &&
-          c.headsign != null &&
-          c.headsign == r.headsign &&
-          r.toStopId != null;
-      // Before a change: its journey changes at the same stop (getting off
-      // wherever, with its walk there), e.g. the 223 to Bertoloni for the
-      // 360 to Liegi/Ungheria when both go on from Rossini.
-      final sameChange = !last && o.next != null && boardsAtSameStop(o.next!, next);
-      // Otherwise, before a change: same stop to get off, or the change
-      // breaks. Last ride: anywhere, with its own walk to the destination.
-      if (!sameStop && !sameLine && !sameChange && !(last && o.next == null)) continue;
-      buses.add(c.tripId);
-      list.add((ride: sameLine ? c.ridingTo(r) : c, walkTo: null, walkOn: sameStop || sameLine ? after : o.walkAfter));
+      if (c.tripId == null || buses.contains(c.tripId)) continue;
+      for (final x in own) {
+        final r = x.ride;
+        if (!boardsAtSameStop(c, r)) continue;
+        final sameStop = getsOffAtSameStop(c, r);
+        // The same line the same way (its journey may get off sooner, to
+        // change): it goes on to where this ride gets off.
+        final sameLine = !sameStop &&
+            c.routeShortName != null &&
+            c.routeShortName == r.routeShortName &&
+            c.headsign != null &&
+            c.headsign == r.headsign &&
+            r.toStopId != null;
+        // Before a change: its journey changes at the same stop (getting off
+        // wherever, with its walk there), e.g. the 223 to Bertoloni for the
+        // 360 to Liegi/Ungheria when both go on from Rossini.
+        final sameChange = !last && o.next != null && boardsAtSameStop(o.next!, next);
+        // Otherwise, before a change: same stop to get off, or the change
+        // breaks. Last ride: anywhere, with its own walk to the destination.
+        if (!sameStop && !sameLine && !sameChange && !(last && o.next == null)) continue;
+        buses.add(c.tripId);
+        list.add((ride: sameLine ? c.ridingTo(r) : c, walkTo: x.walkTo, walkOn: sameStop || sameLine ? x.walkOn : o.walkAfter));
+        break;
+      }
     }
     // Buses only Tramite has (see stretchRides) over a stretch one of this
     // ride's buses goes over (the same stops to board and get off at): with
     // that bus's walks.
-    final like = [
-      (ride: r, walkTo: walkTo[i], walkOn: after),
-      for (final a in r0.alternatives)
-        (ride: a.ride, walkTo: walkAt(a.legs, 0), walkOn: walkAt(a.legs, a.legs.length - 1)),
-      for (final c in list) (ride: c.ride, walkTo: c.walkTo ?? walkTo[i], walkOn: c.walkOn),
-    ];
+    final like = [...own, for (final c in list) (ride: c.ride, walkTo: c.walkTo ?? walkTo[i], walkOn: c.walkOn)];
     for (final c in extra[rideOrdinal[i]] ?? const <Leg>[]) {
       if (c.tripId == null || buses.contains(c.tripId)) continue;
       final same = like.where((o) => boardsAtSameStop(o.ride, c) && getsOffAtSameStop(o.ride, c)).firstOrNull;
@@ -872,84 +868,185 @@ Itinerary withOtherJourneysRides(
       hiddenRides: base.hiddenRides);
 }
 
-/// [it]'s planner journey with the buses of [others] (and [extra]) added
-/// to its rides, compared with the bus each ride takes now in [it].
-Itinerary _withSwipeRides(Itinerary it, Iterable<Itinerary> others, {Map<int, List<Leg>> extra = const {}}) {
+/// [it] (a journey the planner gave, its rides perhaps walked by the walk
+/// rules) with every bus its rides can take: the planner's alternatives,
+/// the buses of [others] (the journeys listed, see [withOtherJourneysRides])
+/// and then [extraOf] those (more buses per ride, by its place among the
+/// planner's rides: those only Tramite has over every stretch its buses
+/// now go over, see stretchRides). The one set of buses the list and an
+/// opened journey both work on: what opens is what the list shows. [it]
+/// itself when nothing is added.
+Itinerary withAllRides(Itinerary it, Iterable<Itinerary> others, {Map<int, List<Leg>> Function(Itinerary)? extraOf}) {
   final base = it.base ?? it;
-  // The bus each ride takes now (by ride, walked ones left out).
-  final walked = it.walkSlots;
-  final now = it.transitLegs.toList();
-  final riding = <int, Leg>{};
-  if (now.length == base.transitLegs.length - walked.length) {
-    for (var k = 0, u = 0; k < base.transitLegs.length; k++) {
-      if (!walked.contains(k)) riding[k] = now[u++];
-    }
-  }
-  return withOtherJourneysRides(base, others, riding: riding, extra: extra);
+  var more = withOtherJourneysRides(base, others);
+  final extra = extraOf?.call(more) ?? const {};
+  if (extra.isNotEmpty) more = withOtherJourneysRides(more, const [], extra: extra);
+  if (identical(more, base)) return it;
+  return it.base == null ? more : it.withBase(more);
 }
 
-/// Per ride [it] takes: its line first, then the other lines its swipe
-/// offers boarded at the same stop (the planner's alternatives and the
-/// buses of [others] and [extra], see [openJourney]), as a list row's
-/// split pill shows them: "60/90/62/66" when the 66 comes from another
-/// journey listed.
-List<List<LineTag>> swipeLines(Itinerary it, Iterable<Itinerary> others, {Map<int, List<Leg>> extra = const {}}) {
-  final more = _withSwipeRides(it, others, extra: extra).transitLegs.toList();
-  final walked = it.walkSlots;
-  final taken = it.transitLegs.toList();
-  if (taken.length != more.length - walked.length) {
-    return [
-      for (final l in taken) lineTags([l, for (final a in l.alternatives) if (boardsAtSameStop(a.ride, l)) a.ride]),
-    ];
-  }
-  return [
-    for (var k = 0, u = 0; k < more.length; k++)
-      if (!walked.contains(k))
-        () {
-          final l = taken[u++], planned = more[k];
-          return lineTags([
-            l,
-            for (final x in [planned, for (final a in planned.alternatives) a.ride])
-              if (boardsAtSameStop(x, l)) x,
-          ]);
-        }(),
+/// The buses that won't come among every bus of [journeys] (their rides
+/// and alternatives), by [rideKey]: a timetable-only ride ([live] false:
+/// grey) of a line boarded at a stop, leaving before a live, estimated or
+/// predicted one ([live] true: green, yellow or purple) of that line there.
+/// That bus would be ahead of the live one on the route, so running and on
+/// the feed: there is none. E.g. at Nomentana/Regina Margherita, 18:33, the
+/// grey 60s at 18:37 and 18:49 before the yellow one at 18:58. Only the last
+/// of those live buses counts, so every grey before it goes. Worked out on
+/// all the journeys at once, so each sees the same buses go.
+Set<String> ghostRides(Iterable<Itinerary> journeys, bool Function(Leg ride) live) {
+  final rides = [
+    for (final it in journeys)
+      for (final x in {it, ?it.base})
+        for (final l in x.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
   ];
+  String key(Leg o) => '${o.routeShortName}|${o.fromStopId}';
+  final lastLive = <String, DateTime>{};
+  for (final o in rides) {
+    if (o.onBoard || !live(o)) continue;
+    if (lastLive[key(o)] case final t? when !o.start.isAfter(t)) continue;
+    lastLive[key(o)] = o.start;
+  }
+  return {
+    for (final o in rides)
+      if (!o.onBoard && !live(o) && (lastLive[key(o)]?.isAfter(o.start) ?? false)) rideKey(o),
+  };
 }
 
-/// [it] opened for swiping, with the buses of [others] added to its rides
-/// ([withOtherJourneysRides]): the same rides chosen, found by trip and
-/// timetable time (adding buses moves the positions), walked slots kept.
-/// [extra]: more buses per ride (by its place among the planner's rides),
-/// e.g. those only Tramite has (see stretchRides). Exactly as
-/// before when nothing is added.
-TripVariants openJourney(
+/// [it] without [ghosts] (see [ghostRides]): left out of every leg's buses.
+/// A leg on one takes the next bus of that line from that stop that isn't
+/// one: getting off where it does if one does, else where that bus does,
+/// with its walks (the journey is composed again). [it] itself when
+/// nothing goes.
+Itinerary withoutGhosts(
   Itinerary it,
-  Iterable<Itinerary> others, {
-  Map<int, List<Leg>> extra = const {},
+  Set<String> ghosts, {
   WalkCache? walks,
   WalkPolicy policy = kWalkPolicy,
   PlanTime when = const PlanTime(),
   DateTime Function()? clock,
 }) {
   final base = it.base ?? it;
-  final more = _withSwipeRides(it, others, extra: extra);
-  // [Itinerary.rideChoices] are positions among the buses as they were
-  // listed (adding buses, or one gone since, moves them): only a fallback,
-  // the rides are found by what they are.
-  final tv = TripVariants(more,
-      walks: walks,
-      walkSlots: it.walkSlots,
-      choices: identical(more, base) ? it.rideChoices : null,
-      policy: policy,
-      when: when,
-      clock: clock,
-      alwaysOffer: {for (final l in it.transitLegs) rideKey(l)},
-      hide: it.hiddenRides);
-  tv.restore(tv.choicesOf(it));
-  return tv;
+  final legs = [...base.legs];
+  var changed = false, moved = false;
+  // Backwards: a leg taking another bus may get other walks, moving the
+  // places of the legs after it.
+  for (var i = legs.length - 1; i >= 0; i--) {
+    final r = legs[i];
+    if (!r.transit || r.onBoard) continue;
+    bool ghost(Leg o) => ghosts.contains(rideKey(o));
+    final alts = [for (final a in r.alternatives) if (!ghost(a.ride)) a];
+    if (!ghost(r)) {
+      if (alts.length == r.alternatives.length) continue;
+      legs[i] = r.withAlternatives(alts);
+      changed = true;
+      continue;
+    }
+    // The next bus of the line from the stop: getting off where this one
+    // does if one does, else wherever.
+    final next = [
+      for (final a in alts)
+        if (a.ride.routeShortName == r.routeShortName && boardsAtSameStop(a.ride, r) && a.ride.start.isAfter(r.start)) a,
+    ]..sort((a, b) {
+        final same = (getsOffAtSameStop(b.ride, r) ? 1 : 0) - (getsOffAtSameStop(a.ride, r) ? 1 : 0);
+        return same != 0 ? same : a.ride.start.compareTo(b.ride.start);
+      });
+    final take = next.firstOrNull;
+    if (take == null) {
+      if (alts.length != r.alternatives.length) {
+        legs[i] = r.withAlternatives(alts);
+        changed = true;
+      }
+      continue;
+    }
+    // Its span (the ride and the walks right before and after it) becomes
+    // that bus's, as a swipe to it would.
+    final start = i > 0 && !legs[i - 1].transit ? i - 1 : i;
+    final end = i + 1 < legs.length && !legs[i + 1].transit ? i + 1 : i;
+    final rest = [for (final a in alts) if (!identical(a, take)) a];
+    legs.replaceRange(start, end + 1, [
+      for (final l in take.legs)
+        if (l.transit) l.withAlternatives(rest) else if (l.duration.inSeconds > 0 || l.distanceMeters >= 1) l,
+    ]);
+    changed = moved = true;
+  }
+  if (!changed) return it;
+  final cleaned = base.withLegs(legs);
+  if (!moved) return it.base == null ? cleaned : it.withBase(cleaned);
+  // A ride of the journey was one: composed again on the bus after it.
+  return TripVariants(cleaned, walks: walks, walkSlots: it.walkSlots, policy: policy, when: when, clock: clock).current;
 }
 
-/// The swipe for [now], a journey [applyLiveTimes] gave: its buses at their
+/// [it], whose first bus has gone by, on the next bus of that ride from
+/// the same stop you can still catch, the other rides fitted around it as a
+/// swipe would ([_fit]). Null when none gives a journey that works.
+Itinerary? onNextBus(
+  Itinerary it, {
+  WalkCache? walks,
+  WalkPolicy policy = kWalkPolicy,
+  PlanTime when = const PlanTime(),
+  DateTime Function()? clock,
+}) {
+  final tv = variantsFor(it, walks: walks, policy: policy, when: when, clock: clock);
+  if (tv.slotCount == 0 || tv.isWalk(0, tv.choiceOf(0))) return null;
+  final taken = tv.rideOf(0, tv.choiceOf(0));
+  for (final k in tv.dotsOf(0)) {
+    if (tv.isWalk(0, k) || tv.beforeLeave(0, k)) continue;
+    final bus = tv.rideOf(0, k);
+    if (!bus.start.isAfter(taken.start) || !boardsAtSameStop(bus, taken)) continue;
+    if (tv.choose(0, k)) return tv.current;
+  }
+  return null;
+}
+
+/// The first bus of [it]'s first ride after the one it takes that you can
+/// still get to from [now] (walking there), among the buses that ride can
+/// take; null when there is none.
+Leg? nextFirstBus(Itinerary it, DateTime now) {
+  final taken = it.transitLegs.firstOrNull;
+  final base = it.base ?? it;
+  final i = base.legs.indexWhere((l) => l.transit);
+  if (taken == null || i < 0) return null;
+  final ride = base.legs[i];
+  final options = [LegAlternative(base.legs.sublist(0, i + 1)), ...ride.alternatives];
+  Leg? next;
+  for (final a in options) {
+    final bus = a.ride;
+    if (!bus.start.isAfter(taken.start) || !a.reachableFrom(now)) continue;
+    if (next == null || bus.start.isBefore(next.start)) next = bus;
+  }
+  return next;
+}
+
+/// Per ride [it] takes: its line first, then the other lines its swipe
+/// offers boarded at the same stop ([withAllRides] gave them), as a list
+/// row's split pill shows them: "60/90/62/66" when the 66 comes from
+/// another journey listed.
+List<List<LineTag>> swipeLines(Itinerary it) {
+  final planned = (it.base ?? it).transitLegs.toList();
+  final walked = it.walkSlots;
+  final taken = it.transitLegs.toList();
+  if (taken.length != planned.length - walked.length) {
+    return [
+      for (final l in taken) lineTags([l, for (final a in l.alternatives) if (boardsAtSameStop(a.ride, l)) a.ride]),
+    ];
+  }
+  return [
+    for (var k = 0, u = 0; k < planned.length; k++)
+      if (!walked.contains(k))
+        () {
+          final l = taken[u++], p = planned[k];
+          return lineTags([
+            l,
+            for (final x in [p, for (final a in p.alternatives) a.ride])
+              if (boardsAtSameStop(x, l)) x,
+          ]);
+        }(),
+  ];
+}
+
+/// The swipe for [now], a journey as listed ([withAllRides], at its live
+/// times, see [applyLiveTimes]) or as the swipe made it: its buses at their
 /// live times, each slot on the ride [now] uses (found by trip and timetable
 /// time) or walked as [now] walks it, even when the mix misses a connection
 /// ([now] says so). Not by position: what is offered can change between

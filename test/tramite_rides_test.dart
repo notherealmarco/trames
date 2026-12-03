@@ -87,8 +87,8 @@ void main() {
       final qs = stretchQueries([it], covers: (_) => true, now: _m(0));
       expect({for (final q in qs) q.key: q.lines}, {'$_a>$_b': {'60', '66'}, '$_a>it-Lazio-Rome_71600': {'66'}});
       final q = qs.first;
-      expect(q.start, _m(0), reason: 'from when you set off');
-      expect(q.window, const Duration(minutes: 35), reason: 'the first leg: to 30 min past its bus (5)');
+      expect(q.start, _m(4), reason: 'from when you can be there: now, and 4 min on foot');
+      expect(q.window, const Duration(minutes: 31), reason: 'the first leg: to 30 min past its bus (5)');
       expect(q.perLine, 2);
     });
 
@@ -109,8 +109,13 @@ void main() {
       final early = _journey([_walk(0, 4), _ride('a', 5, 35), _walk(35, 38)]);
       final late = _journey([_walk(10, 14), _ride('b', 20, 50), _walk(50, 53)]);
       final q = stretchQueries([early, late], covers: (_) => true, now: _m(0)).single;
-      expect(q.start, _m(0));
-      expect(q.window, const Duration(minutes: 50), reason: 'to 20 + 30');
+      expect(q.start, _m(4), reason: 'now, and the shorter walk there');
+      expect(q.window, const Duration(minutes: 46), reason: 'to 20 + 30');
+    });
+
+    test('leaving later: from the time chosen, and the walk there', () {
+      final it = _journey([_walk(30, 34), _ride('a', 35, 50), _walk(50, 52)]);
+      expect(stretchQueries([it], covers: (_) => true, now: _m(0), leave: _m(25)).single.start, _m(29));
     });
 
     test('none for a journey leaving in more than an hour, a bus you are on, or stops Tramite lacks', () {
@@ -177,8 +182,8 @@ void main() {
         _ride('a', 5, 35, alts: [LegAlternative([_walk(0, 6), _ride('c', 9, 30, line: '66', to: 'it-Lazio-Rome_71600'), _walk(30, 40)])]),
         _walk(35, 38),
       ]);
-      final v = openJourney(it, const [],
-          extra: {0: [_ride('y', 25, 45, line: '66', to: 'it-Lazio-Rome_71600')]}, clock: () => _m(0));
+      final v = variantsFor(withAllRides(it, const [], extraOf: (_) => {0: [_ride('y', 25, 45, line: '66', to: 'it-Lazio-Rome_71600')]}),
+          clock: () => _m(0));
       final k = [for (var k = 0; k < v.variantCount(0); k++) k].firstWhere((k) => !v.isWalk(0, k) && v.rideOf(0, k).tripId == 'y');
       expect(v.choose(0, k), isTrue);
       expect(v.current.legs.last.end, _m(55), reason: "the 66's own 10 min on from 71600");

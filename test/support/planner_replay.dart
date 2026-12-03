@@ -117,12 +117,13 @@ class PlannerCase {
 /// the journeys it left out as not worth taking.
 late ({
   List<RouteGroup> rows,
+  // The planner's journeys, and those with every bus their rides can take.
+  List<Itinerary> searched,
   List<Itinerary> planned,
   LiveRide? Function(Leg) liveOf,
   WalkCache walks,
   DateTime Function() clock,
   List<(Itinerary, LeftOut)> leftOut,
-  Map<int, List<Leg>> Function(Itinerary) extraOf,
 }) lastContext;
 
 String _hm(DateTime t) => t.toUtc().toIso8601String().substring(11, 16);
@@ -150,10 +151,39 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
   final groups = await search.search(from, to, toName: 'dest');
   final its = [for (final g in groups) ...g.options];
 
-  // Tramite's view of every ride and alternative it covers (the app follows
-  // them as stream topics; the data is the same as the trip endpoint's).
+  // Every bus of the stretches from Tramite, asked as the list comes (as
+  // the app does on the stream; the data is the same as the endpoint's). A
+  // recording without these boards has none.
+  final known = [
+    for (final it in its)
+      for (final x in {it, ?it.base})
+        for (final l in x.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
+  ];
+  final tramiteRides = <String, List<Leg>>{};
+  final boardCertainty = <String, Certainty>{};
+  for (final q in stretchQueries(its, covers: (stop) => stop.startsWith('it-Lazio-Rome_'), now: at, leave: at)) {
+    final uri = Uri.parse('$kTramiteUrlForTests/v1/stops/${Uri.encodeComponent(q.stop)}/departures')
+        .replace(queryParameters: q.queryParameters);
+    final res = await client.get(uri);
+    if (res.statusCode != 200) continue;
+    final rows = TramiteClient.parseRows(jsonDecode(utf8.decode(res.bodyBytes)));
+    boardCertainty.addAll({for (final r in rows) ?r.departure.tripId: r.departure.certainty ?? Certainty.scheduled});
+    final rides = stretchRides(q, rows, known);
+    if (rides.isNotEmpty) tramiteRides[q.key] = rides;
+  }
+  // Each journey with every bus its rides can take: the list and an opened
+  // journey work on these (as the app does); the grey buses that won't come
+  // are taken out once Tramite's view of them is known (below).
+  final all = [for (final it in its) withAllRides(it, its, extraOf: (more) => tramiteRidesOf(more, tramiteRides))];
+
+  // Tramite's view of every ride and bus it covers (the app follows them as
+  // stream topics; the data is the same as the trip endpoint's).
   final trips = <String, TramiteTrip?>{};
-  final rides = [for (final it in its) for (final l in it.transitLegs) ...[l, for (final a in l.alternatives) a.ride]];
+  final rides = [
+    for (final it in all)
+      for (final x in {it, ?it.base})
+        for (final l in x.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
+  ];
   for (final l in rides) {
     final id = l.backendTripId, raw = l.tripId;
     if (id == null || raw == null || trips.containsKey(raw) || !id.contains('_it-Lazio-Rome_')) continue;
@@ -170,6 +200,14 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
         Certainty.estimated || Certainty.returning => 1,
         Certainty.scheduled || Certainty.noBus => 0,
       };
+  bool isLive(Leg l) =>
+      l.mode == 'SUBWAY' ||
+      switch (boardCertainty[l.tripId] ?? certainty(l)) {
+        Certainty.scheduled || Certainty.noBus => false,
+        _ => true,
+      };
+  final ghosts = ghostRides(all, isLive);
+  final journeys = [for (final it in all) withoutGhosts(it, ghosts, walks: walks, policy: policy, clock: clock)];
   String kind(Itinerary it) {
     if (it.walkOnly) return 'walk';
     final sure = [for (final l in it.transitLegs) l.mode == 'SUBWAY' ? Certainty.moving : certainty(l)];
@@ -178,29 +216,8 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return 'scheduled';
   }
 
-  final listed = search.group(liveJourneys(its, liveOf, walks: walks, policy: policy, clock: clock, sureness: sureness),
-      sectionOf: (it) => it.missedConnection ? '${kind(it)}|missed' : kind(it));
+  final listed = search.group(liveJourneys(journeys, liveOf, walks: walks, policy: policy, clock: clock, sureness: sureness));
   final rows = [...listed.where((g) => !g.best.missedConnection), ...listed.where((g) => g.best.missedConnection)];
-
-  // Every bus of the stretches from Tramite, asked as the list comes (as
-  // the app does on the stream; the data is the same as the endpoint's). A
-  // recording without these boards has none.
-  final journeys = [...its, for (final g in rows) ...g.options];
-  final known = [
-    for (final it in journeys)
-      for (final x in {it, ?it.base})
-        for (final l in x.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
-  ];
-  final tramiteRides = <String, List<Leg>>{};
-  for (final q in stretchQueries(journeys, covers: (stop) => stop.startsWith('it-Lazio-Rome_'), now: at)) {
-    final uri = Uri.parse('$kTramiteUrlForTests/v1/stops/${Uri.encodeComponent(q.stop)}/departures')
-        .replace(queryParameters: q.queryParameters);
-    final res = await client.get(uri);
-    if (res.statusCode != 200) continue;
-    final rides = stretchRides(q, TramiteClient.parseRows(jsonDecode(utf8.decode(res.bodyBytes))), known);
-    if (rides.isNotEmpty) tramiteRides[q.key] = rides;
-  }
-  Map<int, List<Leg>> extraOf(Itinerary it) => tramiteRidesOf(it, tramiteRides);
 
   Map<String, dynamic> journey(Itinerary it) {
     final out = <String, dynamic>{
@@ -210,8 +227,9 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
       'missed': it.missedConnection,
     };
     if (it.walkOnly) return out;
-    // Opened as the app does, then moved to the live times as it does.
-    final v = openJourney(it, its, extra: extraOf(it), walks: walks, policy: policy, clock: clock);
+    // Opened as the app does (as listed, nothing added), then moved to the
+    // live times as it does.
+    final v = variantsFor(it, walks: walks, policy: policy, clock: clock);
     // The dots: the rides (or walking) that give a journey that works.
     out['swipe'] = [
       for (var s = 0; s < v.slotCount; s++)
@@ -226,7 +244,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     final jumps = <String>[];
     for (var s = 0; s < v.slotCount; s++) {
       for (final k in v.dotsOf(s)) {
-        final w = openJourney(it, its, extra: extraOf(it), walks: walks, policy: policy, clock: clock);
+        final w = variantsFor(it, walks: walks, policy: policy, clock: clock);
         // Which bus (trip and timetable time, in UTC like the rest of the
         // snapshot: CI runs in UTC), not its time shown: that moves with
         // the live times.
@@ -253,7 +271,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return out;
   }
 
-  lastContext = (rows: rows, planned: its, liveOf: liveOf, walks: walks, clock: clock, leftOut: leftOut, extraOf: extraOf);
+  lastContext = (rows: rows, searched: its, planned: journeys, liveOf: liveOf, walks: walks, clock: clock, leftOut: leftOut);
   return {
     // Buses only Tramite's boards have, by stretch (when the boards were recorded).
     if (tramiteRides.isNotEmpty)

@@ -31,12 +31,12 @@ void main() {
         for (final g in ctx.rows) {
           if (g.isWalk || g.options.length < 2) continue;
           // Opened as the app does, at the live times.
-          var v = openJourney(g.best, ctx.planned, extra: ctx.extraOf(g.best), walks: ctx.walks, policy: policy, clock: ctx.clock);
+          var v = variantsFor(g.best, walks: ctx.walks, policy: policy, clock: ctx.clock);
           final now = applyLiveTimes(v.current, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
           if (!identical(now, v.current)) v = variantsFor(now, walks: ctx.walks, policy: policy, clock: ctx.clock);
           // The row's pill names every line the swipe offers from the same
           // stop as the bus taken (the 66 of another journey listed too).
-          final pill = swipeLines(g.best, ctx.planned, extra: ctx.extraOf(g.best));
+          final pill = swipeLines(g.best);
           final taken = v.current.transitLegs.toList();
           for (var k = 0, i = 0; i < v.current.legs.length; i++) {
             if (!v.current.legs[i].transit) continue;

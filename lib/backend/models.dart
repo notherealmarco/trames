@@ -234,6 +234,21 @@ class Itinerary {
   /// Same journey with other [legs] (e.g. alternatives trimmed).
   Itinerary withLegs(List<Leg> legs) => _copy(legs: legs);
 
+  /// Same journey on another [base] (the planner's, with more buses).
+  Itinerary withBase(Itinerary base) => Itinerary(
+        start: start,
+        end: end,
+        legs: legs,
+        transfers: transfers,
+        base: base,
+        walkSlots: walkSlots,
+        walkOptions: walkOptions,
+        rideChoices: rideChoices,
+        missedConnection: missedConnection,
+        hiddenBecause: hiddenBecause,
+        hiddenRides: hiddenRides,
+      );
+
   Itinerary _copy({List<Leg>? legs, bool? missedConnection, HiddenReason? hiddenBecause, bool unhide = false}) =>
       Itinerary(
         start: start,

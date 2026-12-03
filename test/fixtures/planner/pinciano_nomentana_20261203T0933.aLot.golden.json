@@ -60,7 +60,7 @@
      "missed": false,
      "swipe": [
       [
-       "63@09:55[0#5202-6] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
+       "63@09:57[0#5202-6] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
        "63@10:12[0#5203-5] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
        "walk"
       ],
@@ -91,14 +91,14 @@
     },
     {
      "rides": [
-      "3@10:19[0#1342-5] it-Lazio-Rome_71265>it-Lazio-Rome_71270 scheduled"
+      "3@10:02[0#1338-6] it-Lazio-Rome_71265>it-Lazio-Rome_71270 waiting"
      ],
-     "start": "10:06",
-     "end": "10:26",
+     "start": "09:49",
+     "end": "10:10",
      "missed": false,
      "swipe": [
       [
-       "63@09:55[0#5202-6] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
+       "63@09:57[0#5202-6] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
        "63@10:12[0#5203-5] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
        "walk"
       ],
@@ -117,10 +117,10 @@
       ]
      ],
      "opened": [
-      "3@10:19[0#1342-5] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
+      "3@10:02[0#1338-6] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
      ],
      "openedLive": [
-      "3@10:19[0#1342-5] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
+      "3@10:02[0#1338-6] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
      ],
      "openedLiveMissed": false
     }
@@ -173,52 +173,6 @@
      ],
      "openedLive": [
       "490@10:02[0#5912-7] it-Lazio-Rome_71406>it-Lazio-Rome_80505"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
-   "signature": "3",
-   "section": "live",
-   "showMore": "LittleWalkSaved",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "3@10:02[0#1338-6] it-Lazio-Rome_71265>it-Lazio-Rome_71270 waiting"
-     ],
-     "start": "09:49",
-     "end": "10:10",
-     "missed": false,
-     "swipe": [
-      [
-       "63@09:55[0#5202-6] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
-       "63@10:12[0#5203-5] it-Lazio-Rome_10285>it-Lazio-Rome_73629",
-       "walk"
-      ],
-      [
-       "19L@09:59[0#881-11] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "3@10:02[0#1338-6] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "92@10:08[0#3880-7] it-Lazio-Rome_73629>it-Lazio-Rome_73662",
-       "19L@10:12[0#876-11] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "92@10:12[0#3865-9] it-Lazio-Rome_73595>it-Lazio-Rome_70237",
-       "83@10:14[0#3430-7] it-Lazio-Rome_73629>it-Lazio-Rome_73662",
-       "3@10:19[0#1342-5] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "19L@10:25[0#877-9] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "3@10:35[0#1346-7] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "19L@10:38[0#878-11] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "3@10:51[0#1349-7] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "19L@10:51[0#879-11] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "19L@11:03[0#880-11] it-Lazio-Rome_71265>it-Lazio-Rome_71270",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "3@10:02[0#1338-6] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
-     ],
-     "openedLive": [
-      "3@10:02[0#1338-6] it-Lazio-Rome_71265>it-Lazio-Rome_71270"
      ],
      "openedLiveMissed": false
     }

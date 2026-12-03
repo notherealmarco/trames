@@ -27,15 +27,16 @@ const kMaxStretchBoards = 45;
 /// The stretch boards to ask for [journeys] (the journeys listed), one per
 /// pair of stops a leg goes between (its own bus and the buses its swipe
 /// offers from the planner), on stops Tramite has ([covers]): the lines that
-/// do it, from when the journey gets you to that stop (you set off, or the
-/// ride before gets there: a bus in between can be caught too) to the leg's
+/// do it, from when the journey can get you to that stop (you set off at
+/// [leave] and walk there, or the ride before gets there: a bus in between
+/// can be caught too) to the leg's
 /// bus plus [kStretchWindow] per place in its journey, the earliest and the
 /// latest of the journeys over it; by the planner's times (to the minute:
 /// live times moving don't change what is asked). None for
 /// journeys whose first bus leaves more than [kStretchesWithin] after
 /// [now]. At most [kMaxStretchBoards], those of the journeys listed first.
 List<StretchQuery> stretchQueries(Iterable<Itinerary> journeys,
-    {required bool Function(String stopId) covers, required DateTime now}) {
+    {required bool Function(String stopId) covers, required DateTime now, DateTime? leave}) {
   final lines = <String, Set<String>>{};
   final from = <String, DateTime>{}, until = <String, DateTime>{};
   final stops = <String, (String, String)>{};
@@ -45,10 +46,13 @@ List<StretchQuery> stretchQueries(Iterable<Itinerary> journeys,
     final planned = it.base ?? it;
     final legs = planned.transitLegs.toList();
     DateTime minute(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
+    // On foot to the first stop.
+    final walk = planned.legs.takeWhile((l) => !l.transit).fold(Duration.zero, (d, l) => d + l.duration);
     for (final (k, ride) in legs.indexed) {
       if (ride.onBoard) continue;
-      // There from: when you set off, or when the ride before gets there.
-      final at = minute(k == 0 ? planned.start : legs[k - 1].plannedArrival);
+      // There from: when you can be, setting off now (or at the time
+      // chosen), or when the ride before gets there.
+      final at = minute(k == 0 ? (leave ?? now).add(walk) : legs[k - 1].plannedArrival);
       final end = minute(ride.planned).add(kStretchWindow * (k + 1));
       for (final bus in [ride, for (final a in ride.alternatives) a.ride]) {
         final a = bus.fromStopId, b = bus.toStopId, line = bus.routeShortName;
@@ -123,7 +127,7 @@ Leg _ride(Leg like, TramiteRow r, ({DateTime arrival, DateTime scheduled}) to) {
 
 /// The buses of the stretches ([rides], by [StretchQuery.key]) that [it]'s
 /// legs offer, by the leg's place among the planner's rides (see
-/// openJourney `extra`): for each, those of the stretches its own bus and
+/// withAllRides `extra`): for each, those of the stretches its own bus and
 /// its swipe's buses go over.
 Map<int, List<Leg>> tramiteRidesOf(Itinerary it, Map<String, List<Leg>> rides) {
   if (rides.isEmpty) return const {};

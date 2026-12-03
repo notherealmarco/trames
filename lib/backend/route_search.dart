@@ -218,6 +218,43 @@ class RouteSearch {
     return group(all, when: when);
   }
 
+  /// [all] without the journeys that make no sense next to another one
+  /// listed: the same lines (as many rides, each with a line in common, its
+  /// own or one its swipe offers from that stop: "60/66" and "60", "1/2 > 3/4"
+  /// and "1 > 3"), boarded somewhere else, more walking (its stops farther
+  /// away) and arriving no sooner. (Boarded at the same stops they share a
+  /// row: its later buses are a swipe away.) E.g. Nomentana/Regina Margherita to Jacopone, 19:46: the 60
+  /// from Porta Pia (7 min on foot, there at 20:54) next to the 66/60 from
+  /// the stop at hand (4 min, there at 20:17). Only journeys that make
+  /// their connections and are listed normally count against another.
+  List<Itinerary> _sensible(List<Itinerary> all) {
+    final lines = {
+      for (final it in all)
+        if (!it.walkOnly) it: [for (final ride in swipeLines(it)) {for (final t in ride) t.label}],
+    };
+    bool same(Itinerary a, Itinerary b) {
+      final x = lines[a]!, y = lines[b]!;
+      if (x.length != y.length) return false;
+      for (var k = 0; k < x.length; k++) {
+        if (x[k].intersection(y[k]).isEmpty) return false;
+      }
+      return true;
+    }
+
+    bool senseless(Itinerary it) {
+      if (it.walkOnly || it.legs.any((l) => l.onBoard)) return false;
+      for (final other in all) {
+        if (identical(other, it) || other.walkOnly || other.missedConnection || other.hiddenBecause != null) continue;
+        if (it.walkTime > other.walkTime && !it.end.isBefore(other.end) && !_interchangeable(it, other) && same(it, other)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    return [for (final it in all) if (!senseless(it)) it];
+  }
+
   /// Journeys by bus measured against walking the whole way (when the
   /// planner gives it): one that walks at most
   /// [WalkPolicy.pointlessWalkSaved] less is left out, one that walks less
@@ -541,27 +578,24 @@ class RouteSearch {
 
   /// Dedupe identical trips, group by line sequence, rank and tag.
   ///
-  /// [sectionOf] puts each journey in its list section (e.g. live or
-  /// scheduled, by how sure its buses' times are): a row only holds
-  /// journeys of one section, so every option you swipe to belongs where
-  /// the row is.
-  ///
   /// Arriving by a time ([when]) the order is the mirror: the journey that
   /// lets you leave latest first, and "fastest" is the shortest one.
-  List<RouteGroup> group(Iterable<Itinerary> all,
-      {String Function(Itinerary)? sectionOf, PlanTime when = const PlanTime()}) {
+  List<RouteGroup> group(Iterable<Itinerary> all, {PlanTime when = const PlanTime()}) {
     final order = when.arriveBy ? _byDeparture : _byArrival;
     final now = _clock().subtract(const Duration(minutes: 1));
     final unique = <String, Itinerary>{};
     for (var it in all) {
       // Whether it saves enough walking is worked out below, anew.
       if (it.hiddenBecause is LittleWalkSaved) it = it.unhidden();
-      // Its first ride has left: gone (unless it starts on the vehicle
-      // you're already on). Still to leave, but you can't be at its stop in
-      // time: listed as a missed connection, its next bus a swipe away.
-      if (it.start.isBefore(now) && !(it.legs.firstOrNull?.onBoard ?? false)) {
-        if (!it.lateForFirstRide(_clock())) continue;
-        it = it.withMissedConnection();
+      // You should have left already (unless it starts on the vehicle
+      // you're already on). Its first bus still to come: listed as it is,
+      // where it is (running, you may make it; it says you're late). Gone
+      // by: on the next bus of that ride you can catch, the rest fitted
+      // around it; left out when there is none.
+      if (it.start.isBefore(now) && !(it.legs.firstOrNull?.onBoard ?? false) && !it.lateForFirstRide(_clock())) {
+        final next = onNextBus(it, walks: walks, policy: policy, when: when, clock: _clock);
+        if (next == null) continue;
+        it = next;
       }
       // Same lines on the same vehicles = same trip, whatever the walking
       // around it. Walking the whole way is one option, whenever you leave.
@@ -576,20 +610,22 @@ class RouteSearch {
 
     // One row per way to go: a journey joins a row when it is
     // interchangeable with the row's first journey (each journey checked,
-    // not only the first of its line), in the same list section; journeys
+    // not only the first of its line), however sure its buses; journeys
     // under "show more" form their own rows. Walking the whole way is one
-    // option.
+    // option. One missing a connection joins the row of its lines, never
+    // ahead of one that works: those come first.
     final merged = <List<Itinerary>>[];
     // Judged after the dedupe: the version of a journey that is kept (shown
     // rather than under "show more", the one walking least) is judged.
-    for (final it in _worthTaking(unique.values)..sort(order)) {
+    int working(Itinerary a, Itinerary b) =>
+        a.missedConnection == b.missedConnection ? order(a, b) : (a.missedConnection ? 1 : -1);
+    for (final it in _sensible(_worthTaking(unique.values))..sort(working)) {
       final same = it.walkOnly
           ? null
           : merged
               .where((m) =>
                   !m.first.walkOnly &&
                   (m.first.hiddenBecause == null) == (it.hiddenBecause == null) &&
-                  sectionOf?.call(m.first) == sectionOf?.call(it) &&
                   _interchangeable(m.first, it))
               .firstOrNull;
       if (same == null) {

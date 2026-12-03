@@ -73,7 +73,6 @@
   "routeSectionOnFoot": "On foot",
   "routeSectionLive": "Live",
   "routeSectionScheduled": "Scheduled",
-  "routeSectionPredicted": "Predicted",
 
   "tagLeaveEarlier": "Leaving a bit earlier",
   "tagFastest": "Fastest",
@@ -88,6 +87,10 @@
   "itineraryLeave": "Leave {when}",
   "@itineraryLeave": {"description": "'when' is 'now' or 'in 5 min'.", "placeholders": {"when": {"type": "String"}}},
   "tooLateForFirstStop": "You can't reach the stop in time",
+  "nextBusIn": "the next one comes {when}",
+  "@nextBusIn": {"description": "After 'You can't reach the stop in time': the next bus of the same line. 'when' is 'now' or 'in 5 min'.", "placeholders": {"when": {"type": "String"}}},
+  "nextLineIn": "the next one, {line}, comes {when}",
+  "@nextLineIn": {"description": "As nextBusIn, the next bus being of another line.", "placeholders": {"line": {"type": "String"}, "when": {"type": "String"}}},
   "missedConnectionLive": "Missed connection",
   "rideAlreadyLeft": "The {line} at {time} has already left {stop}",
   "rideCancelled": "This ride is cancelled",

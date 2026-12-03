@@ -56,7 +56,7 @@ void main() {
       final groups = _search(WalkLiking.aBit).group([
         _walkAll,
         _bus(10, 6, trip: 'saves2', stop: _north(900)), // walks 16
-        _bus(9, 5, trip: 'saves4', stop: _north(1000)), // walks 14
+        _bus(9, 5, line: '92', trip: 'saves4', stop: _north(1000)), // walks 14 (another line: not beaten by saves6)
         _bus(7, 5, trip: 'saves6', stop: _north(1100)), // walks 12
       ]);
       final all = _rows(groups).expand((r) => r).toList();
@@ -129,7 +129,7 @@ void main() {
       final rows = _rows(_search(WalkLiking.notAtAll).group([
         _bus(4, 4, line: '3', trip: 'tram', stop: _north(900)),
         _bus(5, 4, line: '19L', trip: 'bus', stop: _north(900)), // same stop, another line: joins
-        _bus(6, 4, line: '3', trip: 'near', stop: _north(900 + 60)), // the same line 60 m away: a row of its own
+        _bus(6, 4, line: '8', trip: 'near', stop: _north(900 + 60)), // 60 m away: a row of its own
       ]));
       expect(rows, [
         ['tram', 'bus'],

@@ -70,11 +70,13 @@ void main() {
       expect(rows.map((r) => r.departure.tripId), ['late', 'next0', 'next1', 'next2']);
     });
 
-    test('the same bus under two trip ids, or one the swipe has at that minute: once', () {
+    test("a bus Transitous gave under another trip id is left out; two of Tramite's own board are both kept", () {
       final ride = _ride('known', 10, 40);
       final board = _board([_row('twice-a', 20), _row('twice-b', 20), _row('as known', 10), _row('later', 30)]);
       final rows = missingRides(ride, board, known: {'known'}, knownTimes: [_m(10)], notBefore: _m(0));
-      expect(rows.map((r) => r.departure.tripId), ['twice-a', 'later']);
+      // "as known" leaves when Transitous's 60 does: that bus. The two at
+      // 20 may be one bus twice on Tramite's board: Tramite's to fix.
+      expect(rows.map((r) => r.departure.tripId), ['twice-a', 'twice-b', 'later']);
     });
 
     test('a ride without a headsign: nothing (the way is unknown)', () {
@@ -82,6 +84,77 @@ void main() {
           mode: 'BUS', transit: true, start: _m(10), end: _m(40), fromName: '', toName: '', from: _nomentana, to: _pugliese,
           points: const [], distanceMeters: 0, routeShortName: '60', tripId: 'k', fromStopId: 'it-Lazio-Rome_71502');
       expect(missingRides(ride, _board([_row('late', 12)]), known: {}, notBefore: _m(0)), isEmpty);
+    });
+  });
+
+  group('asked as the list comes', () {
+    Itinerary journey(Leg ride) => Itinerary(start: ride.start, end: ride.end, transfers: 0, legs: [ride]);
+    test('one board per stop, one trip per bus, shared by the journeys over the same stretch', () async {
+      final boards = <String>[], trips = <String>[];
+      final a = journey(_ride('known', 10, 40)), b = journey(_ride('known2', 22, 52));
+      final rides = await tramiteRidesFor([a, b],
+          covers: (stop) => true,
+          departures: (stop) async {
+            boards.add(stop);
+            return _board([_row('known', 10), _row('known2', 22), _row('late', 12, sched: -50), _row('other way', 13, headsign: 'TERMINI')]);
+          },
+          trip: (id, stop) async {
+            trips.add(id);
+            return TramiteClient.parseTrip(_trip('late', 12, 27));
+          },
+          notBefore: _m(0));
+      expect(boards, ['it-Lazio-Rome_71502']);
+      expect(trips, ['20261202_x_it-Lazio-Rome_late']);
+      expect(rides.keys, [stretchOf(a.legs.single)]);
+      expect(rides.values.single.map((l) => l.tripId), ['late']);
+      expect(tramiteRidesOf(a, rides).map((k, l) => MapEntry(k, l.map((x) => x.tripId).toList())), {
+        0: ['late'],
+      });
+      expect(tramiteRidesOf(b, rides)[0]!.single.tripId, 'late', reason: 'the same stretch: the same buses');
+    });
+
+    test("only a bus of the same line at that minute stands for one of Tramite's", () async {
+      final mine = journey(_ride('known', 10, 40));
+      final other = journey(_ride('k66', 12, 44, line: '66', headsign: 'X'));
+      final rides = await tramiteRidesFor([mine, other],
+          covers: (stop) => true,
+          departures: (stop) async => _board([_row('late', 12, sched: -50)]),
+          trip: (id, stop) async => TramiteClient.parseTrip(_trip('late', 12, 27)),
+          notBefore: _m(0));
+      expect(rides[stretchOf(mine.legs.single)]!.single.tripId, 'late', reason: 'the 66 at 12 is not a 60');
+    });
+
+    test('a board or a trip Tramite fails to give: nothing from it, the rest still comes', () async {
+      final a = journey(_ride('known', 10, 40));
+      final rides = await tramiteRidesFor([a],
+          covers: (stop) => true,
+          departures: (stop) async => _board([_row('late', 12), _row('later', 14)]),
+          trip: (id, stop) async => id.endsWith('late') ? throw Exception('down') : TramiteClient.parseTrip(_trip('later', 14, 27)),
+          notBefore: _m(0));
+      expect(rides.values.single.map((l) => l.tripId), ['later']);
+      expect(
+          await tramiteRidesFor([a], covers: (stop) => true, departures: (stop) async => throw Exception('down'),
+              trip: (id, stop) async => null, notBefore: _m(0)),
+          isEmpty);
+    });
+
+    test('stops Tramite does not have, and rides on board, are not asked', () async {
+      var asked = 0;
+      final onBoard = Itinerary(
+          start: _m(10), end: _m(40), transfers: 0,
+          legs: [Leg(mode: 'BUS', transit: true, start: _m(10), end: _m(40), fromName: '', toName: '', from: _nomentana, to: _pugliese,
+              points: const [], distanceMeters: 0, routeShortName: '60', headsign: 'LGO PUGLIESE', tripId: 'k', onBoard: true,
+              fromStopId: 'it-Lazio-Rome_71502', toStopId: 'it-Lazio-Rome_71527')]);
+      final rides = await tramiteRidesFor([journey(_ride('known', 10, 40)), onBoard],
+          covers: (stop) => false,
+          departures: (stop) async {
+            asked++;
+            return const [];
+          },
+          trip: (id, stop) async => null,
+          notBefore: _m(0));
+      expect(rides, isEmpty);
+      expect(asked, 0);
     });
   });
 

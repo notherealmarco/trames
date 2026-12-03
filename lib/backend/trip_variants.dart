@@ -716,11 +716,11 @@ Itinerary _withSwipeRides(Itinerary it, Iterable<Itinerary> others, {Map<int, Li
 
 /// Per ride [it] takes: its line first, then the other lines its swipe
 /// offers boarded at the same stop (the planner's alternatives and the
-/// buses of [others], see [openJourney]), as a list row's split pill shows
-/// them: "60/90/62/66" when the 66 comes from another journey listed.
-/// Buses only Tramite's board has are known once the journey is opened.
-List<List<LineTag>> swipeLines(Itinerary it, Iterable<Itinerary> others) {
-  final more = _withSwipeRides(it, others).transitLegs.toList();
+/// buses of [others] and [extra], see [openJourney]), as a list row's
+/// split pill shows them: "60/90/62/66" when the 66 comes from another
+/// journey listed.
+List<List<LineTag>> swipeLines(Itinerary it, Iterable<Itinerary> others, {Map<int, List<Leg>> extra = const {}}) {
+  final more = _withSwipeRides(it, others, extra: extra).transitLegs.toList();
   final walked = it.walkSlots;
   final taken = it.transitLegs.toList();
   if (taken.length != more.length - walked.length) {

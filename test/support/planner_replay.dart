@@ -14,6 +14,7 @@ import 'package:roma_transit/backend/live_rides.dart';
 import 'package:roma_transit/backend/motis.dart';
 import 'package:roma_transit/backend/preferences.dart';
 import 'package:roma_transit/backend/route_search.dart';
+import 'package:roma_transit/backend/tramite_rides.dart';
 import 'package:roma_transit/backend/trip_variants.dart';
 import 'package:roma_transit/backend/walk_rules.dart';
 
@@ -121,6 +122,7 @@ late ({
   WalkCache walks,
   DateTime Function() clock,
   List<(Itinerary, LeftOut)> leftOut,
+  Map<int, List<Leg>> Function(Itinerary) extraOf,
 }) lastContext;
 
 String _hm(DateTime t) => t.toUtc().toIso8601String().substring(11, 16);
@@ -180,6 +182,16 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
       sectionOf: (it) => it.missedConnection ? '${kind(it)}|missed' : kind(it));
   final rows = [...listed.where((g) => !g.best.missedConnection), ...listed.where((g) => g.best.missedConnection)];
 
+  // The buses only Tramite's boards have, asked as the list comes (as the
+  // app does); a recording without the boards has none.
+  final tramite = TramiteClient(baseUrl: kTramiteUrlForTests, client: client);
+  final tramiteRides = await tramiteRidesFor([...its, for (final g in rows) ...g.options],
+      covers: (stop) => stop.startsWith('it-Lazio-Rome_'),
+      departures: (stop) => tramite.departures(stop),
+      trip: (id, stop) => tramite.trip(id, stopId: stop),
+      notBefore: at.subtract(const Duration(minutes: 1)));
+  Map<int, List<Leg>> extraOf(Itinerary it) => tramiteRidesOf(it, tramiteRides);
+
   Map<String, dynamic> journey(Itinerary it) {
     final out = <String, dynamic>{
       'rides': [for (final l in it.transitLegs) '${_ride(l)} ${certainty(l).name}'],
@@ -189,7 +201,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     };
     if (it.walkOnly) return out;
     // Opened as the app does, then moved to the live times as it does.
-    final v = openJourney(it, its, walks: walks, policy: policy, clock: clock);
+    final v = openJourney(it, its, extra: extraOf(it), walks: walks, policy: policy, clock: clock);
     out['swipe'] = [
       for (var s = 0; s < v.slotCount; s++)
         [for (var k = 0; k < v.variantCount(s); k++) v.isWalk(s, k) ? 'walk' : _ride(v.rideOf(s, k))],
@@ -203,7 +215,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     final jumps = <String>[];
     for (var s = 0; s < v.slotCount; s++) {
       for (var k = 0; k < v.variantCount(s); k++) {
-        final w = openJourney(it, its, walks: walks, policy: policy, clock: clock);
+        final w = openJourney(it, its, extra: extraOf(it), walks: walks, policy: policy, clock: clock);
         // Which bus (trip and timetable time, in UTC like the rest of the
         // snapshot: CI runs in UTC), not its time shown: that moves with
         // the live times.
@@ -230,8 +242,13 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return out;
   }
 
-  lastContext = (rows: rows, planned: its, liveOf: liveOf, walks: walks, clock: clock, leftOut: leftOut);
+  lastContext = (rows: rows, planned: its, liveOf: liveOf, walks: walks, clock: clock, leftOut: leftOut, extraOf: extraOf);
   return {
+    // Buses only Tramite's boards have, by stretch (when the boards were recorded).
+    if (tramiteRides.isNotEmpty)
+      'tramiteRides': {
+        for (final k in tramiteRides.keys.toList()..sort()) k: [for (final l in tramiteRides[k]!) _ride(l)],
+      },
     'rows': [
       for (final g in rows)
         {

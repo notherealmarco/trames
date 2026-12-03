@@ -42,7 +42,7 @@ void main() {
           for (final it in g.options) {
             if (it.walkOnly) continue;
             // Opened as the app does: at the live times at once.
-            TripVariants open() => openJourneyLive(it, ctx.planned, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
+            TripVariants open() => openJourneyLive(it, ctx.planned, ctx.liveOf, extra: ctx.extraOf(it), walks: ctx.walks, policy: policy, clock: ctx.clock);
             final opened = open();
             final all = [for (var s = 0; s < opened.slotCount; s++) opened.variantCount(s)].fold(0, (a, b) => a > b ? a : b);
             for (final deltas in [

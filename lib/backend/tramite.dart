@@ -226,6 +226,18 @@ class TramiteClient {
     return [for (final j in list) ?parseTrip(j)];
   }
 
+  /// A stop's departures within [window] (the stop board, one-shot).
+  Future<List<TramiteRow>> departures(String stopId, {Duration window = const Duration(minutes: 90)}) async =>
+      parseRows(await _get('/v1/stops/${Uri.encodeComponent(stopId)}/departures?window=${window.inMinutes}m'));
+
+  /// A whole trip with its times at every stop (one-shot). [lineId] and
+  /// [stopId] (a stop it calls at) let Tramite match a trip id of another
+  /// timetable version.
+  Future<TramiteTrip?> trip(String tripId, {String? lineId, String? stopId}) async {
+    final q = {'line': ?lineId, 'stop': ?stopId};
+    return parseTrip(await _get('/v1/trips/${Uri.encodeComponent(tripId)}${q.isEmpty ? '' : '?${Uri(queryParameters: q).query}'}'));
+  }
+
   /// Live buses of a line right now (line search, the line view's directions).
   Future<List<({Vehicle vehicle, String? color})>> lineVehicles(String lineId) async {
     final list = await _get('/v1/lines/${Uri.encodeComponent(lineId)}/vehicles') as List;

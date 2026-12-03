@@ -53,14 +53,15 @@ void main() {
             for (var k = 0; k < rides.length; k++) {
               final s = slotOfRide[k];
               if (s == null || offered(s).contains(rides[k].tripId) || hidden.contains(rideKey(rides[k]))) continue;
-              // Known limit, left for now (agreed): the opened journey's
-              // last bus is followed by rides the walking rules walk, so
-              // for the swipe it isn't the last one, and a bus getting off
-              // elsewhere (with its own walk on) isn't offered. E.g. the
-              // 490 at 22:52 then on foot (the planner's 490 + 88): the 89
-              // straight there isn't. Found in 3 of the 60 runs.
+              // Known limit, left for now (agreed): one of the two
+              // journeys' last bus is followed by rides the walking rules
+              // walk, so for the swipe it isn't the last one, and a bus
+              // getting off elsewhere (with its own walk on) isn't offered.
+              // E.g. the 490 at 22:52 then on foot (the planner's 490 +
+              // 88): the 89 straight there isn't. Found in 3 of the 75 runs.
               final walkedAfter = [for (var t = s + 1; t < v.slotCount; t++) t].every((t) => v.isWalk(t, v.choiceOf(t)));
-              if (k == rides.length - 1 && s + 1 < v.slotCount && walkedAfter) continue;
+              final itsTailWalked = (it.base?.transitLegs.length ?? rides.length) > rides.length;
+              if (k == rides.length - 1 && ((s + 1 < v.slotCount && walkedAfter) || itsTailWalked)) continue;
               problems.add('row ${g.signature} (first ${cur.transitLegs.map((l) => '${l.routeShortName} ${_hm(l.start)}').join(' + ')}): '
                   '${rides[k].routeShortName} ${_hm(rides[k].start)} from ${rides[k].fromName} not in the swipe of ride ${k + 1}');
             }

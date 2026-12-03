@@ -524,6 +524,7 @@ Itinerary withOtherJourneysRides(
   Iterable<Itinerary> others, {
   Map<int, Leg> riding = const {},
   Set<int> walked = const {},
+  Map<int, List<Leg>> extra = const {},
 }) {
   bool lastRide(List<Leg> legs, int i) => !legs.skip(i + 1).any((l) => l.transit);
   Leg? walkAt(List<Leg> legs, int i) => i >= 0 && i < legs.length && !legs[i].transit ? legs[i] : null;
@@ -597,6 +598,13 @@ Itinerary withOtherJourneysRides(
       buses.add(c.tripId);
       list.add((ride: sameLine ? c.ridingTo(r) : c, walkOn: sameStop || sameLine ? after : o.walkAfter));
     }
+    // Buses of this line from Tramite's board that the planner left out
+    // (see missingRides): from this stop to where this ride gets off.
+    for (final c in extra[rideOrdinal[i]] ?? const <Leg>[]) {
+      if (c.tripId == null || buses.contains(c.tripId) || !boardsAtSameStop(c, r) || !getsOffAtSameStop(c, r)) continue;
+      buses.add(c.tripId);
+      list.add((ride: c, walkOn: after));
+    }
   }
 
   // When: like the planner's own alternatives, a bus that some bus of the
@@ -644,10 +652,13 @@ Itinerary withOtherJourneysRides(
 /// [it] opened for swiping, with the buses of [others] added to its rides
 /// ([withOtherJourneysRides]): the same rides chosen, found by trip and
 /// timetable time (adding buses moves the positions), walked slots kept.
-/// Exactly as before when nothing is added.
+/// [extra]: more buses per ride (by its place among the planner's rides),
+/// e.g. those only Tramite's board has (see missingRides). Exactly as
+/// before when nothing is added.
 TripVariants openJourney(
   Itinerary it,
   Iterable<Itinerary> others, {
+  Map<int, List<Leg>> extra = const {},
   WalkCache? walks,
   WalkPolicy policy = kWalkPolicy,
   PlanTime when = const PlanTime(),
@@ -663,7 +674,7 @@ TripVariants openJourney(
       if (!walkedRides.contains(k)) riding[k] = now[u++];
     }
   }
-  final more = withOtherJourneysRides(base, others, riding: riding, walked: walkedRides);
+  final more = withOtherJourneysRides(base, others, riding: riding, walked: walkedRides, extra: extra);
   if (identical(more, base)) {
     return TripVariants(base,
         walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, policy: policy, when: when, clock: clock, hide: it.hiddenRides);

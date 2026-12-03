@@ -17,6 +17,7 @@ import 'backend/live_rides.dart';
 import 'backend/live_connection.dart';
 import 'backend/motis.dart' show MotisClient;
 import 'backend/route_search.dart';
+import 'backend/tramite_rides.dart';
 import 'backend/trip_variants.dart';
 import 'area_buses.dart';
 import 'attribution.dart';
@@ -2006,6 +2007,62 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _loadTripPaths(v.current);
     _drawSelected();
     _fetchTripWalks(v, all: true);
+    _addTramiteRides(v);
+  }
+
+  /// Buses of the open journey's lines that only Tramite's boards have
+  /// (Transitous leaves some out, e.g. a 60 an hour late): asked at the
+  /// stop of each ride the journey takes, then offered in the swipe, each
+  /// with when it gets off as Tramite says (see missingRides). One request
+  /// per ride, one per bus added (at most kMaxTramiteRidesPerRide).
+  Future<void> _addTramiteRides(TripVariants opened) async {
+    final it = opened.current;
+    final base = it.base ?? it;
+    final now = it.transitLegs.toList();
+    final walked = it.walkSlots;
+    if (now.length != base.transitLegs.length - walked.length) return;
+    final notBefore = DateTime.now().subtract(const Duration(minutes: 1));
+    final extra = <int, List<Leg>>{};
+    final asked = <Future<void>>[];
+    for (var k = 0, u = 0; k < base.transitLegs.length; k++) {
+      if (walked.contains(k)) continue;
+      final ride = now[u++];
+      final stop = ride.fromStopId;
+      if (ride.onBoard || stop == null || !tramite.covers(stop)) continue;
+      final offered = [
+        for (var i = 0; i < opened.variantCount(k); i++)
+          if (!opened.isWalk(k, i)) opened.rideOf(k, i),
+      ];
+      final slot = k;
+      asked.add(() async {
+        try {
+          final rows = missingRides(ride, await tramite.departures(stop),
+              known: {for (final l in offered) l.tripId},
+              knownTimes: [for (final l in offered) if (boardsAtSameStop(l, ride)) l.start],
+              notBefore: notBefore);
+          final legs = await Future.wait([
+            for (final r in rows)
+              tramite
+                  .trip(r.departure.backendTripId ?? r.departure.tripId!, stopId: stop)
+                  .then((t) => rideFromTramite(ride, r, t), onError: (_) => null),
+          ]);
+          final added = [for (final l in legs) ?l];
+          if (added.isNotEmpty) extra[slot] = added;
+        } catch (_) {
+          // No board: nothing added.
+        }
+      }());
+    }
+    await Future.wait(asked);
+    final v = variants;
+    // Still the same journey open (live updates rebuild it on the same base).
+    if (!mounted || extra.isEmpty || v == null || !identical(v.base, opened.base)) return;
+    final more = openJourney(v.current, _routeItineraries,
+        extra: extra, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
+    setState(() {
+      variants = more;
+      selected = more.current;
+    });
   }
 
   /// Fetches walking routes the trip shows estimated, and (with [all]) every

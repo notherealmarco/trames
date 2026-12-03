@@ -36,6 +36,13 @@ const kPlannerCases = <String, (LatLng, LatLng)>{
   'torpignattara_termini': (LatLng(41.8771, 12.5405), LatLng(41.9010, 12.5016)),
   'pinciano_nomentana': (LatLng(41.9140, 12.4920), LatLng(41.912588, 12.506382)),
   'balduina_venezia': (LatLng(41.9230, 12.4380), LatLng(41.8960, 12.4823)),
+  // Short ones (10-30 min on foot): walking the whole way is listed, so the
+  // walking-saved rule (WalkLiking.minWalkSaved) is at work.
+  'sanlorenzo_termini': (LatLng(41.8977, 12.5160), LatLng(41.9010, 12.5013)),
+  'esquilino_colosseo': (LatLng(41.8950, 12.5040), LatLng(41.8902, 12.4922)),
+  'bologna_policlinico': (LatLng(41.9133, 12.5203), LatLng(41.9066, 12.5110)),
+  'prati_popolo': (LatLng(41.9070, 12.4610), LatLng(41.9109, 12.4763)),
+  'trastevere_argentina': (LatLng(41.8890, 12.4700), LatLng(41.8955, 12.4768)),
 };
 
 void main() {

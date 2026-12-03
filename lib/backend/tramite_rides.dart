@@ -27,9 +27,11 @@ const kMaxStretchBoards = 45;
 /// The stretch boards to ask for [journeys] (the journeys listed), one per
 /// pair of stops a leg goes between (its own bus and the buses its swipe
 /// offers from the planner), on stops Tramite has ([covers]): the lines that
-/// do it, from the earliest of those legs' buses to the latest bus plus
-/// [kStretchWindow] per place in its journey, by the planner's times (to
-/// the minute: live times moving don't change what is asked). None for
+/// do it, from when the journey gets you to that stop (you set off, or the
+/// ride before gets there: a bus in between can be caught too) to the leg's
+/// bus plus [kStretchWindow] per place in its journey, the earliest and the
+/// latest of the journeys over it; by the planner's times (to the minute:
+/// live times moving don't change what is asked). None for
 /// journeys whose first bus leaves more than [kStretchesWithin] after
 /// [now]. At most [kMaxStretchBoards], those of the journeys listed first.
 List<StretchQuery> stretchQueries(Iterable<Itinerary> journeys,
@@ -40,11 +42,14 @@ List<StretchQuery> stretchQueries(Iterable<Itinerary> journeys,
   for (final it in journeys) {
     final first = it.transitLegs.firstOrNull;
     if (first == null || first.start.isAfter(now.add(kStretchesWithin))) continue;
-    final legs = (it.base ?? it).transitLegs.toList();
+    final planned = it.base ?? it;
+    final legs = planned.transitLegs.toList();
+    DateTime minute(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
     for (final (k, ride) in legs.indexed) {
       if (ride.onBoard) continue;
-      final at = DateTime.fromMillisecondsSinceEpoch(ride.planned.millisecondsSinceEpoch ~/ 60000 * 60000);
-      final end = at.add(kStretchWindow * (k + 1));
+      // There from: when you set off, or when the ride before gets there.
+      final at = minute(k == 0 ? planned.start : legs[k - 1].plannedArrival);
+      final end = minute(ride.planned).add(kStretchWindow * (k + 1));
       for (final bus in [ride, for (final a in ride.alternatives) a.ride]) {
         final a = bus.fromStopId, b = bus.toStopId, line = bus.routeShortName;
         // A ride told apart by its number (a train) is its own: no line to ask.

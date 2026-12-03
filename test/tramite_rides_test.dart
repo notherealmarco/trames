@@ -87,8 +87,8 @@ void main() {
       final qs = stretchQueries([it], covers: (_) => true, now: _m(0));
       expect({for (final q in qs) q.key: q.lines}, {'$_a>$_b': {'60', '66'}, '$_a>it-Lazio-Rome_71600': {'66'}});
       final q = qs.first;
-      expect(q.start, _m(5), reason: "from the leg's bus");
-      expect(q.window, const Duration(minutes: 30), reason: 'the first leg: 30 min past its bus');
+      expect(q.start, _m(0), reason: 'from when you set off');
+      expect(q.window, const Duration(minutes: 35), reason: 'the first leg: to 30 min past its bus (5)');
       expect(q.perLine, 2);
     });
 
@@ -101,16 +101,16 @@ void main() {
         _walk(40, 42),
       ]);
       final qs = {for (final q in stretchQueries([it], covers: (_) => true, now: _m(0))) q.key: q};
-      expect(qs['it-Lazio-Rome_Y>$_b']!.start, _m(15));
-      expect(qs['it-Lazio-Rome_Y>$_b']!.window, const Duration(minutes: 60));
+      expect(qs['it-Lazio-Rome_Y>$_b']!.start, _m(10), reason: 'from when the ride before gets there');
+      expect(qs['it-Lazio-Rome_Y>$_b']!.window, const Duration(minutes: 65), reason: 'to 60 min past its bus (15)');
     });
 
-    test('journeys over the same stretch share it: from the earliest bus to the latest, plus its window', () {
+    test('journeys over the same stretch share it: from the earliest to the latest, plus its window', () {
       final early = _journey([_walk(0, 4), _ride('a', 5, 35), _walk(35, 38)]);
       final late = _journey([_walk(10, 14), _ride('b', 20, 50), _walk(50, 53)]);
       final q = stretchQueries([early, late], covers: (_) => true, now: _m(0)).single;
-      expect(q.start, _m(5));
-      expect(q.window, const Duration(minutes: 45), reason: 'to 20 + 30');
+      expect(q.start, _m(0));
+      expect(q.window, const Duration(minutes: 50), reason: 'to 20 + 30');
     });
 
     test('none for a journey leaving in more than an hour, a bus you are on, or stops Tramite lacks', () {

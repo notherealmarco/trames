@@ -584,10 +584,7 @@
       "MEB1@09:38[56082_1000000103055_36720_4] it-Lazio-Rome_BP14>it-Lazio-Rome_BP25",
       "336@09:50[0#1392-5] it-Lazio-Rome_81846>it-Lazio-Rome_71511"
      ],
-     "openedLiveMissed": false,
-     "swipeJumps": [
-      "slot 1: asked 83[0#3427-7@2026-12-03T11:10:00.000], got 336[0#1399-8@2026-12-03T11:12:00.000]"
-     ]
+     "openedLiveMissed": false
     }
    ]
   },
@@ -1107,10 +1104,7 @@
      "openedLive": [
       "MEB1@09:56[56082_1000000103055_37800_8] it-Lazio-Rome_BP14>it-Lazio-Rome_BP25"
      ],
-     "openedLiveMissed": false,
-     "swipeJumps": [
-      "slot 1: asked 83[0#3424-5@2026-12-03T10:52:00.000], got 88[0#3629-8@2026-12-03T10:52:00.000]"
-     ]
+     "openedLiveMissed": false
     }
    ]
   },

@@ -66,20 +66,23 @@ class TripVariants {
       final cap = policy.maxRideWalk;
       final longWalk = cap != null && _estimate(leg.from, leg.to).$1 > cap;
       bool keep(Leg ride) => pinned || longWalk || ride.duration > policy.hideRidesUpTo;
+      // A ride in use ([alwaysOffer]) is offered whatever the filters: gone,
+      // can't be made any more, or too short at its live times (the 83 at
+      // Conca d'Oro, 2 min by the timetable, 48 s live). Only [hide] takes
+      // it out, for the live bus it stands in for (see applyLiveTimes).
+      bool inUse(Leg ride) => alwaysOffer.contains(rideKey(ride));
       String bus(Leg ride) => ride.tripId ?? '${ride.routeShortName ?? ride.mode}@${ride.start}';
       // One entry per bus: the planner may list the same bus getting off at
       // different stops (see [_whereToGetOff]); the journey's own bus may
       // be among them.
       final ownBus = bus(leg);
       final versions = <String, List<List<Leg>>>{};
-      if (keep(leg) && !hide.contains(rideKey(leg))) versions[ownBus] = [base.legs.sublist(start, end + 1)];
+      if ((keep(leg) || inUse(leg)) && !hide.contains(rideKey(leg))) versions[ownBus] = [base.legs.sublist(start, end + 1)];
       for (final alt in leg.alternatives) {
-        // The rides in use ([alwaysOffer]) stay even when you can't make
-        // them any more: the user picked one, the leg says it's gone.
-        if (pinned || !keep(alt.ride) || hide.contains(rideKey(alt.ride))) continue;
-        if (!alt.reachableFrom(now) && !alwaysOffer.contains(rideKey(alt.ride))) continue;
+        if (pinned || hide.contains(rideKey(alt.ride))) continue;
+        if (!inUse(alt.ride) && (!keep(alt.ride) || !alt.reachableFrom(now))) continue;
         final b = bus(alt.ride);
-        if (b == ownBus && !keep(leg)) continue; // a hidden ride's bus isn't offered
+        if (b == ownBus && !keep(leg) && !inUse(alt.ride)) continue; // a hidden ride's bus isn't offered
         (versions[b] ??= []).add(alt.legs);
       }
       final picked = {for (final e in versions.entries) e.key: e.value.reduce(_whereToGetOff)};
@@ -244,6 +247,44 @@ class TripVariants {
 
   /// The ride a slot would use for a ride [variant] (for labels).
   Leg rideOf(int slot, int variant) => _slots[slot].variants[variant].firstWhere((l) => l.transit);
+
+  /// Where [ride] is among [slot]'s rides: the same bus at the same
+  /// timetable time ([rideKey]), else the same bus (another version of it,
+  /// e.g. boarded a stop further on); null when [slot] doesn't offer it.
+  /// The one way a ride is found again when the variants are rebuilt: by
+  /// what it is, never by its position, which moves when buses come and go.
+  int? variantOfRide(int slot, Leg ride) {
+    final rides = _slots[slot].variants.length;
+    for (var v = 0; v < rides; v++) {
+      if (rideKey(rideOf(slot, v)) == rideKey(ride)) return v;
+    }
+    if (ride.tripId == null) return null;
+    for (var v = 0; v < rides; v++) {
+      if (rideOf(slot, v).tripId == ride.tripId) return v;
+    }
+    return null;
+  }
+
+  /// [now]'s choices on these variants: each slot on the ride [now] takes
+  /// ([variantOfRide]) or walked where [now] walks it; slots whose ride
+  /// isn't offered keep [choices]' own. [now] is a journey on the same
+  /// planner rides (its [Itinerary.walkSlots] among them).
+  List<int> choicesOf(Itinerary now) {
+    final choice = choices;
+    final used = now.transitLegs.toList();
+    if (used.length != slotCount - now.walkSlots.length) return choice;
+    var u = 0;
+    for (var s = 0; s < slotCount; s++) {
+      // Walked: walking, wherever it now stands among the variants (the
+      // constructor may have fallen back to a ride when its mix didn't work).
+      if (now.walkSlots.contains(s)) {
+        choice[s] = walkIndex(s) ?? choice[s];
+        continue;
+      }
+      if (variantOfRide(s, used[u++]) case final v?) choice[s] = v;
+    }
+    return choice;
+  }
 
   /// Walking time of [slot] alone (fetched route, else estimate).
   Duration walkDurationOf(int slot) {
@@ -713,39 +754,19 @@ TripVariants openJourney(
 }) {
   final base = it.base ?? it;
   final more = _withSwipeRides(it, others, extra: extra);
-  if (identical(more, base)) {
-    return TripVariants(base,
-        walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, policy: policy, when: when, clock: clock, hide: it.hiddenRides);
-  }
-  // Not [Itinerary.rideChoices]: those are positions among the buses
-  // before any was added (walking among them too): the rides are matched
-  // below, walked slots come from [Itinerary.walkSlots].
-  final used = it.transitLegs.toList();
+  // [Itinerary.rideChoices] are positions among the buses as they were
+  // listed (adding buses, or one gone since, moves them): only a fallback,
+  // the rides are found by what they are.
   final tv = TripVariants(more,
       walks: walks,
       walkSlots: it.walkSlots,
+      choices: identical(more, base) ? it.rideChoices : null,
       policy: policy,
       when: when,
       clock: clock,
-      alwaysOffer: {for (final l in used) rideKey(l)},
+      alwaysOffer: {for (final l in it.transitLegs) rideKey(l)},
       hide: it.hiddenRides);
-  if (used.length != tv.slotCount - it.walkSlots.length) return tv;
-  final choice = tv.choices;
-  var u = 0;
-  for (var s = 0; s < tv.slotCount; s++) {
-    // Walked: walking, wherever it now stands among the variants (the
-    // constructor may have fallen back to a ride when its mix didn't work).
-    if (it.walkSlots.contains(s)) {
-      choice[s] = tv.walkIndex(s) ?? choice[s];
-      continue;
-    }
-    final ride = used[u++];
-    final rides = tv.variantCount(s) - (tv.walkIndex(s) == null ? 0 : 1);
-    for (var v = 0; v < rides; v++) {
-      if (tv.rideOf(s, v).tripId == ride.tripId && tv.rideOf(s, v).planned == ride.planned) choice[s] = v;
-    }
-  }
-  tv.restore(choice);
+  tv.restore(tv.choicesOf(it));
   return tv;
 }
 
@@ -762,29 +783,14 @@ TripVariants variantsFor(
   PlanTime when = const PlanTime(),
   DateTime Function()? clock,
 }) {
-  final used = now.transitLegs.toList();
   final tv = TripVariants(now.base ?? now,
       walks: walks,
       walkSlots: now.walkSlots,
       policy: policy,
       when: when,
       clock: clock,
-      alwaysOffer: {for (final l in used) rideKey(l)},
+      alwaysOffer: {for (final l in now.transitLegs) rideKey(l)},
       hide: now.hiddenRides);
-  if (used.length != tv.slotCount - now.walkSlots.length) return tv;
-  final choice = tv.choices;
-  var u = 0;
-  for (var s = 0; s < tv.slotCount; s++) {
-    if (now.walkSlots.contains(s)) {
-      choice[s] = tv.walkIndex(s) ?? choice[s];
-      continue;
-    }
-    final ride = used[u++];
-    final rides = tv.variantCount(s) - (tv.walkIndex(s) == null ? 0 : 1);
-    for (var v = 0; v < rides; v++) {
-      if (tv.rideOf(s, v).tripId == ride.tripId && tv.rideOf(s, v).planned == ride.planned) choice[s] = v;
-    }
-  }
-  tv.restore(choice);
+  tv.restore(tv.choicesOf(now));
   return tv;
 }

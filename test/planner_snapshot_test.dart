@@ -69,6 +69,20 @@ void main() {
         final again = await runPipeline(ReplayClient(c.calls, c.failed), c.from, c.to, c.at, liking: liking);
         expect(diff(snap, again), isEmpty, reason: 'the same replay must give the same result');
         if (noLive.isNotEmpty) snap['liveNotRecorded'] = noLive.toList()..sort();
+        // A swipe lands on the bus asked for, always: a jump is a bug, never
+        // a snapshot to keep.
+        final jumps = <String>[];
+        void findJumps(Object? x) {
+          if (x is Map) {
+            if (x['swipeJumps'] case final List j) jumps.addAll(['${x['rides']}', ...j.map((e) => '  $e')]);
+            x.values.forEach(findJumps);
+          } else if (x is List) {
+            x.forEach(findJumps);
+          }
+        }
+
+        findJumps(snap);
+        expect(jumps, isEmpty, reason: 'swiping jumps to another bus:\n${jumps.take(12).join('\n')}');
 
         final golden = File(f.path.replaceAll('.json.gz', '.${liking.name}.golden.json'));
         final text = const JsonEncoder.withIndent(' ').convert(snap);

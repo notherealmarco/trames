@@ -27,6 +27,27 @@ void main() {
         legs: [_walk(0, 4), _ride('88', 'a', 4, 10, alts: first), _walk(10, 12), _ride('60', 'b', 15, 40, alts: second), _walk(40, 43)],
       );
 
+  test('the bus a journey takes stays offered and chosen when its live times make it too short to offer', () {
+    // The 61 takes 2 min by the timetable: offered, and swiped to. Live, it
+    // takes 0 min (the 83 at Conca d'Oro: 48 s): a ride that short isn't
+    // offered, but the one in use stays, chosen, not the bus after it.
+    Itinerary withSecond(int end61) => base(second: [
+          LegAlternative([_walk(10, 13), _ride('61', 'd', 14, end61), _walk(end61, end61 + 5)]),
+          LegAlternative([_walk(10, 13), _ride('62', 'e', 16, 38), _walk(38, 41)]),
+        ]);
+    final v = TripVariants(clock: () => _t0, withSecond(16));
+    final k61 = [for (var k = 0; k < v.variantCount(1); k++) k].firstWhere((k) => !v.isWalk(1, k) && v.rideOf(1, k).tripId == 'd');
+    expect(v.choose(1, k61), isTrue);
+    final live = withSecond(14);
+    expect(TripVariants(clock: () => _t0, live).variantCount(1), 2, reason: 'a 0-min 61 is not offered to swipe to');
+    final ridden = v.current.legs.map((l) => l.tripId == 'd' ? live.legs[3].alternatives.first.ride : l).toList();
+    final now = Itinerary(
+        start: v.current.start, end: v.current.end, transfers: 1, legs: ridden, base: live, rideChoices: v.current.rideChoices);
+    final w = variantsFor(now, clock: () => _t0);
+    expect(w.rideOf(1, w.choiceOf(1)).tripId, 'd');
+    expect(w.current.transitLegs.last.tripId, 'd');
+  });
+
   test('variant 0 reproduces the original trip', () {
     final v = TripVariants(clock: () => _t0, base());
     expect(v.slotCount, 2);

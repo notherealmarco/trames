@@ -204,10 +204,14 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     for (var s = 0; s < v.slotCount; s++) {
       for (var k = 0; k < v.variantCount(s); k++) {
         final w = openJourney(it, its, walks: walks, policy: policy, clock: clock);
-        // Which bus (trip and timetable time), not its time shown: that
-        // moves with the live times.
-        String name(TripVariants t, int slot, int i) =>
-            t.isWalk(slot, i) ? 'walk' : '${t.rideOf(slot, i).routeShortName}[${rideKey(t.rideOf(slot, i))}]';
+        // Which bus (trip and timetable time, in UTC like the rest of the
+        // snapshot: CI runs in UTC), not its time shown: that moves with
+        // the live times.
+        String name(TripVariants t, int slot, int i) {
+          if (t.isWalk(slot, i)) return 'walk';
+          final r = t.rideOf(slot, i);
+          return '${r.routeShortName}[${r.tripId}@${r.planned.toUtc().toIso8601String()}]';
+        }
         final asked = name(w, s, k);
         w.choose(s, k);
         final after = applyLiveTimes(w.current, liveOf, walks: walks, policy: policy, clock: clock, pinned: {s});

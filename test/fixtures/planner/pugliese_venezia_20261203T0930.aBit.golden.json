@@ -385,13 +385,11 @@
      ],
      "opened": [
       "337@10:06[0#1407-7] it-Lazio-Rome_78003>it-Lazio-Rome_71576",
-      "MEB1@10:17[56083_1000000103055_40500_8] it-Lazio-Rome_BD25>it-Lazio-Rome_BD13",
-      "51@10:35[0#2135-7] it-Lazio-Rome_70340>it-Lazio-Rome_30787"
+      "MEB1@10:17[56083_1000000103055_40500_8] it-Lazio-Rome_BD25>it-Lazio-Rome_BD13"
      ],
      "openedLive": [
       "337@10:06[0#1407-7] it-Lazio-Rome_78003>it-Lazio-Rome_71576",
-      "MEB1@10:17[56083_1000000103055_40500_8] it-Lazio-Rome_BD25>it-Lazio-Rome_BD13",
-      "51@10:35[0#2135-7] it-Lazio-Rome_70340>it-Lazio-Rome_30787"
+      "MEB1@10:17[56083_1000000103055_40500_8] it-Lazio-Rome_BD25>it-Lazio-Rome_BD13"
      ],
      "openedLiveMissed": false,
      "brokenConnection": true

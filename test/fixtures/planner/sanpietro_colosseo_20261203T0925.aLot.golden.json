@@ -17,16 +17,17 @@
      "swipe": [
       [
        "916@09:40[0#3850-6] it-Lazio-Rome_70100>it-Lazio-Rome_74562",
+       "46@09:41[0#4722-7] it-Lazio-Rome_70100>it-Lazio-Rome_30946",
        "64@09:45[0#4794-12] it-Lazio-Rome_70100>it-Lazio-Rome_70079",
        "64@09:52[0#4798-12] it-Lazio-Rome_70100>it-Lazio-Rome_70079",
        "64@10:15[0#4801-12] it-Lazio-Rome_70100>it-Lazio-Rome_70079"
       ]
      ],
      "opened": [
-      "916@09:40[0#3850-6] it-Lazio-Rome_70100>it-Lazio-Rome_74562"
+      "46@09:41[0#4722-7] it-Lazio-Rome_70100>it-Lazio-Rome_30946"
      ],
      "openedLive": [
-      "916@09:44[0#3850-6] it-Lazio-Rome_70100>it-Lazio-Rome_74562"
+      "46@09:41[0#4722-7] it-Lazio-Rome_70100>it-Lazio-Rome_30946"
      ],
      "openedLiveMissed": false
     },

@@ -194,12 +194,7 @@ Itinerary applyLiveTimes(
   var tv = variants();
 
   int rideCount(int slot) => tv.variantCount(slot) - (tv.walkIndex(slot) == null ? 0 : 1);
-  int? variantOf(int slot, Leg ride) {
-    for (var v = 0; v < rideCount(slot); v++) {
-      if (tv.rideOf(slot, v).tripId == ride.tripId && tv.rideOf(slot, v).planned == ride.planned) return v;
-    }
-    return null;
-  }
+  int? variantOf(int slot, Leg ride) => tv.variantOfRide(slot, ride);
 
   // Which buses a ride can swap to changes with the live times (a late one
   // can be caught again, another has left): keep the rides [it] uses, not

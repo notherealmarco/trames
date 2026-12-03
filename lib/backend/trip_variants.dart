@@ -565,9 +565,12 @@ Itinerary withOtherJourneysRides(
     // The bus the journey takes for this ride (the planner's, or one of its
     // alternatives, e.g. an earlier bus from another stop at live times).
     final using = riding[rideOrdinal[i]];
-    final alt = using == null || using.tripId == r0.tripId
+    // By bus and stop: the same bus may be an alternative from another
+    // stop (the 81 boarded at Cola di Rienzo/Catone instead of Crescenzio/
+    // Risorgimento).
+    final alt = using == null || (using.tripId == r0.tripId && boardsAtSameStop(using, r0))
         ? null
-        : r0.alternatives.where((a) => a.ride.tripId == using.tripId).firstOrNull;
+        : r0.alternatives.where((a) => a.ride.tripId == using.tripId && boardsAtSameStop(a.ride, using)).firstOrNull;
     final r = alt?.ride ?? r0;
     walkTo[i] = alt == null ? walkAt(legs, i - 1) : walkAt(alt.legs, 0);
     walkFrom[i] = alt == null ? walkAt(legs, i + 1) : walkAt(alt.legs, alt.legs.length - 1);

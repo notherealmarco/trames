@@ -34,6 +34,9 @@ import 'walk_rules.dart';
 /// A ride's identity across live updates: its trip and timetable time.
 String rideKey(Leg ride) => '${ride.tripId}@${ride.planned.toIso8601String()}';
 
+/// [t]'s minute (as shown, "11:56"), as a number to compare.
+int _minute(DateTime t) => t.millisecondsSinceEpoch ~/ 60000;
+
 class TripVariants {
   TripVariants(
     this.base, {
@@ -89,9 +92,11 @@ class TripVariants {
       final own = picked[ownBus];
       if (own != null && !identical(own, versions[ownBus]!.first)) _ownStopMoved = true;
       final rides = picked.values.toList();
-      // By departure: swiping left is sooner, right later (ties keep the
-      // planner's order). Walking stays last.
-      DateTime departs(List<Leg> v) => v.firstWhere((l) => l.transit).start;
+      // By departure, to the minute shown: swiping left is sooner, right
+      // later. Buses shown at the same minute keep the planner's order, so
+      // a forecast moving by a few seconds doesn't swap them under your
+      // finger. Walking stays last.
+      int departs(List<Leg> v) => _minute(v.firstWhere((l) => l.transit).start);
       final order = [for (var k = 0; k < rides.length; k++) k]
         ..sort((a, b) {
           final c = departs(rides[a]).compareTo(departs(rides[b]));

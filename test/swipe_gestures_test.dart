@@ -1,8 +1,9 @@
 // Swiping on the recorded real searches (test/fixtures/planner) as the app
 // does: every journey opened, then moved to the live times; on each of its
-// legs, swipes left and right, each followed by the walks being fetched and
-// a live update. Every swipe must land on the ride swiped to, and stay
-// there: a ride you picked is never changed for you.
+// legs, swipes left and right (a few, and all the way to the last dot and
+// back to the first), each followed by the walks being fetched and a live
+// update. Every swipe must land on the ride swiped to, and stay there: a
+// ride you picked is never changed for you.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -40,25 +41,32 @@ void main() {
         for (final g in ctx.rows) {
           for (final it in g.options) {
             if (it.walkOnly) continue;
+            // Opened as the app does: at the live times at once.
+            TripVariants open() => openJourneyLive(it, ctx.planned, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
+            final opened = open();
+            final all = [for (var s = 0; s < opened.slotCount; s++) opened.variantCount(s)].fold(0, (a, b) => a > b ? a : b);
             for (final deltas in [
               [-1, -1, -1],
               [1, 1, 1],
               [-1, 1],
               [1, -1],
+              // All the way right, then all the way left; and the other way.
+              [for (var k = 0; k < all; k++) 1, for (var k = 0; k < all; k++) -1],
+              [for (var k = 0; k < all; k++) -1, for (var k = 0; k < all; k++) 1],
             ]) {
-              // Opened as the app does: at the live times at once.
-              TripVariants open() => openJourneyLive(it, ctx.planned, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
-              final opened = open();
               for (var s = 0; s < opened.slotCount; s++) {
                 var w = open();
                 final pinned = <int>{};
                 for (final d in deltas) {
                   final target = w.choiceOf(s) + d;
-                  if (target < 0 || target >= w.variantCount(s)) break;
+                  if (target < 0 || target >= w.variantCount(s)) continue; // at the edge: nothing happens
                   final asked = id(w, s, target);
                   final before = dots(w, s);
-                  w.choose(s, target);
-                  pinned.add(s);
+                  // Pinned as _swapRide does: the slot, and those moved to
+                  // keep the connections (all others back when none works).
+                  final kept = w.choose(s, target);
+                  if (!kept) pinned.clear();
+                  pinned.addAll({s, if (kept) ...w.adapted});
                   // The walks fetched (as _fetchTripWalks does).
                   final missed = w.current.missedConnection;
                   w.refresh();
@@ -75,7 +83,7 @@ void main() {
           }
         }
         expect(problems, isEmpty, reason: problems.take(5).join('\n'));
-      }, timeout: const Timeout(Duration(minutes: 3)));
+      }, timeout: const Timeout(Duration(minutes: 10)));
     }
   }
 }

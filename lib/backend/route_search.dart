@@ -680,14 +680,31 @@ class RouteSearch {
   /// the same stop anyway, the last walks you on). So a row's lines are all
   /// caught at the same stops, e.g. the tram 3 and the 3L/19L from Bioparco
   /// (71849); the 60 and the 80 to Lgo Pugliese, from Nomentana/Regina
-  /// Margherita and Dalmazia 285 m apart, are two rows.
+  /// Margherita and Dalmazia 285 m apart, are two rows. A ride the walking
+  /// rules walk still counts (see [_rowRides]).
   bool _interchangeable(Itinerary a, Itinerary b) {
-    final ra = a.transitLegs.toList(), rb = b.transitLegs.toList();
+    final ra = _rowRides(a), rb = _rowRides(b);
     if (ra.isEmpty || ra.length != rb.length) return false;
     for (var i = 0; i < ra.length; i++) {
       if (!boardsAtSameStop(ra[i], rb[i])) return false;
     }
     return true;
+  }
+
+  /// The rides a journey's row is about: those it takes, and the planner's
+  /// ones the walking rules walk instead (still a stretch you may ride:
+  /// swiping offers that bus). "490, then on foot instead of the 90 from
+  /// Porta Pia" is not the 89 straight to Nizza/Regina Margherita, though
+  /// both board at C.so d'Italia/Po.
+  static List<Leg> _rowRides(Itinerary it) {
+    final base = it.base;
+    final taken = it.transitLegs.toList();
+    if (base == null || it.walkSlots.isEmpty) return taken;
+    final planned = base.transitLegs.toList();
+    if (taken.length != planned.length - it.walkSlots.length) return taken;
+    return [
+      for (var k = 0, u = 0; k < planned.length; k++) it.walkSlots.contains(k) ? planned[k] : taken[u++],
+    ];
   }
 
   static int _byArrival(Itinerary a, Itinerary b) {

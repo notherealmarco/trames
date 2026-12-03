@@ -576,34 +576,6 @@
       "792@19:10[0#3247-15] it-Lazio-Rome_75395>it-Lazio-Rome_72074"
      ],
      "openedLiveMissed": false
-    },
-    {
-     "rides": [
-      "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074 waiting"
-     ],
-     "start": "19:00",
-     "end": "20:04",
-     "missed": false,
-     "swipe": [
-      [
-       "792@19:10[0#3247-15] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
-       "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
-       "792@19:20[0#3251-15] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
-       "792@19:36[0#3252-16] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
-       "792@19:55[0#3256-15] it-Lazio-Rome_75395>it-Lazio-Rome_72074"
-      ],
-      [
-       "81@19:58[0#3351-13] it-Lazio-Rome_70392>it-Lazio-Rome_70393",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074"
-     ],
-     "openedLive": [
-      "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074"
-     ],
-     "openedLiveMissed": false
     }
    ]
   },
@@ -649,6 +621,43 @@
      "openedLive": [
       "REG 20731@19:25[0083_10083_0_v_1-20731-5625-0083_v_1-20731-5625-0083] it-trenitalia_08405>it-trenitalia_08408",
       "85@19:39[0#3458-13] it-Lazio-Rome_70411>it-Lazio-Rome_70416"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "792",
+   "section": "live",
+   "tags": [
+    "fewestChanges"
+   ],
+   "options": [
+    {
+     "rides": [
+      "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074 waiting"
+     ],
+     "start": "19:00",
+     "end": "20:04",
+     "missed": false,
+     "swipe": [
+      [
+       "792@19:10[0#3247-15] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
+       "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
+       "792@19:20[0#3251-15] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
+       "792@19:36[0#3252-16] it-Lazio-Rome_75395>it-Lazio-Rome_72074",
+       "792@19:55[0#3256-15] it-Lazio-Rome_75395>it-Lazio-Rome_72074"
+      ],
+      [
+       "81@19:58[0#3351-13] it-Lazio-Rome_70392>it-Lazio-Rome_70393",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074"
+     ],
+     "openedLive": [
+      "792@19:12[0#3246-7] it-Lazio-Rome_75395>it-Lazio-Rome_72074"
      ],
      "openedLiveMissed": false
     }

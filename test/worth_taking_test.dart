@@ -137,6 +137,27 @@ void main() {
       ]);
     });
 
+    test('a bus the walking rules walk still counts: "490, then on foot instead of the 90" is not the 89 straight there', () {
+      // Both board at the same stop; the 490's journey had the 90 after it,
+      // from Porta Pia, now walked.
+      final porta = _north(600);
+      final planned = _it([
+        _walk(0, 4, _home, _north(900)),
+        _ride('490', '490', 5, 9, _north(900), porta),
+        _walk(9, 10, porta, porta),
+        _ride('90', '90', 11, 13, porta, _north(50)),
+        _walk(13, 14, _north(50), _dest),
+      ]);
+      final walked = Itinerary(
+          start: _m(0), end: _m(16), transfers: 0, base: planned, walkSlots: {1},
+          legs: [planned.legs[0], planned.legs[1], _walk(9, 16, porta, _dest)]);
+      final rows = _rows(_search(WalkLiking.notAtAll).group([walked, _bus(4, 4, line: '89', trip: '89', stop: _north(900))]));
+      expect(rows, unorderedEquals([
+        ['490'],
+        ['89'],
+      ]));
+    });
+
     test("a row's pill lists only the lines boarded at the same stop", () {
       final it = _bus(4, 4, line: '3', trip: 'tram', stop: _north(900));
       final ride = it.legs[1];

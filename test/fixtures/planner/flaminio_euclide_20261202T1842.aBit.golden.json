@@ -41,7 +41,75 @@
       "RVURB@18:54[160_8982150] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
      ],
      "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "982",
+   "section": "scheduled",
+   "tags": [],
+   "options": [
+    {
+     "rides": [
+      "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226 noBus"
+     ],
+     "start": "18:52",
+     "end": "19:12",
+     "missed": false,
+     "swipe": [
+      [
+       "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@19:08[101929982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@19:40[101954982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@20:32[102051982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@21:02[102122982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@21:29[102152982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
+     ],
+     "openedLive": [
+      "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
+     ],
+     "openedLiveMissed": false
     },
+    {
+     "rides": [
+      "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226 scheduled"
+     ],
+     "start": "19:58",
+     "end": "20:22",
+     "missed": false,
+     "swipe": [
+      [
+       "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@19:09[101929982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@19:40[101954982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@20:32[102051982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@21:02[102122982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "982@21:29[102152982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
+     ],
+     "openedLive": [
+      "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
+   "signature": "RVURB",
+   "section": "scheduled",
+   "tags": [],
+   "options": [
     {
      "rides": [
       "RVURB@19:06[160_8982152] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE scheduled"
@@ -157,67 +225,6 @@
      ],
      "openedLive": [
       "RVURB@19:52[160_8982158] it-Lazio-Cotral-Ferrovie_RN_FLAMINIO>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
-   "signature": "982",
-   "section": "scheduled",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226 noBus"
-     ],
-     "start": "18:52",
-     "end": "19:12",
-     "missed": false,
-     "swipe": [
-      [
-       "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@19:08[101929982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@19:40[101954982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@20:32[102051982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@21:02[102122982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@21:29[102152982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
-     ],
-     "openedLive": [
-      "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
-     ],
-     "openedLiveMissed": false
-    },
-    {
-     "rides": [
-      "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226 scheduled"
-     ],
-     "start": "19:58",
-     "end": "20:22",
-     "missed": false,
-     "swipe": [
-      [
-       "982@19:00[101904982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@19:09[101929982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@19:40[101954982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@20:32[102051982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@21:02[102122982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "982@21:29[102152982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
-     ],
-     "openedLive": [
-      "982@20:06[102021982R66515] it-Lazio-Rome_70039>it-Lazio-Rome_70226"
      ],
      "openedLiveMissed": false
     }

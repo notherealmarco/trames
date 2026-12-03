@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:roma_transit/backend/backend.dart';
 import 'package:roma_transit/backend/live_rides.dart';
 import 'package:roma_transit/backend/preferences.dart';
 import 'package:roma_transit/backend/trip_variants.dart';
@@ -33,10 +34,9 @@ void main() {
           var v = openJourney(g.best, ctx.planned, walks: ctx.walks, policy: policy, clock: ctx.clock);
           final now = applyLiveTimes(v.current, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
           if (!identical(now, v.current)) v = variantsFor(now, walks: ctx.walks, policy: policy, clock: ctx.clock);
-          // Each ride shown in the opened journey and its swipe slot (a
-          // ride the planner had and the walking rules walk has a slot too).
+          // One swipe slot per ride of the planner's journey, walked ones
+          // included (rows are formed on those, see RouteSearch.group).
           final cur = v.current;
-          final slotOfRide = [for (var i = 0; i < cur.legs.length; i++) if (cur.legs[i].transit) v.slotOfLeg(i)];
           Set<String?> offered(int s) => {
                 for (var k = 0; k < v.variantCount(s); k++)
                   if (!v.isWalk(s, k)) v.rideOf(s, k).tripId,
@@ -45,25 +45,24 @@ void main() {
           // offered on purpose (see duplicateWindow): that bus is.
           final hidden = cur.hiddenRides;
           for (final it in g.options.skip(1)) {
-            final rides = it.transitLegs.toList();
-            if (rides.length != slotOfRide.length) {
-              problems.add('row ${g.signature}: ${rides.length} rides, the opened first has ${slotOfRide.length}');
+            // Its rides by slot: taken, or (walked) null.
+            final taken = it.transitLegs.toList();
+            final planned = (it.base ?? it).transitLegs.length;
+            final bySlot = <Leg?>[
+              for (var k = 0, u = 0; k < planned; k++) it.walkSlots.contains(k) ? null : (u < taken.length ? taken[u++] : null),
+            ];
+            if (bySlot.length != v.slotCount) {
+              problems.add('row ${g.signature}: ${bySlot.length} rides, the opened first has ${v.slotCount}');
               continue;
             }
-            for (var k = 0; k < rides.length; k++) {
-              final s = slotOfRide[k];
-              if (s == null || offered(s).contains(rides[k].tripId) || hidden.contains(rideKey(rides[k]))) continue;
-              // Known limit, left for now (agreed): one of the two
-              // journeys' last bus is followed by rides the walking rules
-              // walk, so for the swipe it isn't the last one, and a bus
-              // getting off elsewhere (with its own walk on) isn't offered.
-              // E.g. the 490 at 22:52 then on foot (the planner's 490 +
-              // 88): the 89 straight there isn't. Found in 3 of the 75 runs.
-              final walkedAfter = [for (var t = s + 1; t < v.slotCount; t++) t].every((t) => v.isWalk(t, v.choiceOf(t)));
-              final itsTailWalked = (it.base?.transitLegs.length ?? rides.length) > rides.length;
-              if (k == rides.length - 1 && ((s + 1 < v.slotCount && walkedAfter) || itsTailWalked)) continue;
+            for (var s = 0; s < bySlot.length; s++) {
+              final ride = bySlot[s];
+              final ok = ride == null
+                  ? v.walkIndex(s) != null
+                  : offered(s).contains(ride.tripId) || hidden.contains(rideKey(ride));
+              if (ok) continue;
               problems.add('row ${g.signature} (first ${cur.transitLegs.map((l) => '${l.routeShortName} ${_hm(l.start)}').join(' + ')}): '
-                  '${rides[k].routeShortName} ${_hm(rides[k].start)} from ${rides[k].fromName} not in the swipe of ride ${k + 1}');
+                  '${ride == null ? 'walking' : '${ride.routeShortName} ${_hm(ride.start)} from ${ride.fromName}'} not in the swipe of ride ${s + 1}');
             }
           }
         }

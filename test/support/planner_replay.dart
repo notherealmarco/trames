@@ -216,7 +216,8 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return 'scheduled';
   }
 
-  final listed = search.group(liveJourneys(journeys, liveOf, walks: walks, policy: policy, clock: clock, sureness: sureness));
+  final listed = search.group(liveJourneys(journeys, liveOf, walks: walks, policy: policy, clock: clock, sureness: sureness),
+      sureness: sureness);
   final rows = [...listed.where((g) => !g.best.missedConnection), ...listed.where((g) => g.best.missedConnection)];
 
   Map<String, dynamic> journey(Itinerary it) {

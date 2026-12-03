@@ -461,6 +461,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       liveJourneys(_journeys, _liveOf,
           walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, sureness: _sureness),
       when: _planWhen,
+      sureness: _sureness,
     );
     return [...groups.where((g) => !g.best.missedConnection), ...groups.where((g) => g.best.missedConnection)];
   }
@@ -2995,6 +2996,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                         switch (hidden[j].hiddenBecause!) {
                           StayOnReason r => context.l10n.hiddenJourneyReason(lineName(r.line), hm(r.arrival), r.changesSaved),
                           LittleWalkSaved r => context.l10n.littleWalkSavedReason(r.walk.inMinutes, r.saved.inMinutes), // as the list shows minutes
+                          MoreChangesThanLive r => context.l10n.moreChangesThanLiveReason(r.lines, hm(r.arrival), r.changesSaved),
                         },
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
                       ),

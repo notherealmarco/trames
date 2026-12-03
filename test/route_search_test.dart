@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:roma_transit/backend/backend.dart';
+import 'package:roma_transit/backend/preferences.dart';
 import 'package:roma_transit/backend/route_search.dart';
 
 final _t0 = DateTime.now().add(const Duration(minutes: 5));
@@ -30,6 +31,7 @@ void main() {
   _reachTests();
   _missedTests();
   _sensibleTests();
+  _moreChangesThanLiveTests();
   test('merges profiles, dedupes the same trip, groups by line sequence and tags', () async {
     final fast = _it([_walk(0, 4), _ride('211', 'a', 4, 10), _ride('MEB', 'b', 12, 30), _walk(30, 34)]);
     final fastAgainMoreWalk = _it([_walk(0, 8), _ride('211', 'a', 4, 10), _ride('MEB', 'b', 12, 30), _walk(30, 40)]);
@@ -167,3 +169,41 @@ void _sensibleTests() {
 Leg ride2(String line, String trip, int a, int b, String stop) => Leg(
     mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '', from: _p, to: _p,
     points: const [], distanceMeters: 0, routeShortName: line, tripId: trip, fromStopId: stop);
+
+void _moreChangesThanLiveTests() {
+  // "Balanced" (a change costs max(5 min, 25% of the trip)), "a bit" of
+  // walking (5 min). The 60 straight there, all live: on foot 5 + 5 min,
+  // there at 40.
+  final search = RouteSearch(_FakePlanner(const []), rank: RoutePreference.balanced.rank, policy: WalkLiking.aBit.policy);
+  final live = _it([_walk(0, 5), _ride('60', 'f', 5, 35), _walk(35, 40)]);
+  // A then B, timetable only: one change more.
+  Itinerary change({int first = 3, int off = 33, int there = 37}) =>
+      _it([_walk(0, first), _ride('A', 'a', first, 15), _walk(15, 16), _ride('B', 'b', 18, off), _walk(off, there)]);
+  int onlyLive(Leg l) => l.tripId == 'f' ? 2 : 0;
+  HiddenReason? why(List<RouteGroup> groups, String trip) =>
+      groups.firstWhere((g) => g.best.transitLegs.first.tripId == trip).hiddenBecause;
+
+  test('one change more next to a journey all live, not worth it: under "show more", with why', () {
+    // There at 37, 3 min sooner where the change costs 10 (25% of 37 min);
+    // on foot 8 min, 2 less than the 60's 10.
+    final groups = search.group([live, change()], sureness: onlyLive);
+    final r = why(groups, 'a');
+    expect(r, isA<MoreChangesThanLive>());
+    expect(((r as MoreChangesThanLive).lines, r.arrival, r.changesSaved), ('60', _m(40), 1));
+    expect(why(groups, 'f'), isNull);
+    expect(groups, hasLength(2), reason: 'moved, never left out');
+  });
+
+  test('listed when it gets you there sooner than the change costs, or walks enough less', () {
+    // There at 28: 12 min sooner, the change costs 7 (25% of 28).
+    expect(why(search.group([live, change(off: 24, there: 28)], sureness: onlyLive), 'a'), isNull);
+    // On foot 4 min: 6 less than the 60, "a bit" asks 5.
+    expect(why(search.group([live, change(first: 1, there: 35)], sureness: onlyLive), 'a'), isNull);
+  });
+
+  test('listed when no journey is all live, when it is all live itself, or without knowing what is live', () {
+    expect(why(search.group([live, change()], sureness: (_) => 0), 'a'), isNull);
+    expect(why(search.group([live, change()], sureness: (_) => 2), 'a'), isNull);
+    expect(why(search.group([live, change()]), 'a'), isNull);
+  });
+}

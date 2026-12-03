@@ -246,6 +246,8 @@
   "@hiddenJourneyReason": {"description": "Why a journey is under 'more journeys': staying on one of its buses.", "placeholders": {"line": {"type": "String"}, "time": {"type": "String"}, "changes": {"type": "int"}}},
   "littleWalkSavedReason": "Walking takes {walk} min: this saves only {saved} min of walking",
   "@littleWalkSavedReason": {"description": "Why a journey is under 'more journeys': it walks only a little less than walking the whole way.", "placeholders": {"walk": {"type": "int"}, "saved": {"type": "int"}}},
+  "moreChangesThanLiveReason": "{changes, plural, =1{With {lines}, all live: arrive {time} with 1 change fewer} other{With {lines}, all live: arrive {time} with {changes} fewer changes}}",
+  "@moreChangesThanLiveReason": {"description": "Why a journey is under 'more journeys': a journey with every bus live has fewer changes and this one isn't worth them.", "placeholders": {"lines": {"type": "String"}, "time": {"type": "String"}, "changes": {"type": "int"}}},
   "stopNumber": "Stop {code}",
   "@stopNumber": {"placeholders": {"code": {"type": "String"}}},
   "directions": "Directions",

@@ -260,6 +260,46 @@ class RouteSearch {
     return [for (final it in all) if (!senseless(it)) it];
   }
 
+  /// The last rule, after the others: it only moves journeys under "show
+  /// more", never leaves one out. With journeys all live listed (every bus
+  /// on its way or waiting to leave, by [sureness]: the arrival is green or
+  /// yellow), a journey that isn't goes there when, next to one of them, it
+  /// has at least one change more, doesn't arrive sooner by more than
+  /// what those changes cost (the ranking's [RankPolicy.penalty] per change
+  /// more: max(5 min, 25% of the trip) for "balanced") and doesn't walk
+  /// [WalkPolicy.minWalkSaved] or more less than the one of them walking
+  /// least (3, 5 or 7 min by how much you like walking). Arriving by a time,
+  /// the mirror: by when it leaves. Journeys all live, walking the whole
+  /// way, starting on the bus you're on or already under "show more" stay
+  /// as they are.
+  List<Itinerary> _moreChangesThanLive(List<Itinerary> all, int Function(Leg ride) sureness, PlanTime when) {
+    bool allLive(Itinerary it) =>
+        !it.walkOnly && !it.missedConnection && it.transitLegs.isNotEmpty && it.transitLegs.every((l) => sureness(l) >= 2);
+    final live = [for (final it in all) if (allLive(it) && it.hiddenBecause == null) it];
+    if (live.isEmpty) return all;
+    final walk = live.map((it) => it.walkTime).reduce((a, b) => a < b ? a : b);
+    return [
+      for (final it in all)
+        () {
+          if (it.walkOnly || allLive(it) || it.hiddenBecause != null || it.legs.any((l) => l.onBoard)) return it;
+          if (walk - it.walkTime >= policy.minWalkSaved) return it;
+          // The one all live it loses to that arrives first (then with
+          // fewest changes): named in the reason.
+          Itinerary? by;
+          for (final f in live) {
+            final more = it.transfers - f.transfers;
+            if (more < 1) continue;
+            final cost = rank.penalty(it.duration) * more;
+            final pays = when.arriveBy ? it.start.isAfter(f.start.add(cost)) : it.end.isBefore(f.end.subtract(cost));
+            if (pays) continue;
+            if (by == null || f.end.isBefore(by.end) || (f.end == by.end && f.transfers < by.transfers)) by = f;
+          }
+          if (by == null) return it;
+          return it.hiddenFor(MoreChangesThanLive(lines: by.signature, arrival: by.end, changesSaved: it.transfers - by.transfers));
+        }(),
+    ];
+  }
+
   /// Journeys by bus measured against walking the whole way (when the
   /// planner gives it): one that walks at most
   /// [WalkPolicy.pointlessWalkSaved] less is left out, one that walks less
@@ -327,11 +367,12 @@ class RouteSearch {
   /// another stop (e.g. the 88 from Verano for the 19L from Reti, 354 m
   /// apart, or the A10 from another Termini stop for the 514) are other ways
   /// to go, not mistakes: never thrown away, they become journeys of their
-  /// own. Per ride, those boarding at the same stop make one journey: the ride swapped for one of them (the rest of
-  /// the trip as planned), the others its alternatives to swipe to. Its
-  /// ride is the one arriving first, then leaving latest, among those you
-  /// don't have to leave before [when]'s time for (any, when none is).
-  /// Those alighting far, at a change, are still left out for now.
+  /// own. Per ride, those boarding at the same stop make one journey: the ride
+  /// swapped for one of them (the rest of the trip as planned), the others its
+  /// alternatives to swipe to. Its ride is the one arriving first, then leaving
+  /// latest, among those you don't have to leave before [when]'s time for (any,
+  /// when none is). Those alighting far, at a change, are still left out for
+  /// now.
   ///
   /// When such a bus goes on, on the same run, to where the ride after it
   /// gets off ([rides]: every ride and alternative the planner gave), the
@@ -588,13 +629,19 @@ class RouteSearch {
   ///
   /// Arriving by a time ([when]) the order is the mirror: the journey that
   /// lets you leave latest first, and "fastest" is the shortest one.
-  List<RouteGroup> group(Iterable<Itinerary> all, {PlanTime when = const PlanTime()}) {
+  ///
+  /// [sureness] (how sure each bus is, 2 = live: on its way or waiting to
+  /// leave) moves journeys with changes that don't pay next to one all live
+  /// under "show more" (see [_moreChangesThanLive]); without it, none.
+  List<RouteGroup> group(Iterable<Itinerary> all,
+      {PlanTime when = const PlanTime(), int Function(Leg ride)? sureness}) {
     final order = when.arriveBy ? _byDeparture : _byArrival;
     final now = _clock().subtract(const Duration(minutes: 1));
     final unique = <String, Itinerary>{};
     for (var it in all) {
-      // Whether it saves enough walking is worked out below, anew.
-      if (it.hiddenBecause is LittleWalkSaved) it = it.unhidden();
+      // Whether it saves enough walking, or changes too much next to a
+      // journey all live, is worked out below, anew.
+      if (it.hiddenBecause is LittleWalkSaved || it.hiddenBecause is MoreChangesThanLive) it = it.unhidden();
       // You should have left already (unless it starts on the vehicle
       // you're already on). Its first bus still to come: listed as it is,
       // where it is (running, you may make it; it says you're late). Gone
@@ -627,7 +674,9 @@ class RouteSearch {
     // rather than under "show more", the one walking least) is judged.
     int working(Itinerary a, Itinerary b) =>
         a.missedConnection == b.missedConnection ? order(a, b) : (a.missedConnection ? 1 : -1);
-    for (final it in _sensible(_worthTaking(unique.values))..sort(working)) {
+    final kept = _sensible(_worthTaking(unique.values));
+    final judged = sureness == null ? kept : _moreChangesThanLive(kept, sureness, when);
+    for (final it in judged..sort(working)) {
       final same = it.walkOnly
           ? null
           : merged

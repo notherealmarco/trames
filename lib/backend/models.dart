@@ -319,6 +319,17 @@ class LittleWalkSaved extends HiddenReason {
   final Duration saved;
 }
 
+/// A journey all live ([lines], every bus on its way or waiting to leave,
+/// green or yellow) gets you there at [arrival] with [changesSaved] fewer
+/// changes, and this one doesn't walk enough less to make up for them (see
+/// RouteSearch.group).
+class MoreChangesThanLive extends HiddenReason {
+  const MoreChangesThanLive({required this.lines, required this.arrival, required this.changesSaved});
+  final String lines;
+  final DateTime arrival;
+  final int changesSaved;
+}
+
 /// Another connection that can replace a transit leg without breaking the
 /// rest of the journey: the walk to its stop, the ride, the walk on to where
 /// the journey continues (e.g. "or the 450 from the next stop").

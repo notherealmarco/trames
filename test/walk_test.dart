@@ -77,7 +77,7 @@ void main() {
     expect(legs[0].start, _m(3));
     expect(v.slotOfLeg(0), 0); // the walk is swipeable back to the bus
     expect(v.current.walkSlots, {0});
-    expect(v.current.walkOptions, {0: ['19BUS']}); // shown as "🚶 9 ╱ 19BUS"
+    expect(v.current.walkOptions.map((k, v) => MapEntry(k, v.map((l) => l.label))), {0: ['19BUS']}); // shown as "🚶 9 ╱ 19BUS"
   });
 
   test('picking the bus again brings back its own walks, re-timed', () async {
@@ -244,7 +244,7 @@ void hiddenRideTests() {
     test('walked leg lists the other buses, never the 1-min ones', () async {
       final v = TripVariants(oneMinute(alts: [tooShortAlt, other]), walks: await _cache({walkKey(_o, _c): 9}), clock: _clock);
       expect(_shape(v.current), ['walk', '71', 'walk']);
-      expect(v.current.walkOptions, {0: ['492']}); // 19BUS and 3NAV (1 min) hidden
+      expect(v.current.walkOptions.map((k, v) => MapEntry(k, v.map((l) => l.label))), {0: ['492']}); // 19BUS and 3NAV (1 min) hidden
     });
 
     test('default to another ride when walking does not fit; short alternatives are hidden too', () async {

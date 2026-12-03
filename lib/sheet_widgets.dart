@@ -526,10 +526,10 @@ class ItineraryRow extends StatelessWidget {
   final Certainty Function(Leg) certaintyFor;
 
   /// Optional lines per transit leg (in order), planned line first, e.g.
-  /// ["88", "3"] when either can do the leg: shown as a split pill.
-  final List<List<String>>? lineOptions;
+  /// the 88 and the 3 when either can do the leg: shown as a split pill.
+  final List<List<LineTag>>? lineOptions;
 
-  List<String>? _optionsFor(int legIndex) {
+  List<LineTag>? _optionsFor(int legIndex) {
     final all = lineOptions;
     if (all == null) return null;
     final k = it.legs.take(legIndex).where((l) => l.transit).length;
@@ -602,18 +602,13 @@ class ItineraryRow extends StatelessWidget {
                 if (i > 0) Icon(Icons.chevron_right_rounded, size: 18, color: cs.outline),
                 if (it.legs[i].transit)
                   if (_optionsFor(i) case final opts? when opts.length > 1)
-                    SplitLinePill(lines: opts, icon: modeIcon(it.legs[i].mode), color: colorFor(it, it.legs[i]))
+                    SplitLinePill(lines: opts)
                   else
                     LinePill.of(line: it.legs[i].label, mode: it.legs[i].mode, colors: it.legs[i].colors)
                 else if (it.walkOptions[i] case final buses? when buses.isNotEmpty)
                   // Walking chosen over a ride: "🚶 20 ╱ 3BUS", the buses are
                   // the swipe options for this stretch in the trip view.
-                  SplitLinePill(
-                    lines: ['${it.legs[i].duration.inMinutes}', ...buses.map((b) => lineName(b))],
-                    icon: Icons.directions_walk_rounded,
-                    color: grey,
-                    outlineFirst: true,
-                  )
+                  SplitLinePill(walk: '${it.legs[i].duration.inMinutes}', walkColor: grey, lines: buses)
                 else
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.directions_walk_rounded, size: 18, color: grey),
@@ -850,7 +845,7 @@ class RouteGroupRow extends StatelessWidget {
 
   /// The lines per ride for the split pill (see swipeLines); null: the
   /// planner's alternatives of [group]'s first journey ([lineOptions]).
-  final List<List<String>>? lines;
+  final List<List<LineTag>>? lines;
   final RouteGroup group;
   final Color Function(Itinerary, Leg) colorFor;
   final Certainty Function(Leg) certaintyFor;

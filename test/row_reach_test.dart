@@ -46,8 +46,8 @@ void main() {
                 for (var x = 0; x < v.variantCount(s); x++)
                   if (!v.isWalk(s, x) && boardsAtSameStop(v.rideOf(s, x), ride)) v.rideOf(s, x).label,
               };
-              final missing = lines.difference(pill[k].toSet());
-              if (missing.isNotEmpty) problems.add('row ${g.signature}: pill ${pill[k]} lacks $missing of ride ${k + 1}');
+              final missing = lines.difference(pill[k].map((l) => l.label).toSet());
+              if (missing.isNotEmpty) problems.add('row ${g.signature}: pill ${pill[k].map((l) => l.label).toList()} lacks $missing of ride ${k + 1}');
             }
             k++;
           }

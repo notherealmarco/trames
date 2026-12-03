@@ -169,7 +169,7 @@ void main() {
         ]),
         it.legs[2],
       ]);
-      expect(lineOptions(withAlts), [
+      expect(lineOptions(withAlts).map((r) => r.map((l) => l.label)), [
         ['3', '19L'],
       ]);
     });

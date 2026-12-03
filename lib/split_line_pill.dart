@@ -1,33 +1,60 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart' hide CornerRounding, RoundedPolygon;
+import 'backend/line_style.dart';
+import 'backend/models.dart';
 import 'l10n.dart';
+import 'sheet_widgets.dart' show hexColor, modeIcon;
+
+/// A segment of a [SplitLinePill]: [label] on its line's [colors], lighter
+/// when [light] (the "+n" of lines not shown), with [mode]'s icon when
+/// [icon].
+typedef SplitPart = ({String label, String mode, LineColors colors, bool icon, bool light});
+
+/// [lines] as a split pill's segments, at most [maxShown] of them counting
+/// a walk shown first ([walk]): each line in its own colours; past that a
+/// "+n" in the colours of the first line it stands for, lighter ("88 / 3 /
+/// 19 / +2" for 88, 3, 19, 90, 62: the +2 a lighter 90). The mode's icon on the
+/// first segment, and on any line of another mode than the first line
+/// ("🚌 88 / 🚋 3 / 19").
+List<SplitPart> splitParts(List<LineTag> lines, {bool walk = false, int maxShown = 4}) {
+  final room = (maxShown - (walk ? 1 : 0)).clamp(1, maxShown);
+  final shown = lines.length <= room ? lines.length : room - 1;
+  final first = lines.isEmpty ? null : lines.first.mode;
+  return [
+    for (var i = 0; i < shown; i++)
+      (
+        label: lines[i].label,
+        mode: lines[i].mode,
+        colors: lines[i].colors,
+        icon: (i == 0 && !walk) || lines[i].mode != first,
+        light: false,
+      ),
+    if (shown < lines.length)
+      (label: '+${lines.length - shown}', mode: lines[shown].mode, colors: lines[shown].colors, icon: false, light: true),
+  ];
+}
 
 /// A line pill split into segments by slanted "/" gaps: one segment per line
-/// that can do this leg ("211 / 111 / 450").
+/// that can do this leg ("211 / 111 / 450"), each in its line's colours
+/// (see [splitParts]), the line in the planned trip first.
 ///
-/// The first segment is the line in the planned trip (full leg color, with the
-/// mode icon); the others are a lighter tint of it. More than [maxShown] lines
-/// end in a "+n" segment. Drawn as one shape: the full stadium is intersected
-/// with a slanted band per segment, so the gaps cut cleanly through the
-/// rounded ends.
+/// With [walk] (minutes), walking was chosen over these lines: it comes
+/// first, unfilled in [walkColor], like a plain walk leg ("🚶 20 / 3").
+/// Drawn as one shape: the full stadium is intersected with a slanted band
+/// per segment, so the gaps cut cleanly through the rounded ends.
 class SplitLinePill extends StatelessWidget {
   const SplitLinePill({
     super.key,
     required this.lines,
-    required this.icon,
-    required this.color,
-    this.maxShown = 3,
-    this.outlineFirst = false,
+    this.walk,
+    this.walkColor,
+    this.maxShown = 4,
   });
 
-  final List<String> lines;
-  final IconData icon;
-  final Color color;
+  final List<LineTag> lines;
+  final String? walk;
+  final Color? walkColor;
   final int maxShown;
-
-  /// First segment unfilled (icon and label drawn in [color]), e.g. a walk
-  /// chosen over a ride, so it reads like a plain walk leg.
-  final bool outlineFirst;
 
   static const _height = 28.0;
   static const _hPad = 9.0; // inner padding of each segment
@@ -40,38 +67,37 @@ class SplitLinePill extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final scaler = MediaQuery.textScalerOf(context);
     final base = M3ETheme.of(context).typography.emphasized.labelLarge;
-
-    final shown = lines.length <= maxShown ? lines : [...lines.take(maxShown - 1), '+${lines.length - maxShown + 1}'];
-    final strong = color;
-    final soft = Color.alphaBlend(color.withValues(alpha: 0.42), cs.surfaceContainerHighest);
     Color fgOn(Color bg) => ThemeData.estimateBrightnessForColor(bg) == Brightness.dark ? Colors.white : Colors.black;
 
-    final segments = <_Segment>[];
-    for (var i = 0; i < shown.length; i++) {
-      final clear = i == 0 && outlineFirst;
-      final bg = clear ? Colors.transparent : (i == 0 ? strong : soft);
-      final fg = clear ? color : fgOn(bg);
-      final label = TextPainter(
+    TextPainter text(String s, TextStyle? style) =>
+        TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)
+          ..layout();
+    TextPainter iconOf(IconData icon, double size, Color fg) => TextPainter(
+          text: TextSpan(
+            text: String.fromCharCode(icon.codePoint),
+            style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, color: fg),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+    _Segment segment(TextPainter label, TextPainter? icon, Color bg) =>
+        _Segment(label, icon, bg, label.width + (icon == null ? 0 : icon.width + 3) + 2 * _hPad);
+
+    final segments = <_Segment>[
+      if (walk case final minutes?)
         // Unfilled: same look as a plain walk leg's "🚶 20".
-        text: TextSpan(
-            text: shown[i],
-            style: clear ? Theme.of(context).textTheme.labelMedium?.copyWith(color: fg) : base.copyWith(color: fg)),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      final iconPainter = i == 0
-          ? (TextPainter(
-              text: TextSpan(
-                text: String.fromCharCode(icon.codePoint),
-                style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: clear ? 18 : _iconSize, color: fg),
-              ),
-              textDirection: TextDirection.ltr,
-            )..layout())
-          : null;
-      final content = label.width + (iconPainter == null ? 0 : iconPainter.width + 3);
-      segments.add(_Segment(label, iconPainter, bg, content + 2 * _hPad));
-    }
+        segment(
+          text(minutes, Theme.of(context).textTheme.labelMedium?.copyWith(color: walkColor ?? cs.onSurfaceVariant)),
+          iconOf(Icons.directions_walk_rounded, 18, walkColor ?? cs.onSurfaceVariant),
+          Colors.transparent,
+        ),
+      for (final p in splitParts(lines, walk: walk != null, maxShown: maxShown))
+        () {
+          final line = hexColor(p.colors.color);
+          final bg = p.light ? Color.alphaBlend(line.withValues(alpha: 0.42), cs.surfaceContainerHighest) : line;
+          final fg = p.light ? fgOn(bg) : hexColor(p.colors.text);
+          return segment(text(p.label, base.copyWith(color: fg)), p.icon ? iconOf(modeIcon(p.mode), _iconSize, fg) : null, bg);
+        }(),
+    ];
 
     // Lay out left to right. Each segment gets its content width plus half a
     // slant per slanted side (so text clears the "/" edges); cuts sit in the
@@ -91,7 +117,7 @@ class SplitLinePill extends StatelessWidget {
     }
 
     return Semantics(
-      label: context.l10n.lineName(lines.join(' ${context.l10n.orWord} ')),
+      label: context.l10n.lineName([?walk, ...lines.map((l) => l.label)].join(' ${context.l10n.orWord} ')),
       child: CustomPaint(
         size: Size(width, _height),
         painter: _SplitPainter(segments, cuts, width),

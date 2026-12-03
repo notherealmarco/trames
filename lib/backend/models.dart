@@ -216,8 +216,8 @@ class Itinerary {
   final Set<int> walkSlots;
 
   /// For a walk leg (by index in [legs]) that replaces a ride: the lines that
-  /// could do that stretch instead (swipe options), e.g. ["3BUS"].
-  final Map<int, List<String>> walkOptions;
+  /// could do that stretch instead (swipe options), e.g. the 3BUS.
+  final Map<int, List<LineTag>> walkOptions;
 
   /// Which variant each ride slot of [base] uses (see TripVariants), so the
   /// trip view opens on the same buses; null = the defaults.
@@ -395,6 +395,9 @@ class Leg {
   /// The ride's colours (see line_style.dart).
   LineColors get colors =>
       lineColors(mode: mode, line: routeShortName, color: routeColor, textColor: routeTextColor, id: backendTripId);
+
+  /// The ride's line as a split pill shows it.
+  LineTag get tag => (label: label, mode: mode, colors: colors);
   /// Departure delay at the boarding stop (live minus scheduled).
   final int? delaySeconds;
 
@@ -938,4 +941,13 @@ List<LatLng> approachPath(List<LatLng> path, LatLng vehicle, LatLng stop) {
   final i = nearest(vehicle, j + 1);
   if (i >= j) return const [];
   return [vehicle, ...path.sublist(i + 1, j + 1)];
+}
+
+/// A line as a split pill shows it: its name, mode and colours.
+typedef LineTag = ({String label, String mode, LineColors colors});
+
+/// The lines of [rides] (see [Leg.tag]), once each by name, in order.
+List<LineTag> lineTags(Iterable<Leg> rides) {
+  final seen = <String>{};
+  return [for (final l in rides) if (seen.add(l.label)) l.tag];
 }

@@ -89,9 +89,9 @@ class RouteGroup {
 /// replace it boarded at the same stop (from its swipe options), as a row's
 /// split pill shows them: "3/19L" means both from the same stop. Options
 /// from a stop nearby stay in the swipe, under their stop's name.
-List<List<String>> lineOptions(Itinerary it) => [
+List<List<LineTag>> lineOptions(Itinerary it) => [
       for (final leg in it.transitLegs)
-        <String>{leg.label, for (final a in leg.alternatives) if (boardsAtSameStop(a.ride, leg)) a.label}.toList(),
+        lineTags([leg, for (final a in leg.alternatives) if (boardsAtSameStop(a.ride, leg)) a.ride]),
     ];
 
 /// Why [RouteSearch.group] leaves a journey out.

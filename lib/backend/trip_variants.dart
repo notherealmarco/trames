@@ -340,11 +340,11 @@ class TripVariants {
   }
 
   /// Lines among [slot]'s ride variants (too-short rides already excluded).
-  List<String> _rideLines(int slot) => {
+  List<LineTag> _rideLines(int slot) => lineTags([
         for (final v in _slots[slot].variants)
           for (final l in v)
-            if (l.transit) l.routeShortName ?? l.mode,
-      }.toList();
+            if (l.transit) l,
+      ]);
 
   static (Duration, double) _estimate(LatLng from, LatLng to) {
     final meters = distanceMeters(from, to) * 1.3; // streets aren't straight
@@ -670,13 +670,13 @@ Itinerary _withSwipeRides(Itinerary it, Iterable<Itinerary> others, {Map<int, Li
 /// buses of [others], see [openJourney]), as a list row's split pill shows
 /// them: "60/90/62/66" when the 66 comes from another journey listed.
 /// Buses only Tramite's board has are known once the journey is opened.
-List<List<String>> swipeLines(Itinerary it, Iterable<Itinerary> others) {
+List<List<LineTag>> swipeLines(Itinerary it, Iterable<Itinerary> others) {
   final more = _withSwipeRides(it, others).transitLegs.toList();
   final walked = it.walkSlots;
   final taken = it.transitLegs.toList();
   if (taken.length != more.length - walked.length) {
     return [
-      for (final l in taken) <String>{l.label, for (final a in l.alternatives) if (boardsAtSameStop(a.ride, l)) a.label}.toList(),
+      for (final l in taken) lineTags([l, for (final a in l.alternatives) if (boardsAtSameStop(a.ride, l)) a.ride]),
     ];
   }
   return [
@@ -684,11 +684,11 @@ List<List<String>> swipeLines(Itinerary it, Iterable<Itinerary> others) {
       if (!walked.contains(k))
         () {
           final l = taken[u++], planned = more[k];
-          return <String>{
-            l.label,
+          return lineTags([
+            l,
             for (final x in [planned, for (final a in planned.alternatives) a.ride])
-              if (boardsAtSameStop(x, l)) x.label,
-          }.toList();
+              if (boardsAtSameStop(x, l)) x,
+          ]);
         }(),
   ];
 }

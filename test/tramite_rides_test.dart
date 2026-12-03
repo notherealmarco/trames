@@ -130,7 +130,7 @@ void main() {
   test("a row's pill names the lines its swipe offers, other journeys' buses included", () {
     final mine = Itinerary(start: _m(10), end: _m(40), transfers: 0, legs: [_ride('known', 10, 40)]);
     final other = Itinerary(start: _m(14), end: _m(44), transfers: 0, legs: [_ride('k66', 14, 44, line: '66', headsign: 'X')]);
-    expect(swipeLines(mine, [other]), [
+    expect(swipeLines(mine, [other]).map((r) => r.map((l) => l.label)), [
       ['60', '66'],
     ]);
   });

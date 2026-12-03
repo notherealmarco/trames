@@ -127,6 +127,14 @@ void main() {
     expect(asked[1].queryParameters['stop'], 'it-Lazio-Rome_71502');
   });
 
+  test("a row's pill names the lines its swipe offers, other journeys' buses included", () {
+    final mine = Itinerary(start: _m(10), end: _m(40), transfers: 0, legs: [_ride('known', 10, 40)]);
+    final other = Itinerary(start: _m(14), end: _m(44), transfers: 0, legs: [_ride('k66', 14, 44, line: '66', headsign: 'X')]);
+    expect(swipeLines(mine, [other]), [
+      ['60', '66'],
+    ]);
+  });
+
   test('offered in the swipe of the open journey, like any other bus of the stretch', () {
     final it = Itinerary(start: _m(10), end: _m(40), transfers: 0, legs: [_ride('known', 10, 40)]);
     final late = rideFromTramite(it.legs.single, _board([_row('late', 12, sched: -50)]).single, TramiteClient.parseTrip(_trip('late', 12, 27)))!;

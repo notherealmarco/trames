@@ -46,9 +46,11 @@ void main() {
               [-1, 1],
               [1, -1],
             ]) {
-              final opened = liveUpdate(openJourney(it, ctx.planned, walks: ctx.walks, policy: policy, clock: ctx.clock), {});
+              // Opened as the app does: at the live times at once.
+              TripVariants open() => openJourneyLive(it, ctx.planned, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
+              final opened = open();
               for (var s = 0; s < opened.slotCount; s++) {
-                var w = liveUpdate(openJourney(it, ctx.planned, walks: ctx.walks, policy: policy, clock: ctx.clock), {});
+                var w = open();
                 final pinned = <int>{};
                 for (final d in deltas) {
                   final target = w.choiceOf(s) + d;
@@ -62,7 +64,9 @@ void main() {
                   w.refresh();
                   if (!w.feasible && !missed) w.restoreExcept(pinned);
                   w = liveUpdate(w, pinned);
-                  if (id(w, s, w.choiceOf(s)) != asked) {
+                  // The same bus, on the same dot: nothing moved under the
+                  // finger (the live times haven't changed).
+                  if (id(w, s, w.choiceOf(s)) != asked || w.choiceOf(s) != target) {
                     problems.add('${g.signature} leg $s, swiped to $asked\n  before: $before\n  after:  ${dots(w, s)}');
                   }
                 }

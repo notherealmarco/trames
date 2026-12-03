@@ -845,7 +845,12 @@ class _DashedRail extends CustomPainter {
 /// One line sequence in the route list: its best trip in full, small tags
 /// (fastest / fewest changes / least walking). Later buses: open it and swipe.
 class RouteGroupRow extends StatelessWidget {
-  const RouteGroupRow({super.key, required this.group, required this.colorFor, required this.certaintyFor});
+  const RouteGroupRow(
+      {super.key, required this.group, required this.colorFor, required this.certaintyFor, this.lines});
+
+  /// The lines per ride for the split pill (see swipeLines); null: the
+  /// planner's alternatives of [group]'s first journey ([lineOptions]).
+  final List<List<String>>? lines;
   final RouteGroup group;
   final Color Function(Itinerary, Leg) colorFor;
   final Certainty Function(Leg) certaintyFor;
@@ -864,7 +869,7 @@ class RouteGroupRow extends StatelessWidget {
         it: group.best,
         colorFor: colorFor,
         certaintyFor: certaintyFor,
-        lineOptions: lineOptions(group.best),
+        lineOptions: lines ?? lineOptions(group.best),
         padding: EdgeInsets.fromLTRB(20, hasTags ? 8 : 16, 20, 16),
       ),
     ]);

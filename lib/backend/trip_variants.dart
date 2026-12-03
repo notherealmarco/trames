@@ -649,6 +649,50 @@ Itinerary withOtherJourneysRides(
       hiddenRides: base.hiddenRides);
 }
 
+/// [it]'s planner journey with the buses of [others] (and [extra]) added
+/// to its rides, compared with the bus each ride takes now in [it].
+Itinerary _withSwipeRides(Itinerary it, Iterable<Itinerary> others, {Map<int, List<Leg>> extra = const {}}) {
+  final base = it.base ?? it;
+  // The bus each ride takes now (by ride, walked ones left out).
+  final walked = it.walkSlots;
+  final now = it.transitLegs.toList();
+  final riding = <int, Leg>{};
+  if (now.length == base.transitLegs.length - walked.length) {
+    for (var k = 0, u = 0; k < base.transitLegs.length; k++) {
+      if (!walked.contains(k)) riding[k] = now[u++];
+    }
+  }
+  return withOtherJourneysRides(base, others, riding: riding, walked: walked, extra: extra);
+}
+
+/// Per ride [it] takes: its line first, then the other lines its swipe
+/// offers boarded at the same stop (the planner's alternatives and the
+/// buses of [others], see [openJourney]), as a list row's split pill shows
+/// them: "60/90/62/66" when the 66 comes from another journey listed.
+/// Buses only Tramite's board has are known once the journey is opened.
+List<List<String>> swipeLines(Itinerary it, Iterable<Itinerary> others) {
+  final more = _withSwipeRides(it, others).transitLegs.toList();
+  final walked = it.walkSlots;
+  final taken = it.transitLegs.toList();
+  if (taken.length != more.length - walked.length) {
+    return [
+      for (final l in taken) <String>{l.label, for (final a in l.alternatives) if (boardsAtSameStop(a.ride, l)) a.label}.toList(),
+    ];
+  }
+  return [
+    for (var k = 0, u = 0; k < more.length; k++)
+      if (!walked.contains(k))
+        () {
+          final l = taken[u++], planned = more[k];
+          return <String>{
+            l.label,
+            for (final x in [planned, for (final a in planned.alternatives) a.ride])
+              if (boardsAtSameStop(x, l)) x.label,
+          }.toList();
+        }(),
+  ];
+}
+
 /// [it] opened for swiping, with the buses of [others] added to its rides
 /// ([withOtherJourneysRides]): the same rides chosen, found by trip and
 /// timetable time (adding buses moves the positions), walked slots kept.
@@ -665,16 +709,7 @@ TripVariants openJourney(
   DateTime Function()? clock,
 }) {
   final base = it.base ?? it;
-  // The bus each ride takes now (by ride, walked ones left out).
-  final walkedRides = it.walkSlots;
-  final now = it.transitLegs.toList();
-  final riding = <int, Leg>{};
-  if (now.length == base.transitLegs.length - walkedRides.length) {
-    for (var k = 0, u = 0; k < base.transitLegs.length; k++) {
-      if (!walkedRides.contains(k)) riding[k] = now[u++];
-    }
-  }
-  final more = withOtherJourneysRides(base, others, riding: riding, walked: walkedRides, extra: extra);
+  final more = _withSwipeRides(it, others, extra: extra);
   if (identical(more, base)) {
     return TripVariants(base,
         walks: walks, walkSlots: it.walkSlots, choices: it.rideChoices, policy: policy, when: when, clock: clock, hide: it.hiddenRides);

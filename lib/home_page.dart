@@ -1998,7 +1998,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // Rebuild the swipeable trip from the planner's original, with the rides
     // the walk rules replaced still walked by default, and the buses of the
     // other journeys listed that do the same stretch as more to swipe to.
-    final v = openJourney(it, _routeItineraries, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
+    final v = openJourneyLive(it, _routeItineraries, _liveOf,
+        walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
     setState(() {
       variants = v;
       selected = v.current;
@@ -2057,8 +2058,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final v = variants;
     // Still the same journey open (live updates rebuild it on the same base).
     if (!mounted || extra.isEmpty || v == null || !identical(v.base, opened.base)) return;
-    final more = openJourney(v.current, _routeItineraries,
-        extra: extra, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
+    final more = openJourneyLive(v.current, _routeItineraries, _liveOf,
+        extra: extra, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, pinned: _pinnedSlots);
     setState(() {
       variants = more;
       selected = more.current;
@@ -2912,6 +2913,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           group: g,
           colorFor: _colorFor,
           certaintyFor: (l) => _certainty(l.realtime, l.tripId),
+          // The lines its swipe offers (other journeys' buses included).
+          lines: g.isWalk ? null : swipeLines(g.best, _routeItineraries),
         );
     return M3EList.sliver(
       margin: const EdgeInsets.symmetric(horizontal: 16),

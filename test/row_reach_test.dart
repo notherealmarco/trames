@@ -34,6 +34,23 @@ void main() {
           var v = openJourney(g.best, ctx.planned, walks: ctx.walks, policy: policy, clock: ctx.clock);
           final now = applyLiveTimes(v.current, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
           if (!identical(now, v.current)) v = variantsFor(now, walks: ctx.walks, policy: policy, clock: ctx.clock);
+          // The row's pill names every line the swipe offers from the same
+          // stop as the bus taken (the 66 of another journey listed too).
+          final pill = swipeLines(g.best, ctx.planned);
+          final taken = v.current.transitLegs.toList();
+          for (var k = 0, i = 0; i < v.current.legs.length; i++) {
+            if (!v.current.legs[i].transit) continue;
+            final s = v.slotOfLeg(i), ride = taken[k];
+            if (s != null && k < pill.length) {
+              final lines = {
+                for (var x = 0; x < v.variantCount(s); x++)
+                  if (!v.isWalk(s, x) && boardsAtSameStop(v.rideOf(s, x), ride)) v.rideOf(s, x).label,
+              };
+              final missing = lines.difference(pill[k].toSet());
+              if (missing.isNotEmpty) problems.add('row ${g.signature}: pill ${pill[k]} lacks $missing of ride ${k + 1}');
+            }
+            k++;
+          }
           // One swipe slot per ride of the planner's journey, walked ones
           // included (rows are formed on those, see RouteSearch.group).
           final cur = v.current;

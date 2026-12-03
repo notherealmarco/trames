@@ -470,3 +470,25 @@ List<Itinerary> liveJourneys(
   }
   return out;
 }
+
+/// [it] opened for swiping ([openJourney], with [others]' buses and
+/// [extra]) and at once at the live times ([applyLiveTimes], keeping the
+/// [pinned] slots): the swipe's order is the buses' live order from the
+/// start. Opened at the planner's times, the first live update reordered
+/// them under your finger (the 490 swiped to from the 495 came back first:
+/// it leaves first, live), and swiping on went back to the 495.
+TripVariants openJourneyLive(
+  Itinerary it,
+  Iterable<Itinerary> others,
+  LiveRide? Function(Leg ride) liveOf, {
+  Map<int, List<Leg>> extra = const {},
+  WalkCache? walks,
+  WalkPolicy policy = kWalkPolicy,
+  PlanTime when = const PlanTime(),
+  DateTime Function()? clock,
+  Set<int> pinned = const {},
+}) {
+  final v = openJourney(it, others, extra: extra, walks: walks, policy: policy, when: when, clock: clock);
+  final now = applyLiveTimes(v.current, liveOf, walks: walks, policy: policy, when: when, clock: clock, pinned: pinned);
+  return identical(now, v.current) ? v : variantsFor(now, walks: walks, policy: policy, when: when, clock: clock);
+}

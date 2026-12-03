@@ -79,15 +79,20 @@ void main() {
     expect(v.current.end, _m(41));
   });
 
-  test('incompatible combination resets the other slot', () {
-    // 3 arrives 14, transfer walk 3 min -> 17: too late for the alt 61 at 15.
+  test('a bus no mix makes work is not a dot; the bus after it still is', () {
+    // The 3 arrives at 14, then 3 min on foot: 17. On the 61 at 13, the
+    // second ride would have to move later, and there is no later bus: the
+    // 3 is not offered. On the 60 at 15 neither (no bus after 17).
     final late3 = LegAlternative([_walk(4, 6), _ride('3', 'c', 7, 14), _walk(14, 17)]);
     final early61 = LegAlternative([_walk(10, 12), _ride('61', 'd', 13, 35), _walk(35, 38)]);
     final v = TripVariants(clock: () => _t0, base(first: [late3], second: [early61]));
     expect(v.choose(1, 0), isTrue); // the 61 at 13, before the 60 at 15
-    expect(v.choose(0, 1), isFalse); // can't keep the 61
-    expect(v.choiceOf(1), 1); // back on the 60
-    expect(v.current.legs.map((l) => l.routeShortName ?? 'walk'), ['walk', '3', 'walk', '60', 'walk']);
+    expect(v.dotsOf(0).map((k) => v.rideOf(0, k).tripId), ['a']);
+    // Swiped to anyway: the 3 is taken, the other ride stays, and the
+    // journey says it doesn't work.
+    expect(v.choose(0, 1), isFalse);
+    expect(v.current.transitLegs.map((l) => l.tripId), ['c', 'd']);
+    expect(v.feasible, isFalse);
   });
 
   group('a swipe that misses a connection moves the other rides', () {
@@ -272,15 +277,22 @@ void _otherJourneysTests() {
     expect(r.transitLegs.map((l) => l.tripId), ['a', 'b'], reason: 'its own rides untouched');
   });
 
-  test('not added: another stop, another stop to change at, or a bus that breaks the connection', () {
+  test('not added: another stop, another stop to change at', () {
     final others = [
       _journey([_walk(0, 6), _at('88', 'w', 6, 12, 'A', 'F'), _walk(12, 14), _at('60', 'g2', 22, 45, 'G', 'D'), _walk(45, 48)]), // changes at G
       _journey([_walk(0, 6), _at('60', 'u', 16, 41, 'G', 'D'), _walk(41, 44)]), // boards at G
-      _journey([_walk(0, 9), _at('60', 'z', 11, 38, 'C', 'D'), _walk(38, 41)]), // leaves C at 11, before the 88 gets you there (12)
     ];
     final r = withOtherJourneysRides(j(), others);
     expect(alts(r, 0), isEmpty);
     expect(alts(r, 1), isEmpty);
+  });
+
+  test('a bus no ride before gets you to is added, but is not a dot', () {
+    // The 60 z leaves C at 11, before any 88 gets you there (12).
+    final other = _journey([_walk(0, 9), _at('60', 'z', 11, 38, 'C', 'D'), _walk(38, 41)]);
+    expect(alts(withOtherJourneysRides(j(), [other]), 1), ['z'], reason: 'whether it connects is the swipe\'s call');
+    final v = openJourney(j(), [other], clock: () => _t0.subtract(const Duration(minutes: 10)));
+    expect([for (final k in v.dotsOf(1)) if (!v.isWalk(1, k)) v.rideOf(1, k).tripId], ['b']);
   });
 
   test('a bus getting off elsewhere is added when its journey changes at the same stop, with its walk there', () {

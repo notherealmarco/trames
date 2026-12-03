@@ -148,7 +148,6 @@
        "walk"
       ],
       [
-       "MEB1@09:41[56082_1000000103055_36720_4] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:50[56082_1000000103055_37260_6] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
@@ -192,7 +191,6 @@
        "walk"
       ],
       [
-       "MEB1@09:41[56082_1000000103055_36720_4] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:50[56082_1000000103055_37260_6] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
@@ -300,7 +298,6 @@
        "walk"
       ],
       [
-       "MEB1@09:41[56082_1000000103055_36720_4] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:50[56082_1000000103055_37260_6] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
@@ -599,7 +596,6 @@
        "walk"
       ],
       [
-       "MEB1@09:41[56082_1000000103055_36720_4] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:50[56082_1000000103055_37260_6] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
@@ -648,7 +644,6 @@
        "walk"
       ],
       [
-       "MEB1@09:41[56082_1000000103055_36720_4] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:50[56082_1000000103055_37260_6] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
@@ -697,7 +692,6 @@
        "walk"
       ],
       [
-       "MEB1@09:41[56082_1000000103055_36720_4] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:50[56082_1000000103055_37260_6] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
@@ -746,7 +740,6 @@
        "walk"
       ],
       [
-       "MEB1@09:41[56082_1000000103055_36720_4] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:50[56082_1000000103055_37260_6] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
        "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
@@ -839,13 +832,10 @@
       [
        "545@09:27[0#4664-12] it-Lazio-Rome_78810>it-Lazio-Rome_82023",
        "448@09:32[0#1777-8] it-Lazio-Rome_71280>it-Lazio-Rome_71956",
-       "163@09:41[0#4655-9] it-Lazio-Rome_73417>it-Lazio-Rome_71956",
-       "71@09:42[0#4705-5] it-Lazio-Rome_74415>it-Lazio-Rome_82737",
-       "walk"
+       "71@09:42[0#4705-5] it-Lazio-Rome_74415>it-Lazio-Rome_82737"
       ],
       [
-       "REG 20621@09:46[0083_10083_0_v_1-20621-5771-0083_v_1-20621-5771-0083] it-trenitalia_08217>it-trenitalia_08224",
-       "walk"
+       "REG 20621@09:46[0083_10083_0_v_1-20621-5771-0083_v_1-20621-5771-0083] it-trenitalia_08217>it-trenitalia_08224"
       ],
       [
        "338@09:52[0#1434-9] it-Lazio-Rome_81950>it-Lazio-Rome_71576",
@@ -885,21 +875,14 @@
       [
        "545@09:27[0#4664-12] it-Lazio-Rome_78810>it-Lazio-Rome_82023",
        "448@09:32[0#1777-8] it-Lazio-Rome_71280>it-Lazio-Rome_71956",
-       "163@09:41[0#4655-9] it-Lazio-Rome_73417>it-Lazio-Rome_71956",
-       "71@09:42[0#4705-5] it-Lazio-Rome_74415>it-Lazio-Rome_82737",
-       "walk"
+       "71@09:42[0#4705-5] it-Lazio-Rome_74415>it-Lazio-Rome_82737"
       ],
       [
-       "REG 20621@09:46[0083_10083_0_v_1-20621-5771-0083_v_1-20621-5771-0083] it-trenitalia_08217>it-trenitalia_08224",
-       "walk"
+       "REG 20621@09:46[0083_10083_0_v_1-20621-5771-0083_v_1-20621-5771-0083] it-trenitalia_08217>it-trenitalia_08224"
       ],
       [
        "80@09:54[0#3299-8] it-Lazio-Rome_72685>it-Lazio-Rome_81846",
        "MEB1@09:55[56082_1000000103055_37260_6] it-Lazio-Rome_BP24>it-Lazio-Rome_BP25",
-       "38@09:59[0#4741-10] it-Lazio-Rome_72685>it-Lazio-Rome_71576",
-       "88@10:03[0#3632-8] it-Lazio-Rome_72685>it-Lazio-Rome_71576",
-       "MEB1@10:04[56082_1000000103055_37800_8] it-Lazio-Rome_BP24>it-Lazio-Rome_BP25",
-       "83@10:07[0#3427-7] it-Lazio-Rome_72685>it-Lazio-Rome_71576",
        "walk"
       ]
      ],
@@ -945,13 +928,7 @@
        "walk"
       ],
       [
-       "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
-       "MEB1@10:08[56082_1000000103055_38340_10] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
-       "MEB1@10:17[56082_1000000103055_38880_12] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
-       "MEB1@10:26[56082_1000000103055_39420_14] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
-       "MEB1@10:35[56082_1000000103055_39960_16] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
-       "MEB1@10:44[56082_1000000103055_40500_18] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25",
-       "MEB1@10:53[56082_1000000103055_41040_20] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25"
+       "MEB1@09:59[56082_1000000103055_37800_8] it-Lazio-Rome_BP15>it-Lazio-Rome_BP25"
       ]
      ],
      "opened": [

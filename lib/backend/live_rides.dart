@@ -408,7 +408,10 @@ Itinerary applyLiveTimes(
     }
     final s = free[k];
     for (var v = 0; v < tv.variantCount(s); v++) {
-      if (allowed(s, v)) search(k + 1, List.of(choice)..[s] = v);
+      if (!allowed(s, v)) continue;
+      final next = List.of(choice)..[s] = v;
+      // A mix already missing a connection up to here is not followed.
+      if (tv.worksUpTo(next, s)) search(k + 1, next);
     }
   }
 

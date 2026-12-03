@@ -29,7 +29,7 @@ void main() {
         String id(TripVariants v, int s, int k) =>
             v.isWalk(s, k) ? 'walk' : '${v.rideOf(s, k).routeShortName} ${rideKey(v.rideOf(s, k))}';
         String dots(TripVariants v, int s) =>
-            [for (var k = 0; k < v.variantCount(s); k++) '${k == v.choiceOf(s) ? '>' : ''}${id(v, s, k)}'].join(' | ');
+            [for (final k in v.dotsOf(s)) '${k == v.choiceOf(s) ? '>' : ''}${id(v, s, k)}'].join(' | ');
         // A live update, as _applyLegRows does.
         TripVariants liveUpdate(TripVariants v, Set<int> pinned) {
           final now = applyLiveTimes(v.current, ctx.liveOf,
@@ -44,7 +44,7 @@ void main() {
             // Opened as the app does: at the live times at once.
             TripVariants open() => openJourneyLive(it, ctx.planned, ctx.liveOf, extra: ctx.extraOf(it), walks: ctx.walks, policy: policy, clock: ctx.clock);
             final opened = open();
-            final all = [for (var s = 0; s < opened.slotCount; s++) opened.variantCount(s)].fold(0, (a, b) => a > b ? a : b);
+            final all = [for (var s = 0; s < opened.slotCount; s++) opened.dotsOf(s).length].fold(0, (a, b) => a > b ? a : b);
             for (final deltas in [
               [-1, -1, -1],
               [1, 1, 1],
@@ -58,23 +58,30 @@ void main() {
                 var w = open();
                 final pinned = <int>{};
                 for (final d in deltas) {
-                  final target = w.choiceOf(s) + d;
-                  if (target < 0 || target >= w.variantCount(s)) continue; // at the edge: nothing happens
+                  final shown = w.dotsOf(s);
+                  final at = shown.indexOf(w.choiceOf(s)) + d;
+                  if (at < 0 || at >= shown.length) continue; // at the edge: nothing happens
+                  final target = shown[at];
                   final asked = id(w, s, target);
                   final before = dots(w, s);
-                  // Pinned as _swapRide does: the slot, and those moved to
-                  // keep the connections (all others back when none works).
-                  final kept = w.choose(s, target);
-                  if (!kept) pinned.clear();
-                  pinned.addAll({s, if (kept) ...w.adapted});
+                  // As _swapRide does: every dot works; the slot and those
+                  // moved to keep the connections are the user's.
+                  // A bus in use may already miss a connection: it stays
+                  // offered (the journey says so). Any other dot works.
+                  final inUse = {for (final l in [...it.transitLegs, ...opened.current.transitLegs]) rideKey(l)};
+                  final ride = w.isWalk(s, target) ? null : rideKey(w.rideOf(s, target));
+                  if (!w.choose(s, target) && !inUse.contains(ride)) {
+                    problems.add('${g.signature} leg $s: dot $asked gives no journey that works');
+                  }
+                  pinned.addAll({s, ...w.adapted});
                   // The walks fetched (as _fetchTripWalks does).
                   final missed = w.current.missedConnection;
                   w.refresh();
-                  if (!w.feasible && !missed) w.restoreExcept(pinned);
+                  if (!w.feasible && !missed) w.refit(pinned);
                   w = liveUpdate(w, pinned);
-                  // The same bus, on the same dot: nothing moved under the
-                  // finger (the live times haven't changed).
-                  if (id(w, s, w.choiceOf(s)) != asked || w.choiceOf(s) != target) {
+                  // The same bus: nothing moved under the finger (the live
+                  // times haven't changed).
+                  if (id(w, s, w.choiceOf(s)) != asked) {
                     problems.add('${g.signature} leg $s, swiped to $asked\n  before: $before\n  after:  ${dots(w, s)}');
                   }
                 }

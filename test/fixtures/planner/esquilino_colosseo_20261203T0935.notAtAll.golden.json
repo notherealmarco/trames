@@ -848,8 +848,6 @@
        "walk"
       ],
       [
-       "MEB@09:43[50820_1000000103053_37620_17] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13",
-       "MEB1@09:45[56083_1000000103055_37800_18] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13",
        "MEB@09:52[50820_1000000103053_38160_19] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13",
        "MEB1@09:54[56083_1000000103055_38340_20] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13",
        "75@09:55[0#4884-8] it-Lazio-Rome_70240>it-Lazio-Rome_20389",
@@ -1129,7 +1127,6 @@
        "3@10:01[0#1330-6] it-Lazio-Rome_70862>it-Lazio-Rome_70863",
        "51@10:04[0#2111-7] it-Lazio-Rome_70862>it-Lazio-Rome_70863",
        "3@10:13[0#1575-6] it-Lazio-Rome_70862>it-Lazio-Rome_70863",
-       "3@10:17[0#1334-6] it-Lazio-Rome_70862>it-Lazio-Rome_70863",
        "walk"
       ],
       [
@@ -1221,7 +1218,6 @@
        "walk"
       ],
       [
-       "MEB@09:52[50820_1000000103053_38160_19] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13",
        "H@09:53[0#5070-10] it-Lazio-Rome_83476>it-Lazio-Rome_70037",
        "MEB1@09:54[56083_1000000103055_38340_20] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13",
        "75@09:55[0#4884-8] it-Lazio-Rome_70240>it-Lazio-Rome_20389",

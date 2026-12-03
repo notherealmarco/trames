@@ -954,8 +954,7 @@
       [
        "60@18:24[0#5122-20] it-Lazio-Rome_71502>it-Lazio-Rome_71508",
        "90@18:25[0#3667-19] it-Lazio-Rome_71502>it-Lazio-Rome_71509",
-       "82@18:30[0#3399-13] it-Lazio-Rome_71502>it-Lazio-Rome_71508",
-       "walk"
+       "82@18:30[0#3399-13] it-Lazio-Rome_71502>it-Lazio-Rome_71508"
       ],
       [
        "MR1D@18:43[159209688] it-Lazio-Cotral_f13891>it-Lazio-Cotral_f13895"
@@ -974,7 +973,7 @@
       "82@18:30[0#3399-13] it-Lazio-Rome_71502>it-Lazio-Rome_71508",
       "MR1D@18:43[159209688] it-Lazio-Cotral_f13891>it-Lazio-Cotral_f13895"
      ],
-     "openedLiveMissed": false,
+     "openedLiveMissed": true,
      "brokenConnection": true
     }
    ]

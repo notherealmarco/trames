@@ -202,9 +202,10 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     if (it.walkOnly) return out;
     // Opened as the app does, then moved to the live times as it does.
     final v = openJourney(it, its, extra: extraOf(it), walks: walks, policy: policy, clock: clock);
+    // The dots: the rides (or walking) that give a journey that works.
     out['swipe'] = [
       for (var s = 0; s < v.slotCount; s++)
-        [for (var k = 0; k < v.variantCount(s); k++) v.isWalk(s, k) ? 'walk' : _ride(v.rideOf(s, k))],
+        [for (final k in v.dotsOf(s)) v.isWalk(s, k) ? 'walk' : _ride(v.rideOf(s, k))],
     ];
     out['opened'] = [for (final l in v.current.transitLegs) _ride(l)];
     final live = applyLiveTimes(v.current, liveOf, walks: walks, policy: policy, clock: clock);
@@ -214,7 +215,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     // that follows it (as in the app: the slot is then the user's).
     final jumps = <String>[];
     for (var s = 0; s < v.slotCount; s++) {
-      for (var k = 0; k < v.variantCount(s); k++) {
+      for (final k in v.dotsOf(s)) {
         final w = openJourney(it, its, extra: extraOf(it), walks: walks, policy: policy, clock: clock);
         // Which bus (trip and timetable time, in UTC like the rest of the
         // snapshot: CI runs in UTC), not its time shown: that moves with

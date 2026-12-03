@@ -2020,7 +2020,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _openedWithTramiteRides = _tramiteRidesIn;
     setState(() {
       variants = v;
-      selected = v.current;
+      // Its buses may already miss a connection (it says so).
+      selected = v.feasible ? v.current : v.current.withMissedConnection();
     });
     _syncLegTopics();
     _loadTripPaths(v.current);
@@ -2058,7 +2059,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         extra: extra, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, pinned: _pinnedSlots);
     setState(() {
       variants = more;
-      selected = more.current;
+      selected = more.feasible ? more.current : more.current.withMissedConnection();
     });
   }
 
@@ -2078,10 +2079,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     v = variants ?? v;
     final missed = selected!.missedConnection;
     v.refresh();
-    // The real walk turned out too long to make a connection: back to rides
-    // (unless the live times already break it: nothing to go back to).
+    // The real walk turned out too long to make a connection: the other
+    // rides fitted around it (unless the live times already break it).
     // A ride you swiped to stays: it is never changed for you.
-    if (!v.feasible && !missed) v.restoreExcept(_pinnedSlots);
+    if (!v.feasible && !missed) v.refit(_pinnedSlots);
     setState(() => selected = missed && !v.feasible ? v.current.withMissedConnection() : v.current);
     _syncLegTopics();
     _drawSelected(fit: false);
@@ -2091,21 +2092,16 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void _swapRide(int slot, int variant) {
     final v = variants;
     if (v == null) return;
-    final kept = v.choose(slot, variant);
-    // Rides moved to keep the connections are part of your choice too; the
-    // others went back to their own rides when no mix worked.
-    _pinnedSlots = {if (kept) ..._pinnedSlots, slot, if (kept) ...v.adapted};
-    setState(() => selected = v.current);
+    // Every dot gives a journey that works: the other rides move to keep
+    // the connections, and are part of your choice too.
+    final works = v.choose(slot, variant);
+    _pinnedSlots = {..._pinnedSlots, slot, ...v.adapted};
+    setState(() => selected = works ? v.current : v.current.withMissedConnection());
     _syncLegTopics();
     _loadTripPaths(v.current);
     _drawSelected(fit: false);
     // A new walk (e.g. two walked legs merged) may need its street route.
     if (v.missingWalks.isNotEmpty) _fetchTripWalks(v);
-    if (!kept) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(context.l10n.connectionResetSnack)));
-    }
   }
 
   void _deselect() {
@@ -3074,19 +3070,22 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           );
           final v = variants;
           final slot = v?.slotOfLeg(i);
-          if (v == null || slot == null || v.variantCount(slot) < 2) return row;
+          if (v == null || slot == null) return row;
+          // The rides that give a journey that works (and the one chosen).
+          final dots = v.dotsOf(slot);
+          if (dots.length < 2) return row;
           final shown = v.choiceOf(slot);
           return SwipeSlot(
-            index: shown,
+            index: dots.indexOf(shown),
             itemKey: v.isWalk(slot, shown) ? 'walk' : rideKey(v.rideOf(slot, shown)),
-            count: v.variantCount(slot),
+            count: dots.length,
             labels: [
-              for (var k = 0; k < v.variantCount(slot); k++)
+              for (final k in dots)
                 v.isWalk(slot, k)
                     ? context.l10n.swipeWalk(v.walkDurationOf(slot).inMinutes)
                     : '${v.rideOf(slot, k).label} ${hm(v.rideOf(slot, k).start)}',
             ],
-            onChanged: (k) => _swapRide(slot, k),
+            onChanged: (k) => _swapRide(slot, dots[k]),
             child: row,
           );
         },

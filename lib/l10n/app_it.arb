@@ -127,7 +127,6 @@
 
   "routesByArrival": "{count, plural, =0{Percorsi · per arrivo} =1{Percorsi · per arrivo} other{{count} percorsi · per arrivo}}",
   "comparingRoutes": "Confronto dei percorsi con gli orari in tempo reale",
-  "connectionResetSnack": "Altre modifiche annullate: la coincidenza andrebbe persa",
 
   "backToRoutes": "Torna ai percorsi",
   "tripSummary": "{minutes} min · {transfers, plural, =1{1 cambio} other{{transfers} cambi}} · verso {destination}",

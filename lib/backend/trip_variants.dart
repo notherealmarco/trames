@@ -25,9 +25,11 @@ import 'walk_rules.dart';
 /// Walks are then re-timed around the rides: walks before the first ride end
 /// when it leaves, every other walk starts when the previous ride arrives.
 ///
-/// Alternatives and walks are computed against the *original* neighbours, so
-/// mixing two swapped slots can break a connection. [choose] detects that and
-/// resets the other slots to the original ride, which always fits.
+/// Whether a mix of choices works is decided in one place, [_build]: every
+/// ride leaves no sooner than the leg before it ends. Swiping a slot to a
+/// ride ([choose]) and which rides a slot offers ([dotsOf]) both go through
+/// one fit ([_fit]): the other slots move as little as needed, and only the
+/// way the swiped one moved.
 ///
 /// Walk routes come from [walks]; routes not fetched yet are estimated and
 /// listed in [missingWalks] so the caller can fetch them and [refresh].
@@ -169,6 +171,7 @@ class TripVariants {
   /// live bus of the same line at the same stop (see [duplicateWindow]).
   /// They stay in [base], so they come back once they stop standing in.
   final Set<String> hide;
+
   final WalkCache? walks;
   final WalkPolicy policy;
   final DateTime Function() _clock;
@@ -306,83 +309,172 @@ class TripVariants {
   /// Re-composes with walk routes fetched since (see [missingWalks]).
   void refresh() => _compose();
 
-  /// Back to the original rides ([defaults]) except in [kept], the slots
-  /// the user swiped: a ride you picked is never changed for you.
-  void restoreExcept(Set<int> kept) =>
-      restore([for (var s = 0; s < _choice.length; s++) kept.contains(s) ? _choice[s] : defaults[s]]);
+  /// The journey made to work again (e.g. a walk turned out longer than
+  /// its estimate) keeping the slots in [kept], the ones the user swiped:
+  /// the working mix closest to the current one ([_closest]). False, and
+  /// nothing changed, when there is none.
+  bool refit(Set<int> kept) {
+    if (_feasible) return true;
+    final fit = _closest(_choice, kept, (_) => 0);
+    if (fit == null) return false;
+    _choice = fit;
+    return _compose();
+  }
 
-  /// Selects [variant] for [slot]. When that misses a connection, the
-  /// other rides adapt ([adapted]): those after it move forward to the
-  /// first ride that connects, those before it back to the last one (e.g.
-  /// the 310 at 19:52 instead of 19:41: the MEB1 moves from 19:50 to
-  /// 20:08); rides that still connect stay. Returns false when no such
-  /// mix works: then the other slots go back to their original ride.
+  /// Selects [variant] for [slot], with the other slots fitted around it
+  /// ([_fit]): e.g. the 310 at 19:52 instead of 19:41, and the MEB1 moves
+  /// from 19:50 to 20:08. [adapted] says which slots moved. False when no
+  /// mix works (never for one of [dotsOf]): then [slot] takes [variant]
+  /// anyway, the others stay, and the journey doesn't work.
   bool choose(int slot, int variant) {
-    _adapted = const {};
-    _choice[slot] = variant.clamp(0, variantCount(slot) - 1);
-    if (_compose()) return true;
-    final chosen = List.of(_choice);
-    if (_adapt(slot)) {
-      _adapted = {for (var s = 0; s < _choice.length; s++) if (_choice[s] != chosen[s]) s};
-      return true;
-    }
-    _choice = chosen;
-    for (var s = 0; s < _choice.length; s++) {
-      if (s != slot) _choice[s] = defaults[s];
-    }
-    _compose();
-    return false;
+    variant = variant.clamp(0, variantCount(slot) - 1);
+    final fit = _fit(slot, variant);
+    _adapted = fit == null ? const {} : {for (var s = 0; s < fit.length; s++) if (s != slot && fit[s] != _choice[s]) s};
+    _choice = fit ?? (List.of(_choice)..[slot] = variant);
+    return _compose();
   }
 
   /// The slots the last [choose] moved to keep the connections.
   Set<int> get adapted => _adapted;
   Set<int> _adapted = const {};
 
-  /// Slots whose ride is missed: it leaves before the leg before it ends.
-  Set<int> _missed() {
-    final legs = _current.legs;
-    return {
-      for (var j = 1; j < legs.length; j++)
-        if (legs[j].transit && legs[j - 1].end.isAfter(legs[j].start)) ?_slotOfLeg[j],
-    };
+  /// Whether [choice] makes every connection up to [slot]'s ride (a
+  /// connection only depends on the slots before it): [_build] checking
+  /// only, for searches that try many mixes.
+  bool worksUpTo(List<int> choice, int slot) => !_build(choice).missed.any((m) => m <= slot);
+
+  /// The variants [slot] offers (its dots), in order: those that give a
+  /// journey that works ([_fit]), and always the one chosen (even once it
+  /// can't be made: the journey says so). Worked out again after every
+  /// change.
+  List<int> dotsOf(int slot) => _dots[slot] ??= [
+        for (var v = 0; v < variantCount(slot); v++)
+          if (v == _choice[slot] || _fit(slot, v) != null) v,
+      ];
+  final _dots = <int, List<int>>{};
+
+  /// The choices that put [slot] on [variant] with every connection made,
+  /// or null when there are none. Tried in order:
+  ///  * everything else as it is;
+  ///  * [_directional]: the slots after it keep their ride when they still
+  ///    connect, else take the first that does; the slots before keep theirs
+  ///    when the next ride is still made, else take the last that makes it;
+  ///  * [_closest]: any mix of the other slots' rides, the one closest to now.
+  /// The other slots only move the way [slot] does: those after it follow
+  /// when it gets you where the next ride is boarded (judged by when they
+  /// leave), those before it when it leaves (judged by when they get you to
+  /// the change, see [_may]). E.g. the 62 at 11:05 instead of the 64 at
+  /// 11:07 leaves sooner but reaches Ara Coeli at 11:24, not 11:21: the ride
+  /// after it may only move later (the 85 at 11:26 for the 51 at 11:21).
+  /// Walking is never added; a walked slot may become a ride again.
+  List<int>? _fit(int slot, int variant) {
+    final c = List.of(_choice)..[slot] = variant;
+    final first = _build(c);
+    if (first.works) return c;
+    final now = _times;
+    int sign(Duration d) => d == Duration.zero ? 0 : (d.isNegative ? -1 : 1);
+    final (was0, then0) = (now.reach[slot], first.reach[slot]);
+    final after = was0 == null || then0 == null ? 0 : sign(then0.difference(was0));
+    final (was, by) = (now.boardBy[slot], first.boardBy[slot]);
+    final before = was == null || by == null ? 0 : sign(by.difference(was));
+    int dir(int s) => s < slot ? before : after;
+    return _directional(c, slot, first, dir) ?? _closest(c, {slot}, dir, pivot: slot);
   }
 
-  /// The ride slot before [slot] (walked slots skipped), or null.
-  int? _rideBefore(int slot) {
+  /// Whether a fit around [pivot] may put [slot] on [variant]: the variant
+  /// it has always; otherwise a ride (walking is never added), not one
+  /// before the time you chose to leave ([beforeLeave]: only you pick that,
+  /// by swiping), moving the way [dir] says (1: no sooner, -1: no later, 0:
+  /// either). A slot after [pivot] is judged by when it leaves, one before
+  /// it by when it gets you to the change: the 163 at 19:56 reaches
+  /// Tiburtina at 20:14, the P30 at 20:01 at 20:08, so for an earlier MEB
+  /// the 163 may move to the P30.
+  bool _may(int slot, int variant, int dir, int pivot) {
+    if (variant == _choice[slot]) return true;
+    if (isWalk(slot, variant) || beforeLeave(slot, variant)) return false;
+    if (dir == 0) return true;
+    final ride = rideOf(slot, variant);
+    final (t, was) = slot < pivot ? (ride.end, _times.end[slot]) : (ride.start, _times.start[slot]);
+    return dir > 0 ? !t.isBefore(was) : !t.isAfter(was);
+  }
+
+  /// See [_fit]: [c] with [slot] fixed, its build [b].
+  List<int>? _directional(List<int> c, int slot, _Build b, int Function(int) dir) {
+    final n = _slots.length;
+    // Later slots, in order: a missed ride takes the first (by departure)
+    // that connects.
+    for (var s = slot + 1; s < n; s++) {
+      if (!b.missed.contains(s)) continue;
+      var ok = false;
+      for (var x = 0; x < _slots[s].variants.length && !ok; x++) {
+        if (x == c[s] || !_may(s, x, dir(s), slot)) continue;
+        final t = List.of(c)..[s] = x;
+        final bt = _build(t);
+        if (bt.missed.contains(s)) continue;
+        (c, b, ok) = (t, bt, true);
+      }
+      if (!ok) return null;
+    }
+    // Earlier slots, backwards: when the ride after one is missed, it takes
+    // the last (by departure) that makes it.
     for (var s = slot - 1; s >= 0; s--) {
-      if (!isWalk(s, _choice[s])) return s;
+      if (isWalk(s, c[s]) || _slots[s].variants.isEmpty) continue;
+      final next = [for (var k = s + 1; k < n; k++) if (!isWalk(k, c[k])) k].firstOrNull;
+      if (next == null || !b.missed.contains(next)) continue;
+      var ok = false;
+      for (var x = _slots[s].variants.length - 1; x >= 0 && !ok; x--) {
+        if (x == c[s] || !_may(s, x, dir(s), slot)) continue;
+        final t = List.of(c)..[s] = x;
+        final bt = _build(t);
+        if (bt.missed.contains(next)) continue;
+        (c, b, ok) = (t, bt, true);
+      }
+      if (!ok) return null;
     }
-    return null;
+    return b.works ? c : null;
   }
 
-  /// See [choose]: around [slot], later rides forward, earlier rides back,
-  /// each only when its connection is missed. Whether it all works.
-  bool _adapt(int slot) {
-    // Later rides: the first (by departure) that is not missed.
-    for (var s = slot + 1; s < _slots.length; s++) {
-      if (isWalk(s, _choice[s]) || !_missed().contains(s)) continue;
-      var ok = false;
-      for (var k = 0; k < _slots[s].variants.length && !ok; k++) {
-        _choice[s] = k;
-        _compose();
-        ok = !_missed().contains(s);
-      }
-      if (!ok) return false;
+  /// At most this many mixes are built by one [_closest].
+  static const _maxTries = 4000;
+
+  /// The working mix closest to the current choices: the fewest slots
+  /// moved, then the fewest minutes moved. Slots in [fixed] keep their
+  /// choice in [c]; the others any variant [_may] allows ([dir] per slot).
+  /// Slots are tried in order and a mix whose rides so far miss a
+  /// connection is not followed further (a connection only depends on the
+  /// slots before it). Null when none works.
+  List<int>? _closest(List<int> c, Set<int> fixed, int Function(int) dir, {int pivot = 0}) {
+    final n = _slots.length;
+    int cost(int s, int x) {
+      if (fixed.contains(s) || x == _choice[s]) return 0;
+      if (isWalk(s, x)) return 1 << 30; // never: see [_may]
+      return 1000000 + rideOf(s, x).start.difference(_times.start[s]).inMinutes.abs();
     }
-    // Earlier rides: the last (by departure) that the ride after makes.
-    for (var s = slot; s > 0; s--) {
-      if (isWalk(s, _choice[s]) || !_missed().contains(s)) continue;
-      final p = _rideBefore(s);
-      if (p == null) return false;
-      var ok = false;
-      for (var k = _slots[p].variants.length - 1; k >= 0 && !ok; k--) {
-        _choice[p] = k;
-        _compose();
-        ok = !_missed().contains(s);
+
+    List<int>? best;
+    var bestCost = 0;
+    var tries = 0;
+    void go(int s, List<int> mix, int spent) {
+      if (s == n) {
+        if (_build(mix).works && (best == null || spent < bestCost)) (best, bestCost) = (List.of(mix), spent);
+        return;
       }
-      if (!ok) return false;
+      final options = fixed.contains(s)
+          ? [mix[s]]
+          : ([for (var x = 0; x < variantCount(s); x++) if (_may(s, x, dir(s), pivot)) x]
+            ..sort((a, b) => cost(s, a).compareTo(cost(s, b))));
+      for (final x in options) {
+        final total = spent + cost(s, x);
+        if (best != null && total >= bestCost) break; // sorted: no cheaper one left
+        if (tries++ >= _maxTries) return;
+        final t = List.of(mix)..[s] = x;
+        if (_build(t).missed.any((m) => m <= s)) continue;
+        go(s + 1, t, total);
+      }
     }
-    return _compose();
+
+    go(0, List.of(c), 0);
+    return best;
   }
 
   /// Lines among [slot]'s ride variants (too-short rides already excluded).
@@ -397,9 +489,11 @@ class TripVariants {
     return (Duration(seconds: (meters / (walkingSpeedKmh / 3.6)).round()), meters);
   }
 
-  Leg _walk(LatLng from, LatLng to, String fromName, String toName, DateTime start) {
+  /// A walk; one whose route isn't fetched yet is estimated, and listed in
+  /// [missingWalks] when [record].
+  Leg _walk(LatLng from, LatLng to, String fromName, String toName, DateTime start, {bool record = false}) {
     final route = walks?.lookup(from, to);
-    if (route == null) _missing[walkKey(from, to)] = (from, to);
+    if (route == null && record) _missing[walkKey(from, to)] = (from, to);
     final (estimate, estMeters) = _estimate(from, to);
     final duration = route?.duration ?? estimate;
     return Leg(
@@ -416,9 +510,48 @@ class TripVariants {
     );
   }
 
-  /// Builds [current]; returns whether every connection still works.
+  /// Builds [current] from the choices; returns whether every connection
+  /// works.
   bool _compose() {
-    _missing.clear();
+    final b = _times = _build(_choice, record: true);
+    final legs = b.legs, slotOf = b.slotOf;
+    _current = Itinerary(
+      start: legs.first.start,
+      end: legs.last.end,
+      legs: legs,
+      transfers: (legs.where((l) => l.transit).length - 1).clamp(0, 99),
+      base: base,
+      walkSlots: {for (var k = 0; k < _slots.length; k++) if (isWalk(k, _choice[k])) k},
+      rideChoices: List.of(_choice),
+      hiddenBecause: base.hiddenBecause,
+      hiddenRides: hide,
+      walkOptions: {
+        for (var j = 0; j < legs.length; j++)
+          if (!legs[j].transit && slotOf[j] != null && _rideLines(slotOf[j]!).isNotEmpty) j: _rideLines(slotOf[j]!),
+      },
+    );
+    _slotOfLeg = slotOf;
+    _feasible = b.works;
+    _dots.clear();
+    return b.works;
+  }
+
+  /// The current choices as built ([_compose]).
+  late _Build _times;
+
+  /// The one rule of what works: the journey [choice] makes, and whether
+  /// every connection is made. Replacing each slot's span with its chosen
+  /// variant:
+  ///  * consecutive walked slots become a single walk;
+  ///  * two walks in a row become one (see below);
+  ///  * walks before the first ride end when it leaves, every other walk
+  ///    starts when the leg before it ends.
+  /// It works when every ride leaves no sooner than the leg before it ends,
+  /// a walk replacing the first ride doesn't start before you set off, and
+  /// no slot is a hidden ride with nothing to replace it. [record]: walk
+  /// routes not fetched yet go to [missingWalks] (only for [current]).
+  _Build _build(List<int> choice, {bool record = false}) {
+    if (record) _missing.clear();
     final legs = <Leg>[];
     final slotOf = <int?>[];
     var i = 0;
@@ -430,14 +563,14 @@ class TripVariants {
         legs.add(base.legs[i]);
         slotOf.add(null);
       }
-      if (isWalk(s, _choice[s])) {
+      if (isWalk(s, choice[s])) {
         // Extend over following walked slots whose spans touch: one walk.
         var e = s;
-        while (e + 1 < _slots.length && isWalk(e + 1, _choice[e + 1]) && _slots[e + 1].start <= _slots[e].end + 1) {
+        while (e + 1 < _slots.length && isWalk(e + 1, choice[e + 1]) && _slots[e + 1].start <= _slots[e].end + 1) {
           e++;
         }
         final first = base.legs[_slots[s].start], last = base.legs[_slots[e].end];
-        legs.add(_walk(first.from, last.to, first.fromName, last.toName, first.start));
+        legs.add(_walk(first.from, last.to, first.fromName, last.toName, first.start, record: record));
         slotOf.add(s);
         i = _slots[e].end + 1;
         s = e + 1;
@@ -453,7 +586,7 @@ class TripVariants {
         s++;
         continue;
       }
-      for (final l in slot.variants[_choice[s]]) {
+      for (final l in slot.variants[choice[s]]) {
         if (!l.transit && l.duration.inSeconds <= 0 && l.distanceMeters < 1) continue; // empty footpath
         legs.add(l);
         slotOf.add(l.transit ? s : null);
@@ -486,8 +619,7 @@ class TripVariants {
       }
     }
 
-    // Re-time walks around the rides and check every connection.
-    var feasible = replaceable;
+    // Re-time walks around the rides.
     final firstRide = legs.indexWhere((l) => l.transit);
     final leave = _leave;
     for (var j = 0; j < legs.length; j++) {
@@ -504,34 +636,84 @@ class TripVariants {
         legs[j] = l.movedTo(when.arriveBy && when.time != null ? base.end.subtract(l.duration) : leave);
       }
     }
+
+    // The connections.
+    var works = replaceable;
+    final missed = <int>{};
     for (var j = 1; j < legs.length; j++) {
-      if (legs[j].transit && legs[j - 1].end.isAfter(legs[j].start)) feasible = false;
+      if (legs[j].transit && legs[j - 1].end.isAfter(legs[j].start)) {
+        works = false;
+        if (slotOf[j] case final m?) missed.add(m);
+      }
     }
     // A walk that replaces the first ride can't start before you set off.
     if (legs.isNotEmpty && slotOf[0] != null && !legs[0].transit &&
         legs[0].start.isBefore(leave.subtract(const Duration(minutes: 1)))) {
-      feasible = false;
+      works = false;
     }
 
-    _current = Itinerary(
-      start: legs.first.start,
-      end: legs.last.end,
-      legs: legs,
-      transfers: (legs.where((l) => l.transit).length - 1).clamp(0, 99),
-      base: base,
-      walkSlots: {for (var k = 0; k < _slots.length; k++) if (isWalk(k, _choice[k])) k},
-      rideChoices: List.of(_choice),
-      hiddenBecause: base.hiddenBecause,
-      hiddenRides: hide,
-      walkOptions: {
-        for (var j = 0; j < legs.length; j++)
-          if (!legs[j].transit && slotOf[j] != null && _rideLines(slotOf[j]!).isNotEmpty) j: _rideLines(slotOf[j]!),
-      },
-    );
-    _slotOfLeg = slotOf;
-    _feasible = feasible;
-    return feasible;
+    // When each slot's leg starts, when it gets you where the next ride is
+    // boarded, and (a ride) when you must be at its stop.
+    final n = _slots.length;
+    final start = List<DateTime?>.filled(n, null), end = List<DateTime?>.filled(n, null);
+    final reach = List<DateTime?>.filled(n, null), boardBy = List<DateTime?>.filled(n, null);
+    final placed = List<bool>.filled(n, false);
+    for (var j = 0; j < legs.length; j++) {
+      final k = slotOf[j];
+      if (k == null || placed[k]) continue;
+      placed[k] = true;
+      start[k] = legs[j].start;
+      end[k] = legs[j].end;
+      var e = j;
+      while (e + 1 < legs.length && !legs[e + 1].transit) {
+        e++;
+      }
+      // A walk before the first ride ends when that ride leaves: it gets
+      // you there whenever needed.
+      if (legs[j].transit || j > firstRide) reach[k] = legs[e].end;
+      if (legs[j].transit) {
+        var by = legs[j].start;
+        for (var w = j - 1; w >= 0 && !legs[w].transit && slotOf[w] == null; w--) {
+          by = by.subtract(legs[w].duration);
+        }
+        boardBy[k] = by;
+      }
+    }
+    // Walked slots merged into the walk of the slot before share its times.
+    for (var k = 0; k < n; k++) {
+      if (placed[k]) continue;
+      start[k] = k > 0 ? start[k - 1] : legs.first.start;
+      end[k] = k > 0 ? end[k - 1] : legs.first.end;
+      reach[k] = k > 0 ? reach[k - 1] : null;
+    }
+    return _Build(legs, slotOf, missed, works, [for (final t in start) t!], [for (final t in end) t!], reach, boardBy);
   }
+}
+
+/// One mix of choices as [TripVariants._build] makes it.
+class _Build {
+  _Build(this.legs, this.slotOf, this.missed, this.works, this.start, this.end, this.reach, this.boardBy);
+  final List<Leg> legs;
+
+  /// Per leg, the slot it rides (or walks, replacing a ride); null for
+  /// ordinary walks.
+  final List<int?> slotOf;
+
+  /// Slots whose ride leaves before the leg before it ends.
+  final Set<int> missed;
+
+  /// Every connection is made.
+  final bool works;
+
+  /// Per slot: when its leg starts and ends (the ride, or the walk
+  /// replacing it), when it gets you where the next ride is boarded (with the walks after
+  /// it; null for a walk before the first ride, which ends when that ride
+  /// leaves), and, for a ride, when you must set off to its stop (its start
+  /// less the walk to it, not one replacing a ride; null when walked).
+  final List<DateTime> start;
+  final List<DateTime> end;
+  final List<DateTime?> reach;
+  final List<DateTime?> boardBy;
 }
 
 class _Slot {
@@ -563,13 +745,13 @@ class _Slot {
 /// last ride another bus may
 /// get off elsewhere: it brings its own walk on to the destination (the
 /// planner gives at most a few alternatives per ride and skips some live
-/// buses it lists as journeys of their own). [base] itself when nothing is
-/// added.
+/// buses it lists as journeys of their own). Whatever their times: which
+/// ones make a journey that works is the swipe's call ([TripVariants.dotsOf]).
+/// [base] itself when nothing is added.
 Itinerary withOtherJourneysRides(
   Itinerary base,
   Iterable<Itinerary> others, {
   Map<int, Leg> riding = const {},
-  Set<int> walked = const {},
   Map<int, List<Leg>> extra = const {},
 }) {
   bool lastRide(List<Leg> legs, int i) => !legs.skip(i + 1).any((l) => l.transit);
@@ -656,30 +838,13 @@ Itinerary withOtherJourneysRides(
     }
   }
 
-  // When: like the planner's own alternatives, a bus that some bus of the
-  // ride before gets you to, and that gets you in time for some bus of the
-  // ride after (the swipe moves those to make the connection, see
-  // TripVariants.choose). E.g. the 310 at 19:52 for the 310 at 19:41: the
-  // MEB1 at 20:08 is still to come.
-  Iterable<Leg> options(int i) => [legs[i], for (final a in legs[i].alternatives) a.ride, for (final c in candidates[i] ?? const []) c.ride];
+  // Every bus the stretch has: whether it connects is the swipe's call (see
+  // TripVariants.dotsOf), never decided here.
   var added = false;
-  // A walked ride has no bus to make: it doesn't bound the others.
-  final ridden = [for (final i in candidates.keys) if (!walked.contains(rideOrdinal[i])) i];
   for (final i in candidates.keys) {
     final r = legs[i];
     final before = walkTo[i];
-    final prev = ridden.where((k) => k < i).lastOrNull;
-    final next = ridden.where((k) => k > i).firstOrNull;
-    final earliest = prev == null
-        ? null
-        : options(prev).map((l) => l.end).reduce((a, b) => a.isBefore(b) ? a : b).add(before?.duration ?? Duration.zero);
-    final lastStart = next == null ? null : options(next).map((l) => l.start).reduce((a, b) => a.isAfter(b) ? a : b);
-    final more = <LegAlternative>[
-      for (final c in candidates[i]!)
-        if ((earliest == null || !c.ride.start.isBefore(earliest)) &&
-            (lastStart == null || !c.ride.end.add(c.walkOn?.duration ?? Duration.zero).isAfter(lastStart)))
-          LegAlternative([?before, c.ride, ?c.walkOn]),
-    ];
+    final more = [for (final c in candidates[i]!) LegAlternative([?before, c.ride, ?c.walkOn])];
     if (more.isEmpty) continue;
     legs[i] = r.withAlternatives([...r.alternatives, ...more]);
     added = true;
@@ -711,7 +876,7 @@ Itinerary _withSwipeRides(Itinerary it, Iterable<Itinerary> others, {Map<int, Li
       if (!walked.contains(k)) riding[k] = now[u++];
     }
   }
-  return withOtherJourneysRides(base, others, riding: riding, walked: walked, extra: extra);
+  return withOtherJourneysRides(base, others, riding: riding, extra: extra);
 }
 
 /// Per ride [it] takes: its line first, then the other lines its swipe

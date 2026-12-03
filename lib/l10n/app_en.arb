@@ -150,7 +150,6 @@
   "routesByArrival": "{count, plural, =0{Routes · by arrival} =1{Routes · by arrival} other{{count} routes · by arrival}}",
   "@routesByArrival": {"placeholders": {"count": {"type": "int"}}},
   "comparingRoutes": "Comparing routes with live times",
-  "connectionResetSnack": "Other changes reset: that connection would be missed",
 
   "backToRoutes": "Back to routes",
   "tripSummary": "{minutes} min · {transfers, plural, =1{1 transfer} other{{transfers} transfers}} · to {destination}",

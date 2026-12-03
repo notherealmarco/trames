@@ -92,7 +92,15 @@
       "REG 20341@10:09[0083_10083_0_v_1-20341-1229-0083_v_1-20341-1229-0083] it-trenitalia_08406>it-trenitalia_08217"
      ],
      "openedLiveMissed": false
-    },
+    }
+   ]
+  },
+  {
+   "signature": "REG 20633",
+   "section": "scheduled",
+   "showMore": "FarFromBestArrival",
+   "tags": [],
+   "options": [
     {
      "rides": [
       "REG 20633@10:16[0083_10083_0_v_1-20633-575C-0083_v_1-20633-575C-0083] it-trenitalia_08406>it-trenitalia_08217 scheduled"

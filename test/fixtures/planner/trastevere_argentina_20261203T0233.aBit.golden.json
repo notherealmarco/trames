@@ -49,6 +49,35 @@
      "openedLiveMissed": false
     }
    ]
+  },
+  {
+   "signature": "8",
+   "section": "scheduled",
+   "showMore": "FarFromBestArrival",
+   "tags": [],
+   "options": [
+    {
+     "rides": [
+      "8@04:28[0#4832-2] it-Lazio-Rome_80641>it-Lazio-Rome_82167 scheduled"
+     ],
+     "start": "04:22",
+     "end": "04:36",
+     "missed": false,
+     "swipe": [
+      [
+       "8@04:28[0#4832-2] it-Lazio-Rome_80641>it-Lazio-Rome_82167",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "8@04:28[0#4832-2] it-Lazio-Rome_80641>it-Lazio-Rome_82167"
+     ],
+     "openedLive": [
+      "8@04:28[0#4832-2] it-Lazio-Rome_80641>it-Lazio-Rome_82167"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
   }
  ],
  "leftOut": [
@@ -59,6 +88,7 @@
   "littleWalkSaved: n3d@03:50[0#5166-15] it-Lazio-Rome_79504>it-Lazio-Rome_70149 03:44-04:01"
  ],
  "liveNotRecorded": [
-  "20261202_27:26_it-Lazio-Rome_0#5210-15"
+  "20261202_27:26_it-Lazio-Rome_0#5210-15",
+  "20261203_05:19_it-Lazio-Rome_0#4832-2"
  ]
 }

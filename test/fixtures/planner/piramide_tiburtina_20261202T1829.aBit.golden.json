@@ -50,9 +50,6 @@
      "missed": false,
      "swipe": [
       [
-       "96@18:33[0#3910-18] it-Lazio-Rome_70811>it-Lazio-Rome_70788",
-       "780@18:34[0#3146-18] it-Lazio-Rome_70811>it-Lazio-Rome_70788",
-       "83@18:34[0#3438-12] it-Lazio-Rome_79415>it-Lazio-Rome_77629",
        "719@18:38[0#2857-11] it-Lazio-Rome_70871>it-Lazio-Rome_70788",
        "walk"
       ],
@@ -89,9 +86,6 @@
      "missed": false,
      "swipe": [
       [
-       "96@18:33[0#3910-18] it-Lazio-Rome_70811>it-Lazio-Rome_70788",
-       "780@18:34[0#3146-18] it-Lazio-Rome_70811>it-Lazio-Rome_70788",
-       "83@18:34[0#3438-12] it-Lazio-Rome_79415>it-Lazio-Rome_77629",
        "719@18:38[0#2857-11] it-Lazio-Rome_70871>it-Lazio-Rome_70788",
        "walk"
       ],
@@ -120,7 +114,6 @@
  "liveNotRecorded": [
   "20261202_18:22_it-Lazio-Rome_0#3438-12",
   "20261202_18:27_it-Lazio-Rome_0#2857-11",
-  "20261202_18:42_it-Lazio-Rome_0#3146-18",
-  "20261202_18:50_it-Lazio-Rome_0#3910-18"
+  "20261202_18:42_it-Lazio-Rome_0#3146-18"
  ]
 }

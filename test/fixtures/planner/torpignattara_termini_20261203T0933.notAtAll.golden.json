@@ -216,7 +216,15 @@
       "105@10:03[0#609-6] it-Lazio-Rome_71695>it-Lazio-Rome_78886"
      ],
      "openedLiveMissed": false
-    },
+    }
+   ]
+  },
+  {
+   "signature": "105",
+   "section": "scheduled",
+   "showMore": "FarFromBestArrival",
+   "tags": [],
+   "options": [
     {
      "rides": [
       "105@10:10[0#597-7] it-Lazio-Rome_71695>it-Lazio-Rome_78886 scheduled"
@@ -278,9 +286,8 @@
   {
    "signature": "590",
    "section": "scheduled",
-   "tags": [
-    "fewestChanges"
-   ],
+   "showMore": "FarFromBestArrival",
+   "tags": [],
    "options": [
     {
      "rides": [

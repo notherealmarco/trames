@@ -17,7 +17,6 @@
      "swipe": [
       [
        "715@10:11[0#2814-11] it-Lazio-Rome_70757>it-Lazio-Rome_70618",
-       "719@10:11[0#2857-5] it-Lazio-Rome_70787>it-Lazio-Rome_70788",
        "walk"
       ],
       [
@@ -167,6 +166,7 @@
   {
    "signature": "REG 20633",
    "section": "scheduled",
+   "showMore": "FarFromBestArrival",
    "tags": [],
    "options": [
     {
@@ -179,7 +179,6 @@
      "swipe": [
       [
        "715@10:11[0#2814-11] it-Lazio-Rome_70757>it-Lazio-Rome_70618",
-       "719@10:11[0#2857-5] it-Lazio-Rome_70787>it-Lazio-Rome_70788",
        "walk"
       ],
       [
@@ -204,5 +203,9 @@
    ]
   }
  ],
- "leftOut": []
+ "leftOut": [],
+ "liveNotRecorded": [
+  "20261203_10:08_it-Lazio-Rome_0#2857-5",
+  "20261203_11:04_it-Lazio-Rome_0#3066-8"
+ ]
 }

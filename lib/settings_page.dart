@@ -65,8 +65,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _serverError = !ok[0]
           ? l.settingsServerUnreachable('MOTIS')
           : !ok[1]
-              ? l.settingsServerUnreachable('Tramite')
-              : null;
+          ? l.settingsServerUnreachable('Tramite')
+          : null;
     });
     if (_serverError != null) return;
     appSettings.setServers(motis: motis, tramite: tramite);
@@ -83,198 +83,200 @@ class _SettingsPageState extends State<SettingsPage> {
     final speed = appSettings.walkSpeed;
     final prefer = appSettings.routePreference;
     return Scaffold(
-      body: CustomScrollView(slivers: [
-        SliverAppBar.large(title: Text(l.settingsTitle)),
-        SliverToBoxAdapter(child: SheetSectionHeader(l.settingsJourneys)),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar.large(title: Text(l.settingsTitle)),
+          SliverToBoxAdapter(child: SheetSectionHeader(l.settingsJourneys)),
 
-        // I like walking: three-way toggle, what it means below.
-        SliverToBoxAdapter(
-          child: _Card(children: [
-            Text(l.settingsWalkTitle, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: M3ESegmentedButton<WalkLiking>(
-                segments: [
-                  M3ESegment(value: WalkLiking.notAtAll, label: l.walkNotAtAll),
-                  M3ESegment(value: WalkLiking.aBit, label: l.walkABit),
-                  M3ESegment(value: WalkLiking.aLot, label: l.walkALot),
-                ],
-                selected: {walk},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) {
-                  HapticFeedback.selectionClick();
-                  appSettings.walkLiking = s.first;
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              switch (walk) {
-                WalkLiking.notAtAll => l.walkNotAtAllDescription,
-                WalkLiking.aBit => l.walkABitDescription,
-                WalkLiking.aLot => l.walkALotDescription,
-              },
-              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ]),
-        ),
-
-        // Walking speed: auto (learned) or a fixed pace.
-        SliverToBoxAdapter(child: const SizedBox(height: 12)),
-        SliverToBoxAdapter(
-          child: _Card(children: [
-            Text(l.settingsSpeedTitle, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: M3ESegmentedButton<WalkSpeed>(
-                segments: [
-                  M3ESegment(value: WalkSpeed.auto, label: l.speedAuto),
-                  M3ESegment(value: WalkSpeed.slow, label: l.speedSlow),
-                  M3ESegment(value: WalkSpeed.normal, label: l.speedNormal),
-                  M3ESegment(value: WalkSpeed.fast, label: l.speedFast),
-                ],
-                selected: {speed},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) {
-                  HapticFeedback.selectionClick();
-                  appSettings.walkSpeed = s.first;
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            ListenableBuilder(
-              listenable: appSettings.calibration,
-              builder: (context, _) {
-                final c = appSettings.calibrator;
-                final learned = c.minutes >= 1;
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(
-                    switch (speed.kmh) {
-                      final kmh? => l.speedFixedDescription(kmh),
-                      null when learned => l.speedLearnedDescription(c.kmh, c.minutes.round()),
-                      null => l.speedLearningDescription(c.kmh),
+          // I like walking: three-way toggle, what it means below.
+          SliverToBoxAdapter(
+            child: _Card(
+              children: [
+                Text(l.settingsWalkTitle, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: M3ESegmentedButton<WalkLiking>(
+                    segments: [
+                      M3ESegment(value: WalkLiking.notAtAll, label: l.walkNotAtAll),
+                      M3ESegment(value: WalkLiking.aBit, label: l.walkABit),
+                      M3ESegment(value: WalkLiking.aLot, label: l.walkALot),
+                    ],
+                    selected: {walk},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) {
+                      HapticFeedback.selectionClick();
+                      appSettings.walkLiking = s.first;
                     },
-                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                   ),
-                  if (speed == WalkSpeed.auto && learned)
+                ),
+                const SizedBox(height: 10),
+                Text(switch (walk) {
+                  WalkLiking.notAtAll => l.walkNotAtAllDescription,
+                  WalkLiking.aBit => l.walkABitDescription,
+                  WalkLiking.aLot => l.walkALotDescription,
+                }, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+
+          // Walking speed: auto (learned) or a fixed pace.
+          SliverToBoxAdapter(child: const SizedBox(height: 12)),
+          SliverToBoxAdapter(
+            child: _Card(
+              children: [
+                Text(l.settingsSpeedTitle, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: M3ESegmentedButton<WalkSpeed>(
+                    segments: [
+                      M3ESegment(value: WalkSpeed.auto, label: l.speedAuto),
+                      M3ESegment(value: WalkSpeed.slow, label: l.speedSlow),
+                      M3ESegment(value: WalkSpeed.normal, label: l.speedNormal),
+                      M3ESegment(value: WalkSpeed.fast, label: l.speedFast),
+                    ],
+                    selected: {speed},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) {
+                      HapticFeedback.selectionClick();
+                      appSettings.walkSpeed = s.first;
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ListenableBuilder(
+                  listenable: appSettings.calibration,
+                  builder: (context, _) {
+                    final c = appSettings.calibrator;
+                    final learned = c.minutes >= 1;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(switch (speed.kmh) {
+                          final kmh? => l.speedFixedDescription(kmh),
+                          null when learned => l.speedLearnedDescription(c.kmh, c.minutes.round()),
+                          null => l.speedLearningDescription(c.kmh),
+                        }, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                        if (speed == WalkSpeed.auto && learned)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.restart_alt_rounded),
+                              label: Text(l.speedRecalibrate),
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                appSettings.resetCalibration();
+                              },
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // I prefer: three choices, each with what it trades.
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 20, 24, 8),
+              child: Text(l.settingsPreferTitle, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: M3EList(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: RoutePreference.values.length,
+              itemBuilder: (_, i) {
+                final p = RoutePreference.values[i];
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 14, 20, 14),
+                  child: Row(
+                    children: [
+                      M3ERadio<RoutePreference>(
+                        value: p,
+                        groupValue: prefer,
+                        onChanged: (v) => appSettings.routePreference = v,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(switch (p) {
+                              RoutePreference.fastest => l.preferFastest,
+                              RoutePreference.balanced => l.preferBalanced,
+                              RoutePreference.fewerChanges => l.preferFewerChanges,
+                            }, style: emphasized(context).titleSmall.copyWith(color: cs.onSurface)),
+                            const SizedBox(height: 2),
+                            Text(switch (p) {
+                              RoutePreference.fastest => l.preferFastestDescription,
+                              RoutePreference.balanced => l.preferBalancedDescription,
+                              RoutePreference.fewerChanges => l.preferFewerChangesDescription,
+                            }, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              onTap: (i) {
+                HapticFeedback.selectionClick();
+                appSettings.routePreference = RoutePreference.values[i];
+              },
+            ),
+          ),
+
+          // Advanced: the servers.
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+              child: Card.filled(
+                clipBehavior: Clip.antiAlias,
+                child: ExpansionTile(
+                  leading: const Icon(Icons.dns_rounded),
+                  title: Text(l.settingsAdvanced, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    _ServerField(
+                      controller: _motis,
+                      label: l.motisServer,
+                      explain: l.motisExplain,
+                      defaultUrl: kMotisUrl,
+                    ),
+                    const SizedBox(height: 16),
+                    _ServerField(
+                      controller: _tramite,
+                      label: l.tramiteServer,
+                      explain: l.tramiteExplain,
+                      defaultUrl: kTramiteUrl,
+                    ),
+                    if (_serverError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_serverError!, style: tt.bodyMedium?.copyWith(color: cs.error)),
+                    ],
+                    const SizedBox(height: 16),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        icon: const Icon(Icons.restart_alt_rounded),
-                        label: Text(l.speedRecalibrate),
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          appSettings.resetCalibration();
-                        },
+                      child: M3EButton(
+                        label: Text(_checking ? l.settingsChecking : l.settingsSave),
+                        onPressed: _serversEdited && !_checking ? _saveServers : null,
+                        enabled: _serversEdited && !_checking,
                       ),
                     ),
-                ]);
-              },
-            ),
-          ]),
-        ),
-
-        // I prefer: three choices, each with what it trades.
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 20, 24, 8),
-            child: Text(l.settingsPreferTitle, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: M3EList(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: RoutePreference.values.length,
-            itemBuilder: (_, i) {
-              final p = RoutePreference.values[i];
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 20, 14),
-                child: Row(children: [
-                  M3ERadio<RoutePreference>(
-                    value: p,
-                    groupValue: prefer,
-                    onChanged: (v) => appSettings.routePreference = v,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(
-                        switch (p) {
-                          RoutePreference.fastest => l.preferFastest,
-                          RoutePreference.balanced => l.preferBalanced,
-                          RoutePreference.fewerChanges => l.preferFewerChanges,
-                        },
-                        style: emphasized(context).titleSmall.copyWith(color: cs.onSurface),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        switch (p) {
-                          RoutePreference.fastest => l.preferFastestDescription,
-                          RoutePreference.balanced => l.preferBalancedDescription,
-                          RoutePreference.fewerChanges => l.preferFewerChangesDescription,
-                        },
-                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                      ),
-                    ]),
-                  ),
-                ]),
-              );
-            },
-            onTap: (i) {
-              HapticFeedback.selectionClick();
-              appSettings.routePreference = RoutePreference.values[i];
-            },
-          ),
-        ),
-
-        // Advanced: the servers.
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            child: Card.filled(
-              clipBehavior: Clip.antiAlias,
-              child: ExpansionTile(
-                leading: const Icon(Icons.dns_rounded),
-                title: Text(l.settingsAdvanced, style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
-                shape: const Border(),
-                collapsedShape: const Border(),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                children: [
-                  _ServerField(
-                    controller: _motis,
-                    label: l.motisServer,
-                    explain: l.motisExplain,
-                    defaultUrl: kMotisUrl,
-                  ),
-                  const SizedBox(height: 16),
-                  _ServerField(
-                    controller: _tramite,
-                    label: l.tramiteServer,
-                    explain: l.tramiteExplain,
-                    defaultUrl: kTramiteUrl,
-                  ),
-                  if (_serverError != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_serverError!, style: tt.bodyMedium?.copyWith(color: cs.error)),
                   ],
-                  const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: M3EButton(
-                      label: Text(_checking ? l.settingsChecking : l.settingsSave),
-                      onPressed: _serversEdited && !_checking ? _saveServers : null,
-                      enabled: _serversEdited && !_checking,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom)),
-      ]),
+          SliverToBoxAdapter(child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom)),
+        ],
+      ),
     );
   }
 }
@@ -286,15 +288,15 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Card.filled(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Card.filled(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+      ),
+    ),
+  );
 }
 
 /// A server address, what the server is for, and a reset to the default.

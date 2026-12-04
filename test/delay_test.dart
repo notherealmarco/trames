@@ -4,8 +4,11 @@ import 'package:roma_transit/backend/delay.dart';
 void main() {
   const p = kDelayPolicy;
   int m(num minutes) => (minutes * 60).round();
-  DelayLevel c(num lateMin, {int? tripMin, bool live = true}) =>
-      p.classify(m(lateMin), reference: tripMin == null ? null : Duration(minutes: tripMin), live: live);
+  DelayLevel c(num lateMin, {int? tripMin, bool live = true}) => p.classify(
+    m(lateMin),
+    reference: tripMin == null ? null : Duration(minutes: tripMin),
+    live: live,
+  );
 
   test('not live or missing is unknown', () {
     expect(c(5, live: false), DelayLevel.unknown);

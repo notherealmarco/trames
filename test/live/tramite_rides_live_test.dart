@@ -28,12 +28,16 @@ void main() {
     // Termini to Piazza Venezia: buses day and night.
     final groups = await RouteSearch(b.planner).search(const LatLng(41.9010, 12.5013), const LatLng(41.8960, 12.4823));
     final journeys = [for (final g in groups) ...g.options];
-    final known = [for (final it in journeys) for (final l in it.transitLegs) ...[l, for (final a in l.alternatives) a.ride]];
+    final known = [
+      for (final it in journeys)
+        for (final l in it.transitLegs) ...[l, for (final a in l.alternatives) a.ride],
+    ];
     final queries = stretchQueries(journeys, covers: t.covers, now: DateTime.now());
     expect(queries, isNotEmpty, reason: 'no stretch covered by Tramite in this search');
     var found = 0, added = 0;
     for (final q in queries) {
-      final uri = Uri.parse('$kTramiteUrl/v1/stops/${Uri.encodeComponent(q.stop)}/departures').replace(queryParameters: q.queryParameters);
+      final uri = Uri.parse('$kTramiteUrl/v1/stops/${Uri.encodeComponent(q.stop)}/departures')
+          .replace(queryParameters: q.queryParameters);
       final res = await http.get(uri);
       expect(res.statusCode, 200, reason: '$uri');
       final rows = TramiteClient.parseRows(jsonDecode(utf8.decode(res.bodyBytes)));

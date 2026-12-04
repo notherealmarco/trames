@@ -7,10 +7,7 @@ import 'backend/heading.dart';
 
 /// A bus on the map: animates from where it is drawn to its latest position.
 class TrackedBus {
-  TrackedBus(this.vehicle, this.color)
-      : _from = vehicle.position,
-        _to = vehicle.position,
-        drawn = vehicle.position;
+  TrackedBus(this.vehicle, this.color) : _from = vehicle.position, _to = vehicle.position, drawn = vehicle.position;
 
   Vehicle vehicle;
   String color;
@@ -45,7 +42,6 @@ class TrackedBus {
     return t < 1.0;
   }
 }
-
 
 /// Draws a set of buses on a GeoJSON map source, animating each from where
 /// it is to its newest position. Whoever follows the buses (a ride, a line,
@@ -104,7 +100,9 @@ class LiveBusTracker {
     for (final MapEntry(:key, value: b) in buses.entries) {
       _resolveHeading(key, b);
     }
-    lastFeed = buses.values.map((b) => b.vehicle.timestamp).fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+    lastFeed = buses.values
+        .map((b) => b.vehicle.timestamp)
+        .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
     _frame ??= Timer.periodic(frameInterval, (_) => _tick());
   }
 
@@ -123,7 +121,8 @@ class LiveBusTracker {
   void _resolveHeading(String key, TrackedBus b) {
     final v = b.vehicle;
     final path = pathOf?.call(key, v);
-    b.heading = v.bearing ??
+    b.heading =
+        v.bearing ??
         (path == null ? null : headingOnPath(path, v.position, hint: b._moveHeading ?? b.heading)) ??
         _towardsNextStop(v) ??
         b._moveHeading ??
@@ -163,26 +162,26 @@ class LiveBusTracker {
   }
 
   Map<String, dynamic> _geojson() => {
-        'type': 'FeatureCollection',
-        'features': [
-          for (final MapEntry(key: id, value: b) in buses.entries)
-            {
-              'type': 'Feature',
-              'id': id,
-              'geometry': {
-                'type': 'Point',
-                'coordinates': [b.drawn.longitude, b.drawn.latitude],
-              },
-              'properties': {
-                'id': id,
-                'line': lineName(b.vehicle.routeShortName ?? '', id: b.vehicle.backendTripId),
-                'color': b.color,
-                'text': readableOn(b.color),
-                // Moving buses keep their line where badges would overlap.
-                'moving': b.vehicle.started,
-                'heading': ?b.heading,
-              },
-            },
-        ],
-      };
+    'type': 'FeatureCollection',
+    'features': [
+      for (final MapEntry(key: id, value: b) in buses.entries)
+        {
+          'type': 'Feature',
+          'id': id,
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [b.drawn.longitude, b.drawn.latitude],
+          },
+          'properties': {
+            'id': id,
+            'line': lineName(b.vehicle.routeShortName ?? '', id: b.vehicle.backendTripId),
+            'color': b.color,
+            'text': readableOn(b.color),
+            // Moving buses keep their line where badges would overlap.
+            'moving': b.vehicle.started,
+            'heading': ?b.heading,
+          },
+        },
+    ],
+  };
 }

@@ -16,9 +16,8 @@ String _hm(DateTime t) => t.toLocal().toIso8601String().substring(11, 16);
 
 void main() {
   final dir = Directory('test/fixtures/planner');
-  final files = [
-    if (dir.existsSync()) ...dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz')),
-  ]..sort((a, b) => a.path.compareTo(b.path));
+  final files = [if (dir.existsSync()) ...dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz'))]
+    ..sort((a, b) => a.path.compareTo(b.path));
 
   for (final f in files) {
     for (final liking in WalkLiking.values) {
@@ -47,7 +46,10 @@ void main() {
                   if (!v.isWalk(s, x) && boardsAtSameStop(v.rideOf(s, x), ride)) v.rideOf(s, x).label,
               };
               final missing = lines.difference(pill[k].map((l) => l.label).toSet());
-              if (missing.isNotEmpty) problems.add('row ${g.signature}: pill ${pill[k].map((l) => l.label).toList()} lacks $missing of ride ${k + 1}');
+              if (missing.isNotEmpty)
+                problems.add(
+                  'row ${g.signature}: pill ${pill[k].map((l) => l.label).toList()} lacks $missing of ride ${k + 1}',
+                );
             }
             k++;
           }
@@ -55,9 +57,9 @@ void main() {
           // included (rows are formed on those, see RouteSearch.group).
           final cur = v.current;
           Set<String?> offered(int s) => {
-                for (var k = 0; k < v.variantCount(s); k++)
-                  if (!v.isWalk(s, k)) v.rideOf(s, k).tripId,
-              };
+            for (var k = 0; k < v.variantCount(s); k++)
+              if (!v.isWalk(s, k)) v.rideOf(s, k).tripId,
+          };
           // Timetable times standing in for a live bus of the line are not
           // offered on purpose (see duplicateWindow): that bus is.
           final hidden = cur.hiddenRides;
@@ -69,7 +71,8 @@ void main() {
             final taken = it.transitLegs.toList();
             final planned = (it.base ?? it).transitLegs.length;
             final bySlot = <Leg?>[
-              for (var k = 0, u = 0; k < planned; k++) it.walkSlots.contains(k) ? null : (u < taken.length ? taken[u++] : null),
+              for (var k = 0, u = 0; k < planned; k++)
+                it.walkSlots.contains(k) ? null : (u < taken.length ? taken[u++] : null),
             ];
             if (bySlot.length != v.slotCount) {
               problems.add('row ${g.signature}: ${bySlot.length} rides, the opened first has ${v.slotCount}');
@@ -81,8 +84,10 @@ void main() {
                   ? v.walkIndex(s) != null
                   : offered(s).contains(ride.tripId) || hidden.contains(rideKey(ride));
               if (ok) continue;
-              problems.add('row ${g.signature} (first ${cur.transitLegs.map((l) => '${l.routeShortName} ${_hm(l.start)}').join(' + ')}): '
-                  '${ride == null ? 'walking' : '${ride.routeShortName} ${_hm(ride.start)} from ${ride.fromName}'} not in the swipe of ride ${s + 1}');
+              problems.add(
+                'row ${g.signature} (first ${cur.transitLegs.map((l) => '${l.routeShortName} ${_hm(l.start)}').join(' + ')}): '
+                '${ride == null ? 'walking' : '${ride.routeShortName} ${_hm(ride.start)} from ${ride.fromName}'} not in the swipe of ride ${s + 1}',
+              );
             }
           }
         }

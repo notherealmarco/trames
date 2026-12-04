@@ -65,19 +65,19 @@ List<TramiteTripStop?> matchTripStops(List<TripStop> stops, TramiteTrip seen) {
 /// Tramite's inferred time if there is one, else the timetable. The time
 /// is the [arrival] there, or the departure.
 List<TripStop> stopsAtLiveTimes(List<TripStop> stops, List<TramiteTripStop?> match, {required bool arrival}) => [
-      for (var i = 0; i < stops.length; i++)
-        switch (match[i]) {
-          final m? when m.plausible && (m.realtime || (m.inferred && !stops[i].live)) => TripStop(
-              name: stops[i].name,
-              position: stops[i].position,
-              stopId: stops[i].stopId,
-              time: arrival ? m.arrival : m.departure,
-              scheduled: arrival ? m.scheduledArrival : m.scheduledDeparture,
-              live: m.realtime,
-            ),
-          _ => stops[i],
-        },
-    ];
+  for (var i = 0; i < stops.length; i++)
+    switch (match[i]) {
+      final m? when m.plausible && (m.realtime || (m.inferred && !stops[i].live)) => TripStop(
+        name: stops[i].name,
+        position: stops[i].position,
+        stopId: stops[i].stopId,
+        time: arrival ? m.arrival : m.departure,
+        scheduled: arrival ? m.scheduledArrival : m.scheduledDeparture,
+        live: m.realtime,
+      ),
+      _ => stops[i],
+    },
+];
 
 /// The vehicle you ride, at [now]: where it is and the stops still ahead.
 ///
@@ -97,7 +97,10 @@ class OnBoardTrip {
     final at = boardedAt == null ? -1 : _boardingIndex(boardedAt);
     if (at >= 0) {
       _stops = info.stops;
-      remaining = [for (final s in info.stops.skip(at + 1)) if (s.time != null) s];
+      remaining = [
+        for (final s in info.stops.skip(at + 1))
+          if (s.time != null) s,
+      ];
       position = info.stops[at].position;
       return;
     }
@@ -126,7 +129,6 @@ class OnBoardTrip {
 
   /// [info]'s stops with the times in use (see the class comment).
   late final List<TripStop> _stops;
-
 
   /// The visit of [stopId] nearest [now] (a stop can be on a loop twice).
   int _boardingIndex(String stopId) {
@@ -173,8 +175,7 @@ class OnBoardTrip {
 
   /// Whether [leg] rides this same vehicle run.
   bool isThisRun(Leg leg) =>
-      leg.transit &&
-      (leg.backendTripId == ride.backendTripId || (leg.tripId != null && leg.tripId == ride.tripId));
+      leg.transit && (leg.backendTripId == ride.backendTripId || (leg.tripId != null && leg.tripId == ride.tripId));
 
   /// The ride from here to [remaining]\[[k]\], getting off there;
   /// [onBoard] when it's the bus you're on now.
@@ -340,11 +341,14 @@ Future<Itinerary?> stayOnBoard(
   Duration? maxWalk,
   bool onBoard = true,
 }) async {
-  final near = [
-    for (var k = 0; k < trip.remaining.length; k++)
-      if (distanceMeters(trip.remaining[k].position, to) <= maxWalkMeters) k,
-  ]..sort((a, b) => distanceMeters(trip.remaining[a].position, to)
-      .compareTo(distanceMeters(trip.remaining[b].position, to)));
+  final near =
+      [
+        for (var k = 0; k < trip.remaining.length; k++)
+          if (distanceMeters(trip.remaining[k].position, to) <= maxWalkMeters) k,
+      ]..sort(
+        (a, b) =>
+            distanceMeters(trip.remaining[a].position, to).compareTo(distanceMeters(trip.remaining[b].position, to)),
+      );
   final ks = near.take(candidates).toList();
   if (ks.isEmpty) return null;
   await walks.fetch([for (final k in ks) (trip.remaining[k].position, to)]);
@@ -441,7 +445,10 @@ Future<List<Itinerary>> checkStayingOn(
   List<(int, Leg)> walkedRides(Itinerary it) {
     final base = it.base;
     if (base == null || it.walkSlots.isEmpty) return const [];
-    final rides = [for (var i = 0; i < base.legs.length; i++) if (base.legs[i].transit) i];
+    final rides = [
+      for (var i = 0; i < base.legs.length; i++)
+        if (base.legs[i].transit) i,
+    ];
     return [
       for (var slot = 0; slot < rides.length - 1; slot++)
         if (it.walkSlots.contains(slot)) (rides[slot], base.legs[rides[slot]]),
@@ -467,13 +474,15 @@ Future<List<Itinerary>> checkStayingOn(
     }
   }
   final runs = <String, TripInfo>{};
-  await Future.wait(runIds.entries.map((e) async {
-    final id = e.key;
-    try {
-      final t = await runOf(e.value);
-      if (t.stops.isNotEmpty) runs[id] = t;
-    } catch (_) {}
-  }));
+  await Future.wait(
+    runIds.entries.map((e) async {
+      final id = e.key;
+      try {
+        final t = await runOf(e.value);
+        if (t.stops.isNotEmpty) runs[id] = t;
+      } catch (_) {}
+    }),
+  );
 
   // Staying on from each boarding: shared by the journeys that board there.
   final stays = <String, Future<Itinerary?>>{};
@@ -495,12 +504,16 @@ Future<List<Itinerary>> checkStayingOn(
           : OnBoardTrip(run, info, now: ride.start, boardedAt: ride.fromStopId);
       if (trip.remaining.isEmpty) return null;
       try {
-        return await stayOnBoard(trip, to, walks,
-            toName: toName,
-            candidates: 2,
-            maxWalk: maxWalk,
-            maxWalkMeters: maxWalk.inSeconds * walkSpeed,
-            onBoard: ride.onBoard);
+        return await stayOnBoard(
+          trip,
+          to,
+          walks,
+          toName: toName,
+          candidates: 2,
+          maxWalk: maxWalk,
+          maxWalkMeters: maxWalk.inSeconds * walkSpeed,
+          onBoard: ride.onBoard,
+        );
       } catch (_) {
         return null;
       }
@@ -515,11 +528,11 @@ Future<List<Itinerary>> checkStayingOn(
   }
 
   Itinerary stayJourney(Itinerary from, List<Leg> before, Itinerary stay) => Itinerary(
-        start: from.start,
-        end: stay.end,
-        legs: [...before, ...stay.legs],
-        transfers: [...before, ...stay.legs].where((l) => l.transit).length - 1,
-      );
+    start: from.start,
+    end: stay.end,
+    legs: [...before, ...stay.legs],
+    transfers: [...before, ...stay.legs].where((l) => l.transit).length - 1,
+  );
 
   for (final it in all) {
     // Buses replaced by a walk: only the stay-on journey, from the
@@ -533,7 +546,10 @@ Future<List<Itinerary>> checkStayingOn(
     // Buses shown: the stay-on journey, and the verdict.
     final legs = it.legs;
     var verdict = it;
-    final rideIdx = [for (var i = 0; i < legs.length; i++) if (legs[i].transit) i];
+    final rideIdx = [
+      for (var i = 0; i < legs.length; i++)
+        if (legs[i].transit) i,
+    ];
     for (var r = 0; r < rideIdx.length - 1; r++) {
       final ride = legs[rideIdx[r]];
       if (ride.backendTripId == null || !runs.containsKey(ride.backendTripId)) continue;
@@ -544,11 +560,9 @@ Future<List<Itinerary>> checkStayingOn(
       final changesSaved = rideIdx.length - 1 - r;
       final bar = policy.threshold(staying.duration) * changesSaved;
       if (it.end.isAfter(stay.end.subtract(bar))) {
-        verdict = it.hiddenFor(StayOnReason(
-          line: ride.routeShortName ?? ride.mode,
-          arrival: stay.end,
-          changesSaved: changesSaved,
-        ));
+        verdict = it.hiddenFor(
+          StayOnReason(line: ride.routeShortName ?? ride.mode, arrival: stay.end, changesSaved: changesSaved),
+        );
         break;
       }
     }

@@ -18,8 +18,14 @@ class FavoritesStore extends ChangeNotifier {
   final SharedPreferencesAsync _prefs;
   final List<Place> _items = [];
 
-  List<Place> get stops => [for (final p in _items) if (p.kind == PlaceKind.stop) p];
-  List<Place> get destinations => [for (final p in _items) if (p.kind != PlaceKind.stop) p];
+  List<Place> get stops => [
+    for (final p in _items)
+      if (p.kind == PlaceKind.stop) p,
+  ];
+  List<Place> get destinations => [
+    for (final p in _items)
+      if (p.kind != PlaceKind.stop) p,
+  ];
 
   Future<void> load() async {
     try {
@@ -50,30 +56,32 @@ class FavoritesStore extends ChangeNotifier {
 
   /// Same stop id, same place search id, or same name at (about) the same spot.
   static String keyOf(Place p) =>
-      p.stopId ?? p.placeId ?? '${p.name.toLowerCase()}@${p.position.latitude.toStringAsFixed(4)},${p.position.longitude.toStringAsFixed(4)}';
+      p.stopId ??
+      p.placeId ??
+      '${p.name.toLowerCase()}@${p.position.latitude.toStringAsFixed(4)},${p.position.longitude.toStringAsFixed(4)}';
 
   static Map<String, dynamic> _toJson(Place p) => {
-        'name': p.name,
-        'subtitle': p.subtitle,
-        'lat': p.position.latitude,
-        'lon': p.position.longitude,
-        'kind': p.kind.name,
-        'stopId': p.stopId,
-        'station': p.station,
-        'placeId': ?p.placeId,
-        'credit': ?p.credit,
-      };
+    'name': p.name,
+    'subtitle': p.subtitle,
+    'lat': p.position.latitude,
+    'lon': p.position.longitude,
+    'kind': p.kind.name,
+    'stopId': p.stopId,
+    'station': p.station,
+    'placeId': ?p.placeId,
+    'credit': ?p.credit,
+  };
 
   static Place _fromJson(Map<String, dynamic> j) => Place(
-        name: j['name'] as String,
-        subtitle: _legacySubtitle(j['subtitle'] as String?),
-        position: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
-        kind: PlaceKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => PlaceKind.place),
-        stopId: j['stopId'] as String?,
-        station: j['station'] as bool? ?? false,
-        placeId: j['placeId'] as String?,
-        credit: j['credit'] as String?,
-      );
+    name: j['name'] as String,
+    subtitle: _legacySubtitle(j['subtitle'] as String?),
+    position: LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
+    kind: PlaceKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => PlaceKind.place),
+    stopId: j['stopId'] as String?,
+    station: j['station'] as bool? ?? false,
+    placeId: j['placeId'] as String?,
+    credit: j['credit'] as String?,
+  );
 
   /// Older saves kept the (English) kind in the subtitle ("Place · Roma");
   /// the kind is now shown, translated, from [Place.kind].

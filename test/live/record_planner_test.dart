@@ -57,8 +57,14 @@ void main() {
       for (final l in WalkLiking.values) {
         await runPipeline(rec, LatLng(n[0], n[1]), LatLng(n[2], n[3]), at, liking: l);
       }
-      PlannerCase(name: extra[0], from: LatLng(n[0], n[1]), to: LatLng(n[2], n[3]), at: at, calls: rec.calls, failed: rec.failed)
-          .save(File('${extra[5]}/${extra[0]}.json.gz'));
+      PlannerCase(
+        name: extra[0],
+        from: LatLng(n[0], n[1]),
+        to: LatLng(n[2], n[3]),
+        at: at,
+        calls: rec.calls,
+        failed: rec.failed,
+      ).save(File('${extra[5]}/${extra[0]}.json.gz'));
     }, timeout: const Timeout(Duration(minutes: 3)));
     return;
   }

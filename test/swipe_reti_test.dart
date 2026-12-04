@@ -34,7 +34,9 @@ class StretchReplay extends ReplayClient {
     final q = request.url.queryParameters;
     if (!request.url.path.endsWith('/departures') || q['to'] == null) return super.send(request);
     final stop = Uri.decodeComponent(request.url.pathSegments[request.url.pathSegments.length - 2]);
-    final board = calls.entries.where((e) => e.key.contains('/v1/stops/${Uri.encodeComponent(stop)}/departures')).firstOrNull;
+    final board = calls.entries
+        .where((e) => e.key.contains('/v1/stops/${Uri.encodeComponent(stop)}/departures'))
+        .firstOrNull;
     final lines = q['lines']!.split(',').toSet(), from = DateTime.parse(q['from']!);
     final rows = <Map<String, dynamic>>[];
     for (final r in ((board == null ? const {} : jsonDecode(board.value)) as Map)['stopTimes'] as List? ?? const []) {
@@ -50,7 +52,10 @@ class StretchReplay extends ReplayClient {
           if (s['stopId'] == q['to'] && (s['stopSequence'] as int) > (row['stopSequence'] as int)) s,
       ].firstOrNull;
       if (at == null) continue;
-      rows.add({...row, 'to': {'arrival': at['arrival'], 'scheduledArrival': at['scheduledArrival']}});
+      rows.add({
+        ...row,
+        'to': {'arrival': at['arrival'], 'scheduledArrival': at['scheduledArrival']},
+      });
     }
     return http.StreamedResponse(Stream.value(utf8.encode(jsonEncode({'stopTimes': rows}))), 200, request: request);
   }
@@ -72,47 +77,68 @@ void main() {
   String name(TripVariants v, int s, int k) =>
       v.isWalk(s, k) ? 'walk' : '${v.rideOf(s, k).routeShortName} ${_hm(v.rideOf(s, k).start)}';
 
-  test('Reti to Jacopone: every dot gives a journey that works; no 66 leaves before a tram gets there', () async {
-    await replay();
-    // It was offered as "19L at 13:24, then the 66 at 13:02".
-    for (final g in lastContext.rows) {
-      for (final it in g.options) {
-        if (it.walkOnly) continue;
-        final v = open(it);
-        for (var s = 0; s < v.slotCount; s++) {
-          for (final k in v.dotsOf(s)) {
-            if (k == v.choiceOf(s)) continue;
-            final w = open(it);
-            expect(w.choose(s, k), isTrue, reason: '${g.signature} leg $s: ${name(w, s, k)}');
+  test(
+    'Reti to Jacopone: every dot gives a journey that works; no 66 leaves before a tram gets there',
+    () async {
+      await replay();
+      // It was offered as "19L at 13:24, then the 66 at 13:02".
+      for (final g in lastContext.rows) {
+        for (final it in g.options) {
+          if (it.walkOnly) continue;
+          final v = open(it);
+          for (var s = 0; s < v.slotCount; s++) {
+            for (final k in v.dotsOf(s)) {
+              if (k == v.choiceOf(s)) continue;
+              final w = open(it);
+              expect(w.choose(s, k), isTrue, reason: '${g.signature} leg $s: ${name(w, s, k)}');
+            }
+          }
+          if (g.signature != '19L › 66') continue;
+          // The first tram there: no 66 offered before it.
+          final first = [
+            for (final k in v.dotsOf(0))
+              if (!v.isWalk(0, k)) v.rideOf(0, k).end,
+          ].reduce((a, b) => a.isBefore(b) ? a : b);
+          for (final k in v.dotsOf(1)) {
+            if (v.isWalk(1, k)) continue;
+            expect(
+              v.rideOf(1, k).start.isBefore(first),
+              isFalse,
+              reason: '${name(v, 1, k)} leaves before the first tram gets there (${_hm(first)})',
+            );
           }
         }
-        if (g.signature != '19L › 66') continue;
-        // The first tram there: no 66 offered before it.
-        final first = [for (final k in v.dotsOf(0)) if (!v.isWalk(0, k)) v.rideOf(0, k).end].reduce((a, b) => a.isBefore(b) ? a : b);
-        for (final k in v.dotsOf(1)) {
-          if (v.isWalk(1, k)) continue;
-          expect(v.rideOf(1, k).start.isBefore(first), isFalse,
-              reason: '${name(v, 1, k)} leaves before the first tram gets there (${_hm(first)})');
-        }
       }
-    }
-  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 
-  test('Reti to Jacopone: the 135 at 14:01 is among the buses; with no 60 known after it, the 163 at 13:42 is not offered',
-      () async {
-    // The 135 at 14:01 is only on Tramite's board (the stretch board). The
-    // 60 after it would be too, but this recording asked at most 4 buses
-    // per stretch then: none leaving after the 135 at 14:01 gets there.
-    await replay();
-    final it = [for (final g in lastContext.rows) if (g.signature == '163 › 135 › 60') ...g.options].first;
-    final v = open(it);
-    List<String> buses(int s) => [for (var k = 0; k < v.variantCount(s); k++) name(v, s, k)];
-    expect(buses(1), contains('135 14:01'));
-    final k135 = [for (var k = 0; k < v.variantCount(1); k++) k].firstWhere((k) => name(v, 1, k) == '135 14:01');
-    final there = v.rideOf(1, k135).end;
-    expect([for (var k = 0; k < v.variantCount(2); k++) if (!v.isWalk(2, k) && v.rideOf(2, k).start.isAfter(there)) k], isEmpty);
-    expect(buses(0), contains('163 13:42'));
-    expect([for (final k in v.dotsOf(0)) name(v, 0, k)], isNot(contains('163 13:42')));
-    expect([for (final k in v.dotsOf(1)) name(v, 1, k)], isNot(contains('135 14:01')));
-  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+  test(
+    'Reti to Jacopone: the 135 at 14:01 is among the buses; with no 60 known after it, the 163 at 13:42 is not offered',
+    () async {
+      // The 135 at 14:01 is only on Tramite's board (the stretch board). The
+      // 60 after it would be too, but this recording asked at most 4 buses
+      // per stretch then: none leaving after the 135 at 14:01 gets there.
+      await replay();
+      final it = [
+        for (final g in lastContext.rows)
+          if (g.signature == '163 › 135 › 60') ...g.options,
+      ].first;
+      final v = open(it);
+      List<String> buses(int s) => [for (var k = 0; k < v.variantCount(s); k++) name(v, s, k)];
+      expect(buses(1), contains('135 14:01'));
+      final k135 = [for (var k = 0; k < v.variantCount(1); k++) k].firstWhere((k) => name(v, 1, k) == '135 14:01');
+      final there = v.rideOf(1, k135).end;
+      expect([
+        for (var k = 0; k < v.variantCount(2); k++)
+          if (!v.isWalk(2, k) && v.rideOf(2, k).start.isAfter(there)) k,
+      ], isEmpty);
+      expect(buses(0), contains('163 13:42'));
+      expect([for (final k in v.dotsOf(0)) name(v, 0, k)], isNot(contains('163 13:42')));
+      expect([for (final k in v.dotsOf(1)) name(v, 1, k)], isNot(contains('135 14:01')));
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }

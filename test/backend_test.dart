@@ -30,9 +30,13 @@ void main() {
   group('stop board', () {
     final stop = Stop(id: 'x_72089', name: 'S', position: const LatLng(0, 0), distanceMeters: 0);
     final t0 = DateTime(2026, 11, 12, 23, 30);
-    Departure dep(int min, String trip, {bool live = false}) =>
-        Departure(time: t0.add(Duration(minutes: min)), realtime: live, tripId: trip);
-    BoardRow row(String line, List<Departure> next) => BoardRow(stop: stop, line: line, mode: 'BUS', headsign: 'H', next: next);
+    Departure dep(int min, String trip, {bool live = false}) => Departure(
+      time: t0.add(Duration(minutes: min)),
+      realtime: live,
+      tripId: trip,
+    );
+    BoardRow row(String line, List<Departure> next) =>
+        BoardRow(stop: stop, line: line, mode: 'BUS', headsign: 'H', next: next);
 
     test('a single stop lists every bus, soonest first', () {
       final out = boardPerDeparture([

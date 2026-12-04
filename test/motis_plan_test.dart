@@ -7,18 +7,33 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:roma_transit/backend/models.dart';
 import 'package:roma_transit/backend/motis.dart';
 
-Map<String, dynamic> _place(String stop, double lat) =>
-    {'name': stop, 'stopId': 'it-Lazio-Rome_$stop', 'lat': lat, 'lon': 12.5};
+Map<String, dynamic> _place(String stop, double lat) => {
+  'name': stop,
+  'stopId': 'it-Lazio-Rome_$stop',
+  'lat': lat,
+  'lon': 12.5,
+};
 
 Map<String, dynamic> _walk(String from, String to, num distance, String a, String b) => {
-      'mode': 'WALK', 'from': _place(from, 41.90), 'to': _place(to, 41.90), 'distance': distance,
-      'startTime': a, 'endTime': b, 'duration': 120,
-    };
+  'mode': 'WALK',
+  'from': _place(from, 41.90),
+  'to': _place(to, 41.90),
+  'distance': distance,
+  'startTime': a,
+  'endTime': b,
+  'duration': 120,
+};
 
 Map<String, dynamic> _ride(String line, String from, String to, String a, String b) => {
-      'mode': 'BUS', 'from': _place(from, 41.90), 'to': _place(to, 41.91), 'routeShortName': line,
-      'tripId': '20261112_26:00_it-Lazio-Rome_0#$line', 'directionId': '1', 'startTime': a, 'endTime': b,
-    };
+  'mode': 'BUS',
+  'from': _place(from, 41.90),
+  'to': _place(to, 41.91),
+  'routeShortName': line,
+  'tripId': '20261112_26:00_it-Lazio-Rome_0#$line',
+  'directionId': '1',
+  'startTime': a,
+  'endTime': b,
+};
 
 void main() {
   test('a same-stop transfer "walk" is not a leg', () async {
@@ -106,13 +121,19 @@ void main() {
       ],
     });
     Uri? asked;
-    final client = MotisClient(client: MockClient((req) async {
-      asked = req.url;
-      return http.Response(body, 200);
-    }));
+    final client = MotisClient(
+      client: MockClient((req) async {
+        asked = req.url;
+        return http.Response(body, 200);
+      }),
+    );
     final at = DateTime.utc(2026, 11, 14, 3, 54, 2, 294, 801);
-    final id = await client.sameRun('20261114_03:50_it-Lazio-Cotral_158352099',
-        stopId: 'it-Lazio-Cotral_f14084', at: at, line: 'CC597A');
+    final id = await client.sameRun(
+      '20261114_03:50_it-Lazio-Cotral_158352099',
+      stopId: 'it-Lazio-Cotral_f14084',
+      at: at,
+      line: 'CC597A',
+    );
     expect(id, '20261114_03:50_it-Lazio-Cotral_158245690');
     expect(asked?.queryParameters['stopId'], 'it-Lazio-Cotral_f14084');
     // Whole seconds: Transitous misreads microseconds (days off).

@@ -6,33 +6,34 @@ import 'package:roma_transit/l10n/app_localizations.dart';
 import 'package:roma_transit/plan_time.dart';
 
 Widget _app(Widget child) => MaterialApp(
-      locale: const Locale('it'),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(useMaterial3: true),
-      builder: (context, c) => M3ETheme(
-        data: M3EThemeData.fromMaterial(Theme.of(context)),
-        initialTheme: Brightness.light,
-        child: c!,
-      ),
-      home: Scaffold(body: child),
-    );
+  locale: const Locale('it'),
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: ThemeData(useMaterial3: true),
+  builder: (context, c) =>
+      M3ETheme(data: M3EThemeData.fromMaterial(Theme.of(context)), initialTheme: Brightness.light, child: c!),
+  home: Scaffold(body: child),
+);
 
 /// Opens the dialog from a button; [result] gets what it completes with.
 Future<void> _open(WidgetTester t, PlanTime initial, void Function(PlanTime?) result) async {
   t.view.physicalSize = const Size(1080, 2400);
   t.view.devicePixelRatio = 2.75;
   addTearDown(t.view.reset);
-  await t.pumpWidget(_app(Builder(
-    builder: (context) => TextButton(
-      onPressed: () async => result(await showPlanTimeDialog(context, initial)),
-      child: const Text('open'),
+  await t.pumpWidget(
+    _app(
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => result(await showPlanTimeDialog(context, initial)),
+          child: const Text('open'),
+        ),
+      ),
     ),
-  )));
+  );
   await t.tap(find.text('open'));
   await t.pumpAndSettle();
   // Only Cupertino's "locale it not supported" warning, as in the app.

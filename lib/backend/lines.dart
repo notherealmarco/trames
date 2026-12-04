@@ -50,19 +50,22 @@ class LineInfo {
   Set<String> withAlong(String id) => {id, ...?destination(id)?.along.where((a) => destination(a) != null)};
 
   static LineInfo parse(Map<String, dynamic> j) => LineInfo(
-        lineId: j['lineId'] as String,
-        source: j['source'] as String?,
-        number: j['routeShortName'] as String? ?? '',
-        friendlyName: switch (j['routeFriendlyName']) { final String s when s.isNotEmpty => s, _ => null },
-        mode: modeOfRouteType(j['routeType'] as int?),
-        color: j['routeColor'] as String?,
-        textColor: j['routeTextColor'] as String?,
-        distance: (j['distance'] as num?)?.toDouble(),
-        vehicles: j['vehicles'] as int? ?? 0,
-        destinations: [
-          for (final d in (j['destinations'] as List? ?? const []).cast<Map<String, dynamic>>()) DestinationInfo.parse(d),
-        ]..sort((a, b) => b.share.compareTo(a.share)),
-      );
+    lineId: j['lineId'] as String,
+    source: j['source'] as String?,
+    number: j['routeShortName'] as String? ?? '',
+    friendlyName: switch (j['routeFriendlyName']) {
+      final String s when s.isNotEmpty => s,
+      _ => null,
+    },
+    mode: modeOfRouteType(j['routeType'] as int?),
+    color: j['routeColor'] as String?,
+    textColor: j['routeTextColor'] as String?,
+    distance: (j['distance'] as num?)?.toDouble(),
+    vehicles: j['vehicles'] as int? ?? 0,
+    destinations: [
+      for (final d in (j['destinations'] as List? ?? const []).cast<Map<String, dynamic>>()) DestinationInfo.parse(d),
+    ]..sort((a, b) => b.share.compareTo(a.share)),
+  );
 }
 
 /// Where some of a line's trips end (their last stops within 300 m are one
@@ -95,20 +98,20 @@ class DestinationInfo {
   final List<TripStop> stops;
 
   static DestinationInfo parse(Map<String, dynamic> j) => DestinationInfo(
-        id: j['id'] as String,
-        name: j['name'] as String? ?? '',
-        share: (j['share'] as num?)?.toDouble() ?? 0,
-        along: [for (final a in (j['along'] as List? ?? const [])) a as String],
-        shapeId: j['shapeId'] as String?,
-        stops: [
-          for (final s in (j['stops'] as List? ?? const []).cast<Map<String, dynamic>>())
-            TripStop(
-              name: s['name'] as String? ?? '',
-              position: LatLng((s['lat'] as num).toDouble(), (s['lon'] as num).toDouble()),
-              stopId: s['stopId'] as String?,
-            ),
-        ],
-      );
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    share: (j['share'] as num?)?.toDouble() ?? 0,
+    along: [for (final a in (j['along'] as List? ?? const [])) a as String],
+    shapeId: j['shapeId'] as String?,
+    stops: [
+      for (final s in (j['stops'] as List? ?? const []).cast<Map<String, dynamic>>())
+        TripStop(
+          name: s['name'] as String? ?? '',
+          position: LatLng((s['lat'] as num).toDouble(), (s['lon'] as num).toDouble()),
+          stopId: s['stopId'] as String?,
+        ),
+    ],
+  );
 }
 
 /// One way of a line: its [main] destination and the runs ending earlier
@@ -130,9 +133,8 @@ List<LineWay> lineWays(LineInfo line) {
 }
 
 /// The way [destinationId] is on (its main destination or a limitata).
-LineWay? wayOf(LineInfo line, String? destinationId) => lineWays(line)
-    .where((w) => w.main.id == destinationId || w.short.any((d) => d.id == destinationId))
-    .firstOrNull;
+LineWay? wayOf(LineInfo line, String? destinationId) =>
+    lineWays(line).where((w) => w.main.id == destinationId || w.short.any((d) => d.id == destinationId)).firstOrNull;
 
 /// The destinations of [way].
 Set<String> wayIds(LineWay way) => {way.main.id, for (final d in way.short) d.id};
@@ -244,7 +246,9 @@ List<({DestinationInfo destination, DestinationInfo? shortens})> destinationGrou
 /// destination, the one running the tapped trip ([shownTripId]), or one
 /// whose destination Tramite didn't give.
 bool showsLineBus(Vehicle bus, Set<String> selected, String? shownTripId) =>
-    bus.destinationId == null || selected.contains(bus.destinationId) || (shownTripId != null && bus.backendTripId == shownTripId);
+    bus.destinationId == null ||
+    selected.contains(bus.destinationId) ||
+    (shownTripId != null && bus.backendTripId == shownTripId);
 
 /// When the first bus gets to a stop, and how sure that is.
 typedef StopArrival = ({DateTime time, Certainty certainty});
@@ -289,10 +293,10 @@ typedef LineSearchRow = ({LineInfo line, DestinationInfo destination, int buses}
 /// line first, as Tramite gives them), busiest first, with its live buses
 /// ([buses]: per line id, null when not asked).
 List<LineSearchRow> lineSearchRows(List<LineInfo> lines, Map<String, List<Vehicle>> buses) => [
-      for (final l in lines)
-        if (busesByDestination(buses[l.lineId] ?? const []) case final count)
-          for (final d in l.destinations) (line: l, destination: d, buses: count[d.id] ?? 0),
-    ];
+  for (final l in lines)
+    if (busesByDestination(buses[l.lineId] ?? const []) case final count)
+      for (final d in l.destinations) (line: l, destination: d, buses: count[d.id] ?? 0),
+];
 
 /// A trip as Tramite knows it, as the line view shows it: its stops at
 /// their times now (live where believable), along [path] (Tramite's shape;
@@ -325,15 +329,15 @@ TripInfo tripInfoFromTramite(TramiteTrip t, List<LatLng>? path) {
 /// A destination's usual trip with no bus on it: its stops without times,
 /// along [path] (null: a straight line through them).
 TripInfo usualTrip(LineInfo line, DestinationInfo d, List<LatLng>? path) => TripInfo(
-      line: line.number,
-      mode: line.mode,
-      headsign: d.name,
-      points: path != null && path.length >= 2 ? path : [for (final s in d.stops) s.position],
-      stops: d.stops,
-      realtime: false,
-      routeColor: line.color,
-      routeTextColor: line.textColor,
-    );
+  line: line.number,
+  mode: line.mode,
+  headsign: d.name,
+  points: path != null && path.length >= 2 ? path : [for (final s in d.stops) s.position],
+  stops: d.stops,
+  realtime: false,
+  routeColor: line.color,
+  routeTextColor: line.textColor,
+);
 
 /// The trip the line view shows for [tripId], from the best source: Tramite
 /// when it covers and knows it (its stops and times, its shape), else the
@@ -366,7 +370,7 @@ Future<({TripInfo info, TramiteTrip? tramite})> lineTrip(
 /// know is kept as unknown as long; one it couldn't answer is asked again.
 class TramiteRides {
   TramiteRides(this.tramite, {this.keep = const Duration(minutes: 2), DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final TramiteClient tramite;
   final Duration keep;
@@ -391,9 +395,9 @@ class TramiteRides {
   /// [leg]'s whole run, first stop to last, as the line view shows it;
   /// null when Tramite doesn't cover or know it.
   Future<TripInfo?> run(Leg leg) async => switch (await of(leg)) {
-        final r? => tripInfoFromTramite(r.trip, r.path),
-        null => null,
-      };
+    final r? => tripInfoFromTramite(r.trip, r.path),
+    null => null,
+  };
 }
 
 /// The whole path of [leg]'s ride (first stop to last), from the best
@@ -430,8 +434,11 @@ Future<({TramiteTrip trip, List<LatLng>? path})?> _fromTramite(
   final TramiteTrip? t;
   try {
     final single = showsTripNumber(tripId);
-    t = await tramite.trip(tripId,
-        lineId: single ? null : TramiteClient.lineId(prefix, line), stopId: tramite.covers(stopId) ? stopId : null);
+    t = await tramite.trip(
+      tripId,
+      lineId: single ? null : TramiteClient.lineId(prefix, line),
+      stopId: tramite.covers(stopId) ? stopId : null,
+    );
   } on TramiteException catch (e) {
     if (e.status == 404 || lenient) return null; // not known to Tramite
     rethrow;

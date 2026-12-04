@@ -95,9 +95,13 @@ class RouteGroup {
 /// split pill shows them: "3/19L" means both from the same stop. Options
 /// from a stop nearby stay in the swipe, under their stop's name.
 List<List<LineTag>> lineOptions(Itinerary it) => [
-      for (final leg in it.transitLegs)
-        lineTags([leg, for (final a in leg.alternatives) if (boardsAtSameStop(a.ride, leg)) a.ride]),
-    ];
+  for (final leg in it.transitLegs)
+    lineTags([
+      leg,
+      for (final a in leg.alternatives)
+        if (boardsAtSameStop(a.ride, leg)) a.ride,
+    ]),
+];
 
 /// Why [RouteSearch.group] leaves a journey out.
 enum LeftOut {
@@ -164,14 +168,16 @@ class RouteSearch {
         ? Future<Itinerary?>.value()
         : stayOnBoard(trip, to, cache, toName: toName).catchError((Object _) => null);
     Object? firstError;
-    final batches = await Future.wait(profiles.map((pr) async {
-      try {
-        return await onBoard.planOnBoard(trip, to, options: pr.options);
-      } catch (e) {
-        firstError ??= e;
-        return <Itinerary>[];
-      }
-    }));
+    final batches = await Future.wait(
+      profiles.map((pr) async {
+        try {
+          return await onBoard.planOnBoard(trip, to, options: pr.options);
+        } catch (e) {
+          firstError ??= e;
+          return <Itinerary>[];
+        }
+      }),
+    );
     final stayIt = await stay;
     if (batches.every((b) => b.isEmpty) && stayIt == null && firstError != null) throw firstError!;
     return _finish([...batches.expand((b) => b), ?stayIt], to, toName, riding: trip);
@@ -179,16 +185,27 @@ class RouteSearch {
 
   /// Journeys from [from] to [to] ([toName] names the last walk).
   /// [when] is when the journey is planned for (leave now by default).
-  Future<List<RouteGroup>> search(LatLng from, LatLng to, {String toName = '', PlanTime when = const PlanTime()}) async {
+  Future<List<RouteGroup>> search(
+    LatLng from,
+    LatLng to, {
+    String toName = '',
+    PlanTime when = const PlanTime(),
+  }) async {
     Object? firstError;
-    final batches = await Future.wait(profiles.map((p) async {
-      try {
-        return await planner.plan(from, to, options: p.options.copyWith(time: when.time, arriveBy: when.arriveBy));
-      } catch (e) {
-        firstError ??= e;
-        return <Itinerary>[];
-      }
-    }));
+    final batches = await Future.wait(
+      profiles.map((p) async {
+        try {
+          return await planner.plan(
+            from,
+            to,
+            options: p.options.copyWith(time: when.time, arriveBy: when.arriveBy),
+          );
+        } catch (e) {
+          firstError ??= e;
+          return <Itinerary>[];
+        }
+      }),
+    );
     if (batches.every((b) => b.isEmpty) && firstError != null) throw firstError!;
     return _finish(batches.expand((b) => b).toList(), to, toName, when: when);
   }
@@ -196,8 +213,13 @@ class RouteSearch {
   /// Rule 1 on the alternatives, then the walking rule, then rule 2 on the
   /// journeys as they will be shown (buses replaced by a walk are not
   /// judged), then grouping.
-  Future<List<RouteGroup>> _finish(List<Itinerary> raw, LatLng to, String toName,
-      {OnBoardTrip? riding, PlanTime when = const PlanTime()}) async {
+  Future<List<RouteGroup>> _finish(
+    List<Itinerary> raw,
+    LatLng to,
+    String toName, {
+    OnBoardTrip? riding,
+    PlanTime when = const PlanTime(),
+  }) async {
     raw = mergeSameJourneys(raw);
     final rides = [for (final it in raw) ...it.transitLegs];
     final everyRide = [
@@ -207,24 +229,25 @@ class RouteSearch {
       for (final it in raw) ...[
         trimAlternatives(it, rides: rides),
         // The same rules for their other rides as for every journey.
-        for (final split in splitFarAlternatives(it, when: when, rides: everyRide)) trimAlternatives(split, rides: rides),
+        for (final split in splitFarAlternatives(it, when: when, rides: everyRide))
+          trimAlternatives(split, rides: rides),
       ],
     ];
     final cache = walks, details = trips;
     if (cache != null) all = await applyWalkRules(all, when: when);
-    if (cache != null && details != null) {
-      all = await checkStayingOn(
-        all,
-        riding: riding,
-        to: to,
-        toName: toName,
-        runOf: (ride) => rideRun(ride, tramite: tramite, planner: details),
-        walks: cache,
-        policy: stayOn,
-        maxWalk: policy.maxStayOnWalk,
-        walkSpeed: walkingSpeedKmh / 3.6,
-      );
-    }
+    // if (cache != null && details != null) {
+    //   all = await checkStayingOn(
+    //     all,
+    //     riding: riding,
+    //     to: to,
+    //     toName: toName,
+    //     runOf: (ride) => rideRun(ride, tramite: tramite, planner: details),
+    //     walks: cache,
+    //     policy: stayOn,
+    //     maxWalk: policy.maxStayOnWalk,
+    //     walkSpeed: walkingSpeedKmh / 3.6,
+    //   );
+    // }
     return group(all, when: when);
   }
 
@@ -244,7 +267,10 @@ class RouteSearch {
   List<Itinerary> _sensible(List<Itinerary> all) {
     final lines = {
       for (final it in all)
-        if (!it.walkOnly) it: [for (final ride in swipeLines(it)) {for (final t in ride) t.label}],
+        if (!it.walkOnly)
+          it: [
+            for (final ride in swipeLines(it)) {for (final t in ride) t.label},
+          ],
     };
     bool same(Itinerary a, Itinerary b) {
       final x = lines[a]!, y = lines[b]!;
@@ -260,14 +286,18 @@ class RouteSearch {
       for (final other in all) {
         if (identical(other, it) || other.walkOnly || other.missedConnection || other.hiddenBecause != null) continue;
         // Arriving no sooner: walking more, or as much and leaving sooner.
-        final worse = !it.end.isBefore(other.end) &&
+        final worse =
+            !it.end.isBefore(other.end) &&
             (it.walkTime > other.walkTime || (it.walkTime == other.walkTime && it.start.isBefore(other.start)));
         if (worse && !_interchangeable(it, other) && same(it, other)) return true;
       }
       return false;
     }
 
-    return [for (final it in all) if (!senseless(it)) it];
+    return [
+      for (final it in all)
+        if (!senseless(it)) it,
+    ];
   }
 
   /// A rule after the others (only [_farFromBestArrival] comes later): it
@@ -284,7 +314,10 @@ class RouteSearch {
   /// as they are.
   List<Itinerary> _moreChangesThanLive(List<Itinerary> all, int Function(Leg ride) sureness, PlanTime when) {
     bool allLive(Itinerary it) => _allLive(it, sureness);
-    final live = [for (final it in all) if (allLive(it) && it.hiddenBecause == null) it];
+    final live = [
+      for (final it in all)
+        if (allLive(it) && it.hiddenBecause == null) it,
+    ];
     if (live.isEmpty) return all;
     final walk = live.map((it) => it.walkTime).reduce((a, b) => a < b ? a : b);
     return [
@@ -304,7 +337,9 @@ class RouteSearch {
             if (by == null || f.end.isBefore(by.end) || (f.end == by.end && f.transfers < by.transfers)) by = f;
           }
           if (by == null) return it;
-          return it.hiddenFor(MoreChangesThanLive(lines: by.signature, arrival: by.end, changesSaved: it.transfers - by.transfers));
+          return it.hiddenFor(
+            MoreChangesThanLive(lines: by.signature, arrival: by.end, changesSaved: it.transfers - by.transfers),
+          );
         }(),
     ];
   }
@@ -312,7 +347,10 @@ class RouteSearch {
   /// Every bus of [it] live (on its way or waiting to leave, by [sureness]:
   /// its arrival is green or yellow) and its connections made.
   static bool _allLive(Itinerary it, int Function(Leg ride) sureness) =>
-      !it.walkOnly && !it.missedConnection && it.transitLegs.isNotEmpty && it.transitLegs.every((l) => sureness(l) >= 2);
+      !it.walkOnly &&
+      !it.missedConnection &&
+      it.transitLegs.isNotEmpty &&
+      it.transitLegs.every((l) => sureness(l) >= 2);
 
   /// The very last rule, after [_moreChangesThanLive]: it only moves
   /// journeys under "show more", never leaves one out. Leaving now or at a
@@ -324,7 +362,10 @@ class RouteSearch {
   /// way, starting on the bus you're on or already under "show more" stay as
   /// they are.
   List<Itinerary> _farFromBestArrival(List<Itinerary> all, int Function(Leg ride) sureness, PlanTime when) {
-    final listed = [for (final it in all) if (it.hiddenBecause == null && !it.missedConnection) it];
+    final listed = [
+      for (final it in all)
+        if (it.hiddenBecause == null && !it.missedConnection) it,
+    ];
     if (listed.isEmpty) return all;
     final target = when.time;
     final DateTime best;
@@ -338,7 +379,8 @@ class RouteSearch {
     return [
       for (final it in all)
         () {
-          if (it.walkOnly || it.hiddenBecause != null || it.legs.any((l) => l.onBoard) || _allLive(it, sureness)) return it;
+          if (it.walkOnly || it.hiddenBecause != null || it.legs.any((l) => l.onBoard) || _allLive(it, sureness))
+            return it;
           final far = arriveBy
               ? it.end.isBefore(best.subtract(kArrivalWindow))
               : it.end.isAfter(best.add(kArrivalWindow));
@@ -391,7 +433,8 @@ class RouteSearch {
     final last = it.transitLegs.last, to = it.legs.last.to;
     final from = distanceMeters(last.from, to);
     if (distanceMeters(last.to, to) <= from) return false;
-    final on = walks?.lookup(last.from, to)?.duration ??
+    final on =
+        walks?.lookup(last.from, to)?.duration ??
         Duration(seconds: (from * 1.3 / (walkingSpeedKmh / 3.6)).round()); // streets aren't straight
     return !last.start.add(on).isAfter(it.end);
   }
@@ -426,7 +469,11 @@ class RouteSearch {
   /// journey stays on it rather than changing: the 63 from Fiume, an
   /// alternative to the metro B1 to Conca d'Oro, runs on to Ojetti/Jacopone
   /// da Todi, where the journey's 63 from Conca d'Oro gets off: one 63.
-  List<Itinerary> splitFarAlternatives(Itinerary it, {PlanTime when = const PlanTime(), Iterable<Leg> rides = const []}) {
+  List<Itinerary> splitFarAlternatives(
+    Itinerary it, {
+    PlanTime when = const PlanTime(),
+    Iterable<Leg> rides = const [],
+  }) {
     final max = policy.maxAlternativeStopDistanceMeters;
     bool near(LatLng a, LatLng b) => distanceMeters(a, b) <= max;
     final now = _clock(), leave = when.leaveFrom(now);
@@ -473,29 +520,38 @@ class RouteSearch {
         final byArrival = staying.keys.toList()..sort((a, b) => staying[a]!.end.compareTo(staying[b]!.end));
         for (final group in [
           for (final c in clusters)
-            [for (final a in byArrival) if (c.contains(a)) a],
+            [
+              for (final a in byArrival)
+                if (c.contains(a)) a,
+            ],
         ]) {
           if (group.isEmpty) continue;
           final onTime = group.where((a) => a.reachableFrom(leave)).toList();
           final pick = (onTime.isEmpty ? group : onTime).first;
           // The walk on leaves when the bus stayed on gets there.
           LegAlternative whole(LegAlternative a) => LegAlternative([
-                for (final x in a.legs.takeWhile((x) => !x.transit)) x,
-                staying[a]!,
-                ?walkOn?.movedTo(staying[a]!.end),
-              ]);
+            for (final x in a.legs.takeWhile((x) => !x.transit)) x,
+            staying[a]!,
+            ?walkOn?.movedTo(staying[a]!.end),
+          ]);
           final after = rest.sublist(n + 1);
           final legs = [
             ...it.legs.sublist(0, start),
             for (final x in pick.legs.takeWhile((x) => !x.transit)) x,
-            staying[pick]!.withAlternatives([for (final a in group) if (!identical(a, pick)) whole(a)]),
+            staying[pick]!.withAlternatives([
+              for (final a in group)
+                if (!identical(a, pick)) whole(a),
+            ]),
             for (final (j, x) in after.indexed) j == 0 && !x.transit ? x.movedTo(staying[pick]!.end) : x,
           ];
           out.add(Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: it.transfers - 1));
         }
       }
       for (final c0 in clusters) {
-        final c = [for (final a in c0) if (!staying.containsKey(a)) a];
+        final c = [
+          for (final a in c0)
+            if (!staying.containsKey(a)) a,
+        ];
         if (c.isEmpty) continue;
         final onTime = c.where((a) => a.reachableFrom(leave)).toList();
         // With a ride after it they all arrive with that ride: the latest
@@ -506,7 +562,10 @@ class RouteSearch {
           if (x != 0) return x < 0 ? a : b;
           return a.legs.first.start.isBefore(b.legs.first.start) ? b : a;
         });
-        final others = [for (final a in c) if (!identical(a, pick)) a];
+        final others = [
+          for (final a in c)
+            if (!identical(a, pick)) a,
+        ];
         final legs = [
           ...it.legs.sublist(0, start),
           for (final x in pick.legs) x.transit ? x.withAlternatives(others) : x,
@@ -526,7 +585,12 @@ class RouteSearch {
   static List<Itinerary> mergeSameJourneys(List<Itinerary> raw) {
     String key(Itinerary it) => it.walkOnly
         ? 'walk@${it.start}'
-        : it.transitLegs.map((l) => '${l.tripId ?? l.routeShortName}@${l.start}|${l.fromStopId ?? l.fromName}|${l.toStopId ?? l.toName}').join(',');
+        : it.transitLegs
+              .map(
+                (l) =>
+                    '${l.tripId ?? l.routeShortName}@${l.start}|${l.fromStopId ?? l.fromName}|${l.toStopId ?? l.toName}',
+              )
+              .join(',');
     String altKey(LegAlternative a) => '${a.ride.tripId ?? a.line}@${a.ride.start}|${a.ride.toStopId ?? a.ride.toName}';
     final byKey = <String, Itinerary>{};
     for (final it in raw) {
@@ -547,7 +611,10 @@ class RouteSearch {
             () {
               final other = theirs[r++];
               final seen = {for (final a in l.alternatives) altKey(a)};
-              final more = [for (final a in other.alternatives) if (seen.add(altKey(a))) a];
+              final more = [
+                for (final a in other.alternatives)
+                  if (seen.add(altKey(a))) a,
+              ];
               return more.isEmpty ? l : l.withAlternatives([...l.alternatives, ...more]);
             }(),
       ];
@@ -583,8 +650,8 @@ class RouteSearch {
         else
           () {
             final prev = previousRide(i);
-            final stayOnWorks = prev != null &&
-                rides.any((d) => line(d) == line(prev) && near(d.from, prev.from) && near(d.to, l.to));
+            final stayOnWorks =
+                prev != null && rides.any((d) => line(d) == line(prev) && near(d.from, prev.from) && near(d.to, l.to));
             final keep = [
               for (final a in l.alternatives)
                 if (!(stayOnWorks && a.line == line(prev)) &&
@@ -682,8 +749,11 @@ class RouteSearch {
   /// next to one all live ([_moreChangesThanLive]), then those not all live
   /// arriving far from the best arrival ([_farFromBestArrival]); without
   /// it, none.
-  List<RouteGroup> group(Iterable<Itinerary> all,
-      {PlanTime when = const PlanTime(), int Function(Leg ride)? sureness}) {
+  List<RouteGroup> group(
+    Iterable<Itinerary> all, {
+    PlanTime when = const PlanTime(),
+    int Function(Leg ride)? sureness,
+  }) {
     final order = when.arriveBy ? _byDeparture : _byArrival;
     final now = _clock().subtract(const Duration(minutes: 1));
     final unique = <String, Itinerary>{};
@@ -724,16 +794,20 @@ class RouteSearch {
     int working(Itinerary a, Itinerary b) =>
         a.missedConnection == b.missedConnection ? order(a, b) : (a.missedConnection ? 1 : -1);
     final kept = _sensible(_worthTaking(unique.values));
-    final judged = sureness == null ? kept : _farFromBestArrival(_moreChangesThanLive(kept, sureness, when), sureness, when);
+    final judged = sureness == null
+        ? kept
+        : _farFromBestArrival(_moreChangesThanLive(kept, sureness, when), sureness, when);
     for (final it in judged..sort(working)) {
       final same = it.walkOnly
           ? null
           : merged
-              .where((m) =>
-                  !m.first.walkOnly &&
-                  (m.first.hiddenBecause == null) == (it.hiddenBecause == null) &&
-                  _interchangeable(m.first, it))
-              .firstOrNull;
+                .where(
+                  (m) =>
+                      !m.first.walkOnly &&
+                      (m.first.hiddenBecause == null) == (it.hiddenBecause == null) &&
+                      _interchangeable(m.first, it),
+                )
+                .firstOrNull;
       if (same == null) {
         merged.add([it]);
       } else {
@@ -742,7 +816,9 @@ class RouteSearch {
     }
     // Every journey of a row stays in it: the row shows the first, the
     // others are buses to swipe to once opened and are followed live.
-    final result = [for (final m in merged) RouteGroup(m.first.signature, m.first.walkOnly ? [m.first] : m)];
+    final result = [
+      for (final m in merged) RouteGroup(m.first.signature, m.first.walkOnly ? [m.first] : m),
+    ];
     result.sort((a, b) => order(a.best, b.best));
     if (result.isEmpty) return result;
 
@@ -750,9 +826,8 @@ class RouteSearch {
     final shown = result.where((g) => g.hiddenBecause == null && !g.best.missedConnection).toList();
     // Leaving now or at a time, the fastest arrives first (the first one);
     // arriving by a time, it is the shortest.
-    RouteGroup? fastestOf(List<RouteGroup> gs) => !when.arriveBy || gs.isEmpty
-        ? gs.firstOrNull
-        : gs.reduce((a, b) => b.best.duration < a.best.duration ? b : a);
+    RouteGroup? fastestOf(List<RouteGroup> gs) =>
+        !when.arriveBy || gs.isEmpty ? gs.firstOrNull : gs.reduce((a, b) => b.best.duration < a.best.duration ? b : a);
     fastestOf(shown)?.tags.add(RouteTag.fastest);
     final transit = shown.where((g) => !g.isWalk).toList();
     if (transit.isNotEmpty) {
@@ -844,9 +919,7 @@ class RouteSearch {
     if (base == null || it.walkSlots.isEmpty) return taken;
     final planned = base.transitLegs.toList();
     if (taken.length != planned.length - it.walkSlots.length) return taken;
-    return [
-      for (var k = 0, u = 0; k < planned.length; k++) it.walkSlots.contains(k) ? planned[k] : taken[u++],
-    ];
+    return [for (var k = 0, u = 0; k < planned.length; k++) it.walkSlots.contains(k) ? planned[k] : taken[u++]];
   }
 
   static int _byArrival(Itinerary a, Itinerary b) {

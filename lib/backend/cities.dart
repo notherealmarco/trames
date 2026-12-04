@@ -30,7 +30,6 @@ class CityConfig {
   /// stop-number search and to link live vehicles to Transitous trips.
   final String motisFeedId;
 
-
   bool contains(LatLng p) =>
       p.latitude >= area.southwest.latitude &&
       p.latitude <= area.northeast.latitude &&

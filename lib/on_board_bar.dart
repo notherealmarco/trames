@@ -42,21 +42,34 @@ class OnBoardBar extends StatelessWidget {
       colorStyle: M3EToolbarColorStyle.vibrant,
       semanticLabel: '${l.onBoardYouAreOn(line)} → ${titleCase(headsign)}',
       leading: _VehicleBadge(mode),
-      title: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(l.onBoardYouAreOn(line),
-            maxLines: 1, overflow: TextOverflow.ellipsis, style: emphasized(context).titleLarge.copyWith(color: fg, height: 1.1)),
-        if (headsign.isNotEmpty)
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(titleCase(headsign),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(color: fg)),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.onBoardYouAreOn(line),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: emphasized(context).titleLarge.copyWith(color: fg, height: 1.1),
+          ),
+          if (headsign.isNotEmpty)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.arrow_forward_rounded, size: 14, color: fg),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    titleCase(headsign),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(color: fg),
+                  ),
+                ),
+              ],
             ),
-          ]),
-      ]),
+        ],
+      ),
       // Red and round: clearly "leave this mode".
       trailing: IconButton.filled(
         icon: const Icon(Icons.close_rounded),
@@ -84,13 +97,20 @@ class BoardQuestionBar extends StatelessWidget {
       alignment: Alignment.topCenter,
       colorStyle: M3EToolbarColorStyle.vibrant,
       leading: _VehicleBadge(mode),
-      title: Text(l.onBoardQuestion(line),
-          maxLines: 1, overflow: TextOverflow.ellipsis, style: emphasized(context).titleLarge.copyWith(color: fg)),
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        M3EButton(style: M3EButtonStyle.text, label: Text(l.no), onPressed: onNo),
-        const SizedBox(width: 4),
-        M3EButton(label: Text(l.yes), onPressed: onYes),
-      ]),
+      title: Text(
+        l.onBoardQuestion(line),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: emphasized(context).titleLarge.copyWith(color: fg),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          M3EButton(style: M3EButtonStyle.text, label: Text(l.no), onPressed: onNo),
+          const SizedBox(width: 4),
+          M3EButton(label: Text(l.yes), onPressed: onYes),
+        ],
+      ),
     );
   }
 }
@@ -110,14 +130,21 @@ class BoardLoadingBar extends StatelessWidget {
       alignment: Alignment.topCenter,
       colorStyle: M3EToolbarColorStyle.vibrant,
       leading: _VehicleBadge(mode),
-      title: Row(mainAxisSize: MainAxisSize.min, children: [
-        Flexible(
-          child: Text(l.loadingRide,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: emphasized(context).titleLarge.copyWith(color: fg)),
-        ),
-        const SizedBox(width: 12),
-        SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: fg)),
-      ]),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              l.loadingRide,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: emphasized(context).titleLarge.copyWith(color: fg),
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: fg)),
+        ],
+      ),
       trailing: M3EButton(style: M3EButtonStyle.text, label: Text(l.cancel), onPressed: onCancel),
     );
   }

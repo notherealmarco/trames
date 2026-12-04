@@ -82,7 +82,8 @@ class TripVariants {
       // be among them.
       final ownBus = bus(leg);
       final versions = <String, List<List<Leg>>>{};
-      if ((keep(leg) || inUse(leg)) && !hide.contains(rideKey(leg))) versions[ownBus] = [base.legs.sublist(start, end + 1)];
+      if ((keep(leg) || inUse(leg)) && !hide.contains(rideKey(leg)))
+        versions[ownBus] = [base.legs.sublist(start, end + 1)];
       for (final alt in leg.alternatives) {
         if (pinned || hide.contains(rideKey(alt.ride))) continue;
         if (!inUse(alt.ride) && (!keep(alt.ride) || !alt.reachableFrom(now))) continue;
@@ -105,14 +106,16 @@ class TripVariants {
           return c != 0 ? c : a.compareTo(b);
         });
       final sorted = [for (final k in order) rides[k]];
-      _slots.add(_Slot(
-        start,
-        end,
-        sorted,
-        own: own == null ? null : sorted.indexOf(own),
-        walkable: !pinned && walks != null && distanceMeters(from, to) / 1000 <= policy.maxWalkKm,
-        hidden: !keep(leg),
-      ));
+      _slots.add(
+        _Slot(
+          start,
+          end,
+          sorted,
+          own: own == null ? null : sorted.indexOf(own),
+          walkable: !pinned && walks != null && distanceMeters(from, to) / 1000 <= policy.maxWalkKm,
+          hidden: !keep(leg),
+        ),
+      );
     }
     // Default per slot: the original ride; for a hidden one walking, else
     // the first other ride you don't have to leave sooner for.
@@ -163,7 +166,10 @@ class TripVariants {
   bool get hasHidden => _slots.any((s) => s.hidden);
 
   /// Slots whose original ride is hidden.
-  Iterable<int> get hiddenSlots => [for (var s = 0; s < _slots.length; s++) if (_slots[s].hidden) s];
+  Iterable<int> get hiddenSlots => [
+    for (var s = 0; s < _slots.length; s++)
+      if (_slots[s].hidden) s,
+  ];
 
   final Itinerary base;
 
@@ -202,11 +208,11 @@ class TripVariants {
     final off = ride(early);
     final walkOn = early.skipWhile((l) => !identical(l, off)).skip(1).fold(Duration.zero, (d, l) => d + l.duration);
     return policy.walkInsteadOfRide(
-      rideDuration: ride(late).end.difference(off.end),
-      rideArrival: late.last.end,
-      walkArrival: early.last.end,
-      walk: walkOn,
-    )
+          rideDuration: ride(late).end.difference(off.end),
+          rideArrival: late.last.end,
+          walkArrival: early.last.end,
+          walk: walkOn,
+        )
         ? early
         : late;
   }
@@ -243,9 +249,8 @@ class TripVariants {
   (LatLng, LatLng) slotSpan(int slot) => (base.legs[_slots[slot].start].from, base.legs[_slots[slot].end].to);
 
   /// The original ride of [slot] and when its span starts / ends.
-  Leg slotRide(int slot) => base.legs[_slots[slot].start].transit
-      ? base.legs[_slots[slot].start]
-      : base.legs[_slots[slot].start + 1];
+  Leg slotRide(int slot) =>
+      base.legs[_slots[slot].start].transit ? base.legs[_slots[slot].start] : base.legs[_slots[slot].start + 1];
   DateTime spanStart(int slot) => base.legs[_slots[slot].start].start;
   DateTime spanEnd(int slot) => base.legs[_slots[slot].end].end;
 
@@ -329,7 +334,12 @@ class TripVariants {
   bool choose(int slot, int variant) {
     variant = variant.clamp(0, variantCount(slot) - 1);
     final fit = _fit(slot, variant);
-    _adapted = fit == null ? const {} : {for (var s = 0; s < fit.length; s++) if (s != slot && fit[s] != _choice[s]) s};
+    _adapted = fit == null
+        ? const {}
+        : {
+            for (var s = 0; s < fit.length; s++)
+              if (s != slot && fit[s] != _choice[s]) s,
+          };
     _choice = fit ?? (List.of(_choice)..[slot] = variant);
     return _compose();
   }
@@ -348,9 +358,9 @@ class TripVariants {
   /// can't be made: the journey says so). Worked out again after every
   /// change.
   List<int> dotsOf(int slot) => _dots[slot] ??= [
-        for (var v = 0; v < variantCount(slot); v++)
-          if (v == _choice[slot] || _fit(slot, v) != null) v,
-      ];
+    for (var v = 0; v < variantCount(slot); v++)
+      if (v == _choice[slot] || _fit(slot, v) != null) v,
+  ];
   final _dots = <int, List<int>>{};
 
   /// The choices that put [slot] on [variant] with every connection made,
@@ -419,7 +429,10 @@ class TripVariants {
     // the last (by departure) that makes it.
     for (var s = slot - 1; s >= 0; s--) {
       if (isWalk(s, c[s]) || _slots[s].variants.isEmpty) continue;
-      final next = [for (var k = s + 1; k < n; k++) if (!isWalk(k, c[k])) k].firstOrNull;
+      final next = [
+        for (var k = s + 1; k < n; k++)
+          if (!isWalk(k, c[k])) k,
+      ].firstOrNull;
       if (next == null || !b.missed.contains(next)) continue;
       var ok = false;
       for (var x = _slots[s].variants.length - 1; x >= 0 && !ok; x--) {
@@ -461,8 +474,10 @@ class TripVariants {
       }
       final options = fixed.contains(s)
           ? [mix[s]]
-          : ([for (var x = 0; x < variantCount(s); x++) if (_may(s, x, dir(s), pivot)) x]
-            ..sort((a, b) => cost(s, a).compareTo(cost(s, b))));
+          : ([
+              for (var x = 0; x < variantCount(s); x++)
+                if (_may(s, x, dir(s), pivot)) x,
+            ]..sort((a, b) => cost(s, a).compareTo(cost(s, b))));
       for (final x in options) {
         final total = spent + cost(s, x);
         if (best != null && total >= bestCost) break; // sorted: no cheaper one left
@@ -479,10 +494,10 @@ class TripVariants {
 
   /// Lines among [slot]'s ride variants (too-short rides already excluded).
   List<LineTag> _rideLines(int slot) => lineTags([
-        for (final v in _slots[slot].variants)
-          for (final l in v)
-            if (l.transit) l,
-      ]);
+    for (final v in _slots[slot].variants)
+      for (final l in v)
+        if (l.transit) l,
+  ]);
 
   static (Duration, double) _estimate(LatLng from, LatLng to) {
     final meters = distanceMeters(from, to) * 1.3; // streets aren't straight
@@ -521,7 +536,10 @@ class TripVariants {
       legs: legs,
       transfers: (legs.where((l) => l.transit).length - 1).clamp(0, 99),
       base: base,
-      walkSlots: {for (var k = 0; k < _slots.length; k++) if (isWalk(k, _choice[k])) k},
+      walkSlots: {
+        for (var k = 0; k < _slots.length; k++)
+          if (isWalk(k, _choice[k])) k,
+      },
       rideChoices: List.of(_choice),
       hiddenBecause: base.hiddenBecause,
       hiddenRides: hide,
@@ -608,8 +626,8 @@ class TripVariants {
         final keepB = slotOf[b] != null && slotOf[a] == null
             ? true
             : slotOf[a] != null && slotOf[b] == null
-                ? false
-                : legs[b].duration >= legs[a].duration;
+            ? false
+            : legs[b].duration >= legs[a].duration;
         if (keepB) {
           legs[a] = legs[b];
           slotOf[a] = slotOf[b];
@@ -647,7 +665,9 @@ class TripVariants {
       }
     }
     // A walk that replaces the first ride can't start before you set off.
-    if (legs.isNotEmpty && slotOf[0] != null && !legs[0].transit &&
+    if (legs.isNotEmpty &&
+        slotOf[0] != null &&
+        !legs[0].transit &&
         legs[0].start.isBefore(leave.subtract(const Duration(minutes: 1)))) {
       works = false;
     }
@@ -748,11 +768,7 @@ class _Slot {
 /// buses it lists as journeys of their own). Whatever their times: which
 /// ones make a journey that works is the swipe's call ([TripVariants.dotsOf]).
 /// [base] itself when nothing is added.
-Itinerary withOtherJourneysRides(
-  Itinerary base,
-  Iterable<Itinerary> others, {
-  Map<int, List<Leg>> extra = const {},
-}) {
+Itinerary withOtherJourneysRides(Itinerary base, Iterable<Itinerary> others, {Map<int, List<Leg>> extra = const {}}) {
   bool lastRide(List<Leg> legs, int i) => !legs.skip(i + 1).any((l) => l.transit);
   Leg? walkAt(List<Leg> legs, int i) => i >= 0 && i < legs.length && !legs[i].transit ? legs[i] : null;
 
@@ -812,7 +828,8 @@ Itinerary withOtherJourneysRides(
         final sameStop = getsOffAtSameStop(c, r);
         // The same line the same way (its journey may get off sooner, to
         // change): it goes on to where this ride gets off.
-        final sameLine = !sameStop &&
+        final sameLine =
+            !sameStop &&
             c.routeShortName != null &&
             c.routeShortName == r.routeShortName &&
             c.headsign != null &&
@@ -826,7 +843,11 @@ Itinerary withOtherJourneysRides(
         // breaks. Last ride: anywhere, with its own walk to the destination.
         if (!sameStop && !sameLine && !sameChange && !(last && o.next == null)) continue;
         buses.add(c.tripId);
-        list.add((ride: sameLine ? c.ridingTo(r) : c, walkTo: x.walkTo, walkOn: sameStop || sameLine ? x.walkOn : o.walkAfter));
+        list.add((
+          ride: sameLine ? c.ridingTo(r) : c,
+          walkTo: x.walkTo,
+          walkOn: sameStop || sameLine ? x.walkOn : o.walkAfter,
+        ));
         break;
       }
     }
@@ -849,23 +870,26 @@ Itinerary withOtherJourneysRides(
   for (final i in candidates.keys) {
     final r = legs[i];
     final before = walkTo[i];
-    final more = [for (final c in candidates[i]!) LegAlternative([?(c.walkTo ?? before), c.ride, ?c.walkOn])];
+    final more = [
+      for (final c in candidates[i]!) LegAlternative([?(c.walkTo ?? before), c.ride, ?c.walkOn]),
+    ];
     if (more.isEmpty) continue;
     legs[i] = r.withAlternatives([...r.alternatives, ...more]);
     added = true;
   }
   if (!added) return base;
   return Itinerary(
-      start: base.start,
-      end: base.end,
-      legs: legs,
-      transfers: base.transfers,
-      walkSlots: base.walkSlots,
-      walkOptions: base.walkOptions,
-      rideChoices: base.rideChoices,
-      missedConnection: base.missedConnection,
-      hiddenBecause: base.hiddenBecause,
-      hiddenRides: base.hiddenRides);
+    start: base.start,
+    end: base.end,
+    legs: legs,
+    transfers: base.transfers,
+    walkSlots: base.walkSlots,
+    walkOptions: base.walkOptions,
+    rideChoices: base.rideChoices,
+    missedConnection: base.missedConnection,
+    hiddenBecause: base.hiddenBecause,
+    hiddenRides: base.hiddenRides,
+  );
 }
 
 /// [it] (a journey the planner gave, its rides perhaps walked by the walk
@@ -935,7 +959,10 @@ Itinerary withoutGhosts(
     final r = legs[i];
     if (!r.transit || r.onBoard) continue;
     bool ghost(Leg o) => ghosts.contains(rideKey(o));
-    final alts = [for (final a in r.alternatives) if (!ghost(a.ride)) a];
+    final alts = [
+      for (final a in r.alternatives)
+        if (!ghost(a.ride)) a,
+    ];
     if (!ghost(r)) {
       if (alts.length == r.alternatives.length) continue;
       legs[i] = r.withAlternatives(alts);
@@ -944,13 +971,17 @@ Itinerary withoutGhosts(
     }
     // The next bus of the line from the stop: getting off where this one
     // does if one does, else wherever.
-    final next = [
-      for (final a in alts)
-        if (a.ride.routeShortName == r.routeShortName && boardsAtSameStop(a.ride, r) && a.ride.start.isAfter(r.start)) a,
-    ]..sort((a, b) {
-        final same = (getsOffAtSameStop(b.ride, r) ? 1 : 0) - (getsOffAtSameStop(a.ride, r) ? 1 : 0);
-        return same != 0 ? same : a.ride.start.compareTo(b.ride.start);
-      });
+    final next =
+        [
+          for (final a in alts)
+            if (a.ride.routeShortName == r.routeShortName &&
+                boardsAtSameStop(a.ride, r) &&
+                a.ride.start.isAfter(r.start))
+              a,
+        ]..sort((a, b) {
+          final same = (getsOffAtSameStop(b.ride, r) ? 1 : 0) - (getsOffAtSameStop(a.ride, r) ? 1 : 0);
+          return same != 0 ? same : a.ride.start.compareTo(b.ride.start);
+        });
     final take = next.firstOrNull;
     if (take == null) {
       if (alts.length != r.alternatives.length) {
@@ -963,7 +994,10 @@ Itinerary withoutGhosts(
     // that bus's, as a swipe to it would.
     final start = i > 0 && !legs[i - 1].transit ? i - 1 : i;
     final end = i + 1 < legs.length && !legs[i + 1].transit ? i + 1 : i;
-    final rest = [for (final a in alts) if (!identical(a, take)) a];
+    final rest = [
+      for (final a in alts)
+        if (!identical(a, take)) a,
+    ];
     legs.replaceRange(start, end + 1, [
       for (final l in take.legs)
         if (l.transit) l.withAlternatives(rest) else if (l.duration.inSeconds > 0 || l.distanceMeters >= 1) l,
@@ -1028,7 +1062,12 @@ List<List<LineTag>> swipeLines(Itinerary it) {
   final taken = it.transitLegs.toList();
   if (taken.length != planned.length - walked.length) {
     return [
-      for (final l in taken) lineTags([l, for (final a in l.alternatives) if (boardsAtSameStop(a.ride, l)) a.ride]),
+      for (final l in taken)
+        lineTags([
+          l,
+          for (final a in l.alternatives)
+            if (boardsAtSameStop(a.ride, l)) a.ride,
+        ]),
     ];
   }
   return [
@@ -1059,14 +1098,16 @@ TripVariants variantsFor(
   PlanTime when = const PlanTime(),
   DateTime Function()? clock,
 }) {
-  final tv = TripVariants(now.base ?? now,
-      walks: walks,
-      walkSlots: now.walkSlots,
-      policy: policy,
-      when: when,
-      clock: clock,
-      alwaysOffer: {for (final l in now.transitLegs) rideKey(l)},
-      hide: now.hiddenRides);
+  final tv = TripVariants(
+    now.base ?? now,
+    walks: walks,
+    walkSlots: now.walkSlots,
+    policy: policy,
+    when: when,
+    clock: clock,
+    alwaysOffer: {for (final l in now.transitLegs) rideKey(l)},
+    hide: now.hiddenRides,
+  );
   tv.restore(tv.choicesOf(now));
   return tv;
 }

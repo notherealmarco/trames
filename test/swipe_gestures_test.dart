@@ -15,9 +15,8 @@ import 'support/planner_replay.dart';
 
 void main() {
   final dir = Directory('test/fixtures/planner');
-  final files = [
-    if (dir.existsSync()) ...dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz')),
-  ]..sort((a, b) => a.path.compareTo(b.path));
+  final files = [if (dir.existsSync()) ...dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz'))]
+    ..sort((a, b) => a.path.compareTo(b.path));
 
   for (final f in files) {
     for (final liking in WalkLiking.values) {
@@ -32,8 +31,14 @@ void main() {
             [for (final k in v.dotsOf(s)) '${k == v.choiceOf(s) ? '>' : ''}${id(v, s, k)}'].join(' | ');
         // A live update, as _applyLegRows does.
         TripVariants liveUpdate(TripVariants v, Set<int> pinned) {
-          final now = applyLiveTimes(v.current, ctx.liveOf,
-              walks: ctx.walks, policy: policy, clock: ctx.clock, pinned: pinned);
+          final now = applyLiveTimes(
+            v.current,
+            ctx.liveOf,
+            walks: ctx.walks,
+            policy: policy,
+            clock: ctx.clock,
+            pinned: pinned,
+          );
           return identical(now, v.current) ? v : variantsFor(now, walks: ctx.walks, policy: policy, clock: ctx.clock);
         }
 
@@ -44,7 +49,8 @@ void main() {
             // Opened as the app does: at the live times at once.
             TripVariants open() => openJourneyLive(it, ctx.liveOf, walks: ctx.walks, policy: policy, clock: ctx.clock);
             final opened = open();
-            final all = [for (var s = 0; s < opened.slotCount; s++) opened.dotsOf(s).length].fold(0, (a, b) => a > b ? a : b);
+            final all = [for (var s = 0; s < opened.slotCount; s++) opened.dotsOf(s).length]
+                .fold(0, (a, b) => a > b ? a : b);
             for (final deltas in [
               [-1, -1, -1],
               [1, 1, 1],
@@ -68,7 +74,9 @@ void main() {
                   // moved to keep the connections are the user's.
                   // A bus in use may already miss a connection: it stays
                   // offered (the journey says so). Any other dot works.
-                  final inUse = {for (final l in [...it.transitLegs, ...opened.current.transitLegs]) rideKey(l)};
+                  final inUse = {
+                    for (final l in [...it.transitLegs, ...opened.current.transitLegs]) rideKey(l),
+                  };
                   final ride = w.isWalk(s, target) ? null : rideKey(w.rideOf(s, target));
                   if (!w.choose(s, target) && !inUse.contains(ride)) {
                     problems.add('${g.signature} leg $s: dot $asked gives no journey that works');

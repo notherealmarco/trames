@@ -38,8 +38,7 @@ double? _feed(WalkCalibrator c, Iterable<WalkFix> fixes, {bool riding = false}) 
 }
 
 /// A fix far away much later: ends any segment in progress.
-WalkFix _later(Duration at) =>
-    WalkFix(position: const LatLng(42.5, 12.5), time: _t0.add(at), accuracy: 5, speed: 0);
+WalkFix _later(Duration at) => WalkFix(position: const LatLng(42.5, 12.5), time: _t0.add(at), accuracy: 5, speed: 0);
 
 void main() {
   test('a walk moves the pace toward it, by 1 - exp(-minutes / 45)', () {
@@ -84,7 +83,10 @@ void main() {
   test('without a GPS speed, positions too far apart for their time are a vehicle', () {
     final c = WalkCalibrator();
     _feed(c, _walk(40.0, const Duration(minutes: 1), reportSpeed: false));
-    _feed(c, _walk(4.0, const Duration(minutes: 3), from: const Duration(minutes: 1, seconds: 5), at: 700, reportSpeed: false));
+    _feed(
+      c,
+      _walk(4.0, const Duration(minutes: 3), from: const Duration(minutes: 1, seconds: 5), at: 700, reportSpeed: false),
+    );
     c.add(_later(const Duration(minutes: 30)));
     expect(c.minutes, 0);
   });

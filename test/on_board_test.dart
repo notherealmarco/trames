@@ -12,27 +12,60 @@ LatLng _pos(int i) => LatLng(41.90, 12.50 - 0.0066 * i);
 const _ride = OnBoardRide(backendTripId: 'run64', tripId: '64-raw', line: '64', mode: 'BUS', headsign: 'San Pietro');
 final _times = [-2, 2, 5, 10, 15, 20];
 TripInfo _info() => TripInfo(
-      line: '64',
-      mode: 'BUS',
-      headsign: 'San Pietro',
-      points: [for (var i = 0; i < 6; i++) _pos(i)],
-      realtime: true,
-      stops: [
-        for (var i = 0; i < 6; i++)
-          TripStop(name: 'S$i', position: _pos(i), stopId: 's$i', time: _m(_times[i]), scheduled: _m(_times[i]), live: true),
-      ],
-    );
+  line: '64',
+  mode: 'BUS',
+  headsign: 'San Pietro',
+  points: [for (var i = 0; i < 6; i++) _pos(i)],
+  realtime: true,
+  stops: [
+    for (var i = 0; i < 6; i++)
+      TripStop(
+        name: 'S$i',
+        position: _pos(i),
+        stopId: 's$i',
+        time: _m(_times[i]),
+        scheduled: _m(_times[i]),
+        live: true,
+      ),
+  ],
+);
 OnBoardTrip _trip() => OnBoardTrip(_ride, _info(), now: _now);
 
 Leg _walk(num a, num b, {LatLng? from, LatLng? to}) => Leg(
-    mode: 'WALK', transit: false, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: from ?? _pos(0), to: to ?? _pos(0), points: const [], distanceMeters: 100);
+  mode: 'WALK',
+  transit: false,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: from ?? _pos(0),
+  to: to ?? _pos(0),
+  points: const [],
+  distanceMeters: 100,
+);
 Leg _bus(String line, String trip, num a, num b, {required String from, required String to}) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: from, toName: to,
-    from: _pos(0), to: _pos(0), points: const [], distanceMeters: 0,
-    routeShortName: line, tripId: '$trip-raw', backendTripId: trip, fromStopId: from, toStopId: to);
-Itinerary _it(List<Leg> legs) =>
-    Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: legs.where((l) => l.transit).length - 1);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: from,
+  toName: to,
+  from: _pos(0),
+  to: _pos(0),
+  points: const [],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: '$trip-raw',
+  backendTripId: trip,
+  fromStopId: from,
+  toStopId: to,
+);
+Itinerary _it(List<Leg> legs) => Itinerary(
+  start: legs.first.start,
+  end: legs.last.end,
+  legs: legs,
+  transfers: legs.where((l) => l.transit).length - 1,
+);
 
 void main() {
   _liveTests();
@@ -128,10 +161,26 @@ void main() {
     test('from a stop a walk away: ride, walk, then the next ride', () {
       final near = Stop(id: 'tram8', name: 'Tram 8', position: LatLng(41.9009, _pos(2).longitude), distanceMeters: 0);
       final o = onBoardOffsets(_trip(), [near], walkSpeed: 1.0);
-      final raw = _it([_walk(4, 8), Leg(
-          mode: 'TRAM', transit: true, start: _m(9), end: _m(20), fromName: 'Tram 8', toName: 'y',
-          from: near.position, to: _pos(0), points: const [], distanceMeters: 0,
-          routeShortName: '8', tripId: 't8', backendTripId: 't8', fromStopId: 'tram8', toStopId: 'y')]);
+      final raw = _it([
+        _walk(4, 8),
+        Leg(
+          mode: 'TRAM',
+          transit: true,
+          start: _m(9),
+          end: _m(20),
+          fromName: 'Tram 8',
+          toName: 'y',
+          from: near.position,
+          to: _pos(0),
+          points: const [],
+          distanceMeters: 0,
+          routeShortName: '8',
+          tripId: 't8',
+          backendTripId: 't8',
+          fromStopId: 'tram8',
+          toStopId: 'y',
+        ),
+      ]);
       final it = fromOnBoardPlan(raw, _trip(), o)!;
       expect(it.legs.map((l) => l.mode), ['BUS', 'WALK', 'TRAM']);
       expect(it.legs[1].toName, 'Tram 8');
@@ -149,27 +198,34 @@ void main() {
     final trip = _trip();
     // The destination: ~110 m from S5, where the bus is at +20 min.
     final dest = LatLng(41.901, _pos(5).longitude);
-    Itinerary stay(num end) => Itinerary(
-        start: _now, end: _m(end), transfers: 0, legs: [trip.rideTo(4), _walk(20, end)]);
+    Itinerary stay(num end) =>
+        Itinerary(start: _now, end: _m(end), transfers: 0, legs: [trip.rideTo(4), _walk(20, end)]);
     Itinerary change(num end, int transfers) => Itinerary(
-        start: _now,
-        end: _m(end),
-        transfers: transfers,
-        legs: [trip.rideTo(1), for (var i = 0; i < transfers; i++) _bus('X$i', 'x$i', 6, end, from: 's2', to: 'z')]);
+      start: _now,
+      end: _m(end),
+      transfers: transfers,
+      legs: [
+        trip.rideTo(1),
+        for (var i = 0; i < transfers; i++) _bus('X$i', 'x$i', 6, end, from: 's2', to: 'z'),
+      ],
+    );
     Future<List<Itinerary>> check(List<Itinerary> all) => checkStayingOn(
-          all,
-          to: dest,
-          runOf: (ride) async => ride.backendTripId == 'run64' ? _info() : throw Exception('unknown run'),
-          walks: WalkCache(_MeterWalks()),
-          policy: kStayOnPolicy,
-          maxWalk: const Duration(minutes: 12),
-          walkSpeed: 1.0,
-        );
+      all,
+      to: dest,
+      runOf: (ride) async => ride.backendTripId == 'run64' ? _info() : throw Exception('unknown run'),
+      walks: WalkCache(_MeterWalks()),
+      policy: kStayOnPolicy,
+      maxWalk: const Duration(minutes: 12),
+      walkSpeed: 1.0,
+    );
 
     test('a change must save max(5 min, 15%) per change, else it goes under "show more"', () async {
       // Staying on: S5 at +20, then ~110 s on foot: about +21.8.
       final out = await check([change(18, 1), change(15, 1), change(13, 2), change(11, 2)]);
-      final byEnd = {for (final it in out) if (it.transfers > 0) it.end: (it.hiddenBecause as StayOnReason?)?.line};
+      final byEnd = {
+        for (final it in out)
+          if (it.transfers > 0) it.end: (it.hiddenBecause as StayOnReason?)?.line,
+      };
       expect(byEnd, {_m(18): '64', _m(15): null, _m(13): '64', _m(11): null});
     });
 
@@ -216,8 +272,15 @@ void main() {
     final trip = _trip();
     // Getting off at the very next stop: a ride shorter than the hide limit.
     final it = Itinerary(
-        start: _now, end: _m(25), transfers: 1,
-        legs: [trip.rideTo(0), _bus('H', 'h1', 4, 20, from: 's1', to: 'x'), _walk(20, 25)]);
+      start: _now,
+      end: _m(25),
+      transfers: 1,
+      legs: [
+        trip.rideTo(0),
+        _bus('H', 'h1', 4, 20, from: 's1', to: 'x'),
+        _walk(20, 25),
+      ],
+    );
     final tv = TripVariants(it, walks: WalkCache(_NoWalks()), clock: () => _now);
     expect(tv.hasHidden, isFalse);
     expect(tv.walkIndex(0), isNull);
@@ -240,7 +303,11 @@ class _MeterWalks implements WalkRouter {
   @override
   Future<WalkRoute?> walk(LatLng from, LatLng to) async {
     final m = distanceMeters(from, to);
-    return WalkRoute(duration: Duration(seconds: m.round()), distanceMeters: m, points: [from, to]);
+    return WalkRoute(
+      duration: Duration(seconds: m.round()),
+      distanceMeters: m,
+      points: [from, to],
+    );
   }
 }
 
@@ -248,32 +315,52 @@ class _MeterWalks implements WalkRouter {
 // running [late] minutes behind the timetable, its bus heading to stop
 // [busSeq] and seen at [at].
 TramiteTrip _seen({required int late, int? busSeq, LatLng? at, bool realtime = true}) => TramiteTrip(
-      tripId: '64-raw',
-      backendTripId: 'run64',
-      line: '64',
-      cancelled: false,
-      busSequence: busSeq,
-      started: true,
-      bus: at == null
-          ? null
-          : Vehicle(id: 'v', label: 'v', tripId: '64-raw', routeShortName: '64', position: at, timestamp: _now, stopSequence: busSeq),
-      stops: [
-        for (var i = 0; i < 6; i++)
-          TramiteTripStop(
-            stopId: 's$i', name: 'S$i', position: _pos(i), sequence: i + 1,
-            scheduledArrival: _m(_times[i]), arrival: _m(_times[i] + late),
-            scheduledDeparture: _m(_times[i]), departure: _m(_times[i] + late),
-            realtime: realtime, inferred: false, cancelled: false,
-          ),
-      ],
-    );
+  tripId: '64-raw',
+  backendTripId: 'run64',
+  line: '64',
+  cancelled: false,
+  busSequence: busSeq,
+  started: true,
+  bus: at == null
+      ? null
+      : Vehicle(
+          id: 'v',
+          label: 'v',
+          tripId: '64-raw',
+          routeShortName: '64',
+          position: at,
+          timestamp: _now,
+          stopSequence: busSeq,
+        ),
+  stops: [
+    for (var i = 0; i < 6; i++)
+      TramiteTripStop(
+        stopId: 's$i',
+        name: 'S$i',
+        position: _pos(i),
+        sequence: i + 1,
+        scheduledArrival: _m(_times[i]),
+        arrival: _m(_times[i] + late),
+        scheduledDeparture: _m(_times[i]),
+        departure: _m(_times[i] + late),
+        realtime: realtime,
+        inferred: false,
+        cancelled: false,
+      ),
+  ],
+);
 
 void _liveTests() {
   group('on board with Tramite', () {
     test('late bus: still before stops the timetable says it passed', () {
       // The timetable has S1 next (in 2 min); the bus is 9 min late, between S0 and S1... in fact still heading to S0.
       final gps = LatLng(41.90, 12.5010);
-      final t = OnBoardTrip(_ride, _info(), now: _now, live: _seen(late: 9, busSeq: 1, at: gps));
+      final t = OnBoardTrip(
+        _ride,
+        _info(),
+        now: _now,
+        live: _seen(late: 9, busSeq: 1, at: gps),
+      );
       expect(t.remaining.map((s) => s.stopId), ['s0', 's1', 's2', 's3', 's4', 's5']);
       expect(t.position, gps);
       expect(t.remaining[0].time, _m(7));
@@ -284,7 +371,12 @@ void _liveTests() {
 
     test('early bus: stops it has passed are not offered', () {
       final gps = LatLng(41.90, 12.50 - 0.0066 * 2.5);
-      final t = OnBoardTrip(_ride, _info(), now: _now, live: _seen(late: -4, busSeq: 4, at: gps));
+      final t = OnBoardTrip(
+        _ride,
+        _info(),
+        now: _now,
+        live: _seen(late: -4, busSeq: 4, at: gps),
+      );
       expect(t.remaining.map((s) => s.stopId), ['s3', 's4', 's5']);
       expect(t.position, gps);
       expect(t.remaining.first.time, _m(6));
@@ -292,14 +384,24 @@ void _liveTests() {
 
     test('a time already gone by counts as now, and never goes backwards', () {
       // Heading to S0, whose predicted time was 2 min ago.
-      final t = OnBoardTrip(_ride, _info(), now: _now, live: _seen(late: 0, busSeq: 1, at: _pos(0)));
+      final t = OnBoardTrip(
+        _ride,
+        _info(),
+        now: _now,
+        live: _seen(late: 0, busSeq: 1, at: _pos(0)),
+      );
       expect(t.remaining.first.stopId, 's0');
       expect(t.remaining.first.time, _now);
       expect(t.remaining[1].time, _m(2));
     });
 
     test('Tramite without a live time: the planner\'s times, the bus where the feed says', () {
-      final t = OnBoardTrip(_ride, _info(), now: _now, live: _seen(late: 30, busSeq: 3, at: _pos(1), realtime: false));
+      final t = OnBoardTrip(
+        _ride,
+        _info(),
+        now: _now,
+        live: _seen(late: 30, busSeq: 3, at: _pos(1), realtime: false),
+      );
       expect(t.remaining.map((s) => s.stopId), ['s2', 's3', 's4', 's5']);
       expect(t.remaining.first.time, _m(5));
     });
@@ -308,10 +410,18 @@ void _liveTests() {
       final seen = _seen(late: 3, busSeq: 2, at: _pos(0));
       final bad = seen.stops[2];
       seen.stops[2] = TramiteTripStop(
-          stopId: bad.stopId, name: bad.name, position: bad.position, sequence: bad.sequence,
-          scheduledArrival: bad.scheduledArrival, arrival: bad.arrival.add(const Duration(days: 1)),
-          scheduledDeparture: bad.scheduledDeparture, departure: bad.departure.add(const Duration(days: 1)),
-          realtime: true, inferred: false, cancelled: false);
+        stopId: bad.stopId,
+        name: bad.name,
+        position: bad.position,
+        sequence: bad.sequence,
+        scheduledArrival: bad.scheduledArrival,
+        arrival: bad.arrival.add(const Duration(days: 1)),
+        scheduledDeparture: bad.scheduledDeparture,
+        departure: bad.departure.add(const Duration(days: 1)),
+        realtime: true,
+        inferred: false,
+        cancelled: false,
+      );
       final t = OnBoardTrip(_ride, _info(), now: _now, live: seen);
       expect(t.remaining.map((s) => s.stopId), ['s1', 's2', 's3', 's4', 's5']);
       expect(t.remaining[1].time, _m(5), reason: 'the planner\'s time for the bad stop');
@@ -325,10 +435,18 @@ void _liveTests() {
       // Tramite has no stop S4 in its timetable version, and no live time at S0 (passed).
       final first = seen.stops[0];
       seen.stops[0] = TramiteTripStop(
-          stopId: first.stopId, name: first.name, position: first.position, sequence: 1,
-          scheduledArrival: first.scheduledArrival, arrival: first.scheduledArrival,
-          scheduledDeparture: first.scheduledDeparture, departure: first.scheduledDeparture,
-          realtime: false, inferred: false, cancelled: false);
+        stopId: first.stopId,
+        name: first.name,
+        position: first.position,
+        sequence: 1,
+        scheduledArrival: first.scheduledArrival,
+        arrival: first.scheduledArrival,
+        scheduledDeparture: first.scheduledDeparture,
+        departure: first.scheduledDeparture,
+        realtime: false,
+        inferred: false,
+        cancelled: false,
+      );
       seen.stops.removeAt(4);
       final stops = stopsAtLiveTimes(info.stops, matchTripStops(info.stops, seen), arrival: false);
       expect(stops.map((s) => s.time), [_m(-2), _m(11), _m(14), _m(19), _m(15), _m(29)]);

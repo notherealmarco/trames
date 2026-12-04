@@ -21,10 +21,7 @@ void main() {
 
   test('Tramite overrides win, matched by the source of an id', () {
     lineOverrides.set({
-      'it-Lazio-Rome': [
-        RouteOverride(line: 'MEA', friendlyName: 'MA'),
-        RouteOverride(line: '8', color: '123456'),
-      ],
+      'it-Lazio-Rome': [RouteOverride(line: 'MEA', friendlyName: 'MA'), RouteOverride(line: '8', color: '123456')],
     });
     expect(lineName('MEA', id: '20261113_14:33_it-Lazio-Rome_1#2'), 'MA');
     expect(lineName('mea', id: 'it-Lazio-Rome_71527'), 'MA');

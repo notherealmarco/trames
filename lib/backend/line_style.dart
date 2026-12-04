@@ -23,40 +23,39 @@ const kFerryColor = '#00897B';
 /// The default colour of a ride's category (a MOTIS mode: BUS, TRAM, ...).
 /// Anything else (funicular, aerial lift, ...) gets the bus colour.
 String categoryColor(String mode) => switch (mode) {
-      'TRAM' || 'CABLE_CAR' => kTramColor,
-      'SUBWAY' || 'METRO' => kMetroColor,
-      'RAIL' ||
-      'REGIONAL_RAIL' ||
-      'REGIONAL_FAST_RAIL' ||
-      'SUBURBAN' ||
-      'HIGHSPEED_RAIL' ||
-      'LONG_DISTANCE' ||
-      'NIGHT_RAIL' =>
-        kTrainColor,
-      'FERRY' => kFerryColor,
-      _ => kBusColor,
-    };
+  'TRAM' || 'CABLE_CAR' => kTramColor,
+  'SUBWAY' || 'METRO' => kMetroColor,
+  'RAIL' ||
+  'REGIONAL_RAIL' ||
+  'REGIONAL_FAST_RAIL' ||
+  'SUBURBAN' ||
+  'HIGHSPEED_RAIL' ||
+  'LONG_DISTANCE' ||
+  'NIGHT_RAIL' => kTrainColor,
+  'FERRY' => kFerryColor,
+  _ => kBusColor,
+};
 
 /// GTFS route_type (basic or extended) as the MOTIS mode the app uses.
 String modeOfRouteType(int? type) => switch (type ?? 3) {
-      0 || 5 || (>= 900 && < 1000) => 'TRAM',
-      1 || (>= 400 && < 500) => 'SUBWAY',
-      2 || (>= 100 && < 200) => 'RAIL',
-      4 || 1000 || 1200 => 'FERRY',
-      _ => 'BUS',
-    };
+  0 || 5 || (>= 900 && < 1000) => 'TRAM',
+  1 || (>= 400 && < 500) => 'SUBWAY',
+  2 || (>= 100 && < 200) => 'RAIL',
+  4 || 1000 || 1200 => 'FERRY',
+  _ => 'BUS',
+};
 
 /// One of Tramite's route overrides (see its config's `routes`).
 class RouteOverride {
   RouteOverride({this.line, this.routeId, this.friendlyName, this.color, this.textColor});
 
   factory RouteOverride.fromJson(Map<String, dynamic> j) => RouteOverride(
-        line: j['line'] as String?,
-        routeId: j['routeId'] as String?,
-        friendlyName: j['friendlyName'] as String?,
-        color: j['color'] as String?,
-        textColor: j['textColor'] as String?,
-      );
+    line: j['line'] as String?,
+    routeId: j['routeId'] as String?,
+    friendlyName: j['friendlyName'] as String?,
+    color: j['color'] as String?,
+    textColor: j['textColor'] as String?,
+  );
 
   /// The line's short name in the feed ("MEA"), or null for one route.
   final String? line;

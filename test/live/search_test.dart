@@ -28,8 +28,12 @@ void main() {
   test('the twin across the road is found by area lookup', () async {
     const p = LatLng(41.91259, 12.50638); // NOMENTANA/REGINA MARGHERITA 71502
     final near = await b.stops.stopsInArea(
-        LatLngBounds(southwest: LatLng(p.latitude - 0.0014, p.longitude - 0.0019), northeast: LatLng(p.latitude + 0.0014, p.longitude + 0.0019)),
-        from: p);
+      LatLngBounds(
+        southwest: LatLng(p.latitude - 0.0014, p.longitude - 0.0019),
+        northeast: LatLng(p.latitude + 0.0014, p.longitude + 0.0019),
+      ),
+      from: p,
+    );
     final twins = near.where((s) => s.name == 'NOMENTANA/REGINA MARGHERITA').map((s) => s.code).toSet();
     expect(twins, containsAll(['71502', '71572']));
   });

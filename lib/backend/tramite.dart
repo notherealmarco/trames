@@ -33,12 +33,15 @@ class TramiteClient {
   /// Whether [url] answers like a Tramite server.
   Future<bool> checkServer(String url) async {
     try {
-      final res = await _client.get(Uri.parse('$url/v1/sources'), headers: kHeaders).timeout(const Duration(seconds: 10));
+      final res = await _client
+          .get(Uri.parse('$url/v1/sources'), headers: kHeaders)
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200 && res.body.trimLeft().startsWith('[');
     } catch (_) {
       return false;
     }
   }
+
   final http.Client _client;
 
   Uri uri(String path, [Map<String, dynamic>? query]) => Uri.parse('$baseUrl$path').replace(queryParameters: query);
@@ -55,8 +58,12 @@ class TramiteClient {
   /// [near]; [session] groups one search's requests up to the place picked
   /// ([placeLocation]). Throws [TramiteException]: 501 when this server has
   /// no place search, 429/503 with [TramiteException.retryAfter].
-  Future<({List<Place> places, String? attribution})> placeSuggestions(String query,
-      {required LatLng near, String? lang, String? session}) async {
+  Future<({List<Place> places, String? attribution})> placeSuggestions(
+    String query, {
+    required LatLng near,
+    String? lang,
+    String? session,
+  }) async {
     final d = await _placesGet('/v1/places/autocomplete', {
       'q': query,
       'near': '${near.latitude},${near.longitude}',
@@ -71,7 +78,10 @@ class TramiteClient {
           Place.unlocated(
             placeId: r['id'] as String,
             name: r['name'] as String,
-            subtitle: switch (r['subtitle']) { final String s when s.isNotEmpty => s, _ => null },
+            subtitle: switch (r['subtitle']) {
+              final String s when s.isNotEmpty => s,
+              _ => null,
+            },
             position: near,
             kind: r['kind'] == 'address' ? PlaceKind.address : PlaceKind.place,
             distanceHint: (r['distanceMeters'] as num?)?.toDouble(),
@@ -83,8 +93,10 @@ class TramiteClient {
 
   /// Where the suggestion [id] is; with its search's [session] (ends it).
   Future<LatLng> placeLocation(String id, {String? lang, String? session}) async {
-    final d = await _placesGet('/v1/places/${Uri.encodeComponent(id).replaceAll('%3A', ':')}', {'lang': ?lang, 'session': ?session})
-        as Map<String, dynamic>;
+    final d = await _placesGet('/v1/places/${Uri.encodeComponent(id).replaceAll('%3A', ':')}', {
+      'lang': ?lang,
+      'session': ?session,
+    }) as Map<String, dynamic>;
     return LatLng((d['lat'] as num).toDouble(), (d['lon'] as num).toDouble());
   }
 
@@ -94,18 +106,27 @@ class TramiteClient {
     final res = await _client.get(uri(path, query), headers: kHeaders).timeout(const Duration(seconds: 6));
     if (res.statusCode != 200) {
       final secs = int.tryParse(res.headers['retry-after'] ?? '');
-      throw TramiteException(res.statusCode, utf8.decode(res.bodyBytes),
-          retryAfter: secs == null ? null : Duration(seconds: secs));
+      throw TramiteException(
+        res.statusCode,
+        utf8.decode(res.bodyBytes),
+        retryAfter: secs == null ? null : Duration(seconds: secs),
+      );
     }
     return jsonDecode(utf8.decode(res.bodyBytes));
   }
 
   /// Adds and removes topics of the open stream [streamId].
-  Future<void> updateTopics(String streamId, {Iterable<String> add = const [], Iterable<String> remove = const []}) async {
+  Future<void> updateTopics(
+    String streamId, {
+    Iterable<String> add = const [],
+    Iterable<String> remove = const [],
+  }) async {
     final res = await _client
-        .post(uri('/v1/stream/$streamId/topics'),
-            headers: {...kHeaders, 'Content-Type': 'application/json'},
-            body: jsonEncode({'add': add.toList(), 'remove': remove.toList()}))
+        .post(
+          uri('/v1/stream/$streamId/topics'),
+          headers: {...kHeaders, 'Content-Type': 'application/json'},
+          body: jsonEncode({'add': add.toList(), 'remove': remove.toList()}),
+        )
         .timeout(const Duration(seconds: 15));
     if (res.statusCode != 204) throw TramiteException(res.statusCode, utf8.decode(res.bodyBytes));
   }
@@ -127,15 +148,15 @@ class TramiteClient {
   /// The prefixes of the sources whose area holds [point], within [margin]
   /// degrees (~5 km). A source of unknown area counts as holding it.
   List<String> prefixesAt(LatLng point, {double margin = 0.05}) => [
-        for (final p in _prefixes)
-          if (_areas[p] case final a
-              when a == null ||
-                  (point.latitude >= a.southwest.latitude - margin &&
-                      point.latitude <= a.northeast.latitude + margin &&
-                      point.longitude >= a.southwest.longitude - margin &&
-                      point.longitude <= a.northeast.longitude + margin))
-            p,
-      ];
+    for (final p in _prefixes)
+      if (_areas[p] case final a
+          when a == null ||
+              (point.latitude >= a.southwest.latitude - margin &&
+                  point.latitude <= a.northeast.latitude + margin &&
+                  point.longitude >= a.southwest.longitude - margin &&
+                  point.longitude <= a.northeast.longitude + margin))
+        p,
+  ];
 
   /// Asks Tramite what it covers (once, again after a failure). Until it
   /// answers, nothing counts as covered and everything goes to Transitous.
@@ -157,15 +178,20 @@ class TramiteClient {
           for (final s in sources)
             if (s['idPrefix'] case final String p)
               p: switch (s['bbox']) {
-                [final num a, final num b, final num c, final num d] =>
-                  LatLngBounds(southwest: LatLng(a.toDouble(), b.toDouble()), northeast: LatLng(c.toDouble(), d.toDouble())),
+                [final num a, final num b, final num c, final num d] => LatLngBounds(
+                  southwest: LatLng(a.toDouble(), b.toDouble()),
+                  northeast: LatLng(c.toDouble(), d.toDouble()),
+                ),
                 _ => null,
               },
         };
         lineOverrides.set({
           for (final s in sources)
             if (s['idPrefix'] case final String p)
-              p: [for (final o in (s['routes'] as List? ?? const []).cast<Map<String, dynamic>>()) RouteOverride.fromJson(o)],
+              p: [
+                for (final o in (s['routes'] as List? ?? const []).cast<Map<String, dynamic>>())
+                  RouteOverride.fromJson(o),
+              ],
         });
       } catch (_) {
         // unreachable: Transitous only, retried later
@@ -196,9 +222,8 @@ class TramiteClient {
   /// A stop's departures; with [tripId], that trip's row at the stop only.
   /// [lineId] (the trip's line) lets Tramite match a trip id of another
   /// timetable version (Transitous may lag a feed that renumbers its trips).
-  static String departuresTopic(String stopId, {String? tripId, String? lineId}) => tripId == null
-      ? 'departures=$stopId'
-      : 'departures=$stopId,trip=$tripId${lineId == null ? '' : ',line=$lineId'}';
+  static String departuresTopic(String stopId, {String? tripId, String? lineId}) =>
+      tripId == null ? 'departures=$stopId' : 'departures=$stopId,trip=$tripId${lineId == null ? '' : ',line=$lineId'}';
   static String lineTopic(String lineId) => 'line=$lineId';
 
   /// A whole trip: its bus and its times at every stop. [lineId] and
@@ -206,12 +231,8 @@ class TramiteClient {
   /// timetable version.
   static String tripTopic(String tripId, {String? lineId, String? stopId}) =>
       'trip=$tripId${lineId == null ? '' : ',line=$lineId'}${stopId == null ? '' : ',stop=$stopId'}';
-  static String bboxTopic(LatLngBounds b) => 'bbox=${[
-        b.southwest.latitude,
-        b.southwest.longitude,
-        b.northeast.latitude,
-        b.northeast.longitude,
-      ].map((x) => x.toStringAsFixed(5)).join(',')}';
+  static String bboxTopic(LatLngBounds b) =>
+      'bbox=${[b.southwest.latitude, b.southwest.longitude, b.northeast.latitude, b.northeast.longitude].map((x) => x.toStringAsFixed(5)).join(',')}';
 
   /// A line as Tramite names it: its operator's prefix and the number
   /// passengers see ("it-Lazio-Rome_85").
@@ -231,7 +252,9 @@ class TramiteClient {
   /// timetable version.
   Future<TramiteTrip?> trip(String tripId, {String? lineId, String? stopId}) async {
     final q = {'line': ?lineId, 'stop': ?stopId};
-    return parseTrip(await _get('/v1/trips/${Uri.encodeComponent(tripId)}${q.isEmpty ? '' : '?${Uri(queryParameters: q).query}'}'));
+    return parseTrip(
+      await _get('/v1/trips/${Uri.encodeComponent(tripId)}${q.isEmpty ? '' : '?${Uri(queryParameters: q).query}'}'),
+    );
   }
 
   /// Live buses of a line right now (line search, the line view's directions).
@@ -244,11 +267,13 @@ class TramiteClient {
   /// [within] m of [near], nearest first, with their destinations (line
   /// search). Throws [TramiteException] 404 on a Tramite without lines.
   Future<List<LineInfo>> linesNear(String number, LatLng near, {int within = 5000}) async {
-    final q = Uri(queryParameters: {
-      'number': number,
-      'near': '${near.latitude.toStringAsFixed(5)},${near.longitude.toStringAsFixed(5)}',
-      'within': '$within',
-    }).query;
+    final q = Uri(
+      queryParameters: {
+        'number': number,
+        'near': '${near.latitude.toStringAsFixed(5)},${near.longitude.toStringAsFixed(5)}',
+        'within': '$within',
+      },
+    ).query;
     final list = await _get('/v1/lines?$q') as List;
     return [for (final j in list.cast<Map<String, dynamic>>()) LineInfo.parse(j)];
   }
@@ -265,14 +290,14 @@ class TramiteClient {
 
   /// A trip's path ([TramiteTrip.shapeId], [DestinationInfo.shapeId]).
   Future<List<LatLng>> shape(String shapeId) => _shapes[shapeId] ??= () async {
-        try {
-          final j = await _get('/v1/shapes/${Uri.encodeComponent(shapeId)}') as Map<String, dynamic>;
-          return decodePolyline(j['points'] as String, precision: j['precision'] as int? ?? 6);
-        } catch (_) {
-          _shapes.remove(shapeId); // asked again next time
-          rethrow;
-        }
-      }();
+    try {
+      final j = await _get('/v1/shapes/${Uri.encodeComponent(shapeId)}') as Map<String, dynamic>;
+      return decodePolyline(j['points'] as String, precision: j['precision'] as int? ?? 6);
+    } catch (_) {
+      _shapes.remove(shapeId); // asked again next time
+      rethrow;
+    }
+  }();
 
   // ---- parsing ----
 
@@ -315,17 +340,18 @@ class TramiteClient {
         destinationId: j['destinationId'] as String?,
       ),
       color: lineColors(
-              mode: mode,
-              line: line,
-              color: j['routeColor'] as String?,
-              textColor: j['routeTextColor'] as String?,
-              id: j['tripId'] as String? ?? j['routeId'] as String?)
-          .color,
+        mode: mode,
+        line: line,
+        color: j['routeColor'] as String?,
+        textColor: j['routeTextColor'] as String?,
+        id: j['tripId'] as String? ?? j['routeId'] as String?,
+      ).color,
     );
   }
 
-  static List<({Vehicle vehicle, String? color})> parseVehicles(Object? data) =>
-      [for (final j in (data as List? ?? const []).cast<Map<String, dynamic>>()) parseVehicle(j)];
+  static List<({Vehicle vehicle, String? color})> parseVehicles(Object? data) => [
+    for (final j in (data as List? ?? const []).cast<Map<String, dynamic>>()) parseVehicle(j),
+  ];
 
   /// A departures topic or endpoint's data as board rows for [stop].
   /// A timetable time that stands in for a live bus of the line a few
@@ -333,18 +359,24 @@ class TramiteClient {
   /// update of this stop's board to the next, which times were left out
   /// (updated here), so one right at the limit doesn't come and go.
   static List<BoardRow> parseBoard(Object? data, Stop stop, {Set<String>? hidden}) {
-    final rows = [for (final r in parseRows(data)) if (!r.cancelled) r];
+    final rows = [
+      for (final r in parseRows(data))
+        if (!r.cancelled) r,
+    ];
     String key(TramiteRow r) => '${r.item.line}|${r.item.headsign}';
     String id(TramiteRow r) => '${r.departure.tripId}@${r.scheduled.toIso8601String()}';
     final before = {...?hidden};
     final now = <String>{};
     final shown = <({String line, String mode, String headsign, Departure departure})>[];
     for (final r in rows) {
-      final standsIn = standInFor(r, rows,
-          key: key,
-          time: (r) => r.departure.time,
-          certainty: (r) => r.departure.certainty ?? Certainty.scheduled,
-          wasHidden: (r) => before.contains(id(r)));
+      final standsIn = standInFor(
+        r,
+        rows,
+        key: key,
+        time: (r) => r.departure.time,
+        certainty: (r) => r.departure.certainty ?? Certainty.scheduled,
+        wasHidden: (r) => before.contains(id(r)),
+      );
       if (standsIn == null) {
         shown.add(r.item);
       } else {
@@ -362,9 +394,9 @@ class TramiteClient {
   /// that end their trip there, with an arrival and no departure: nothing
   /// to board, so not a departure.
   static List<TramiteRow> parseRows(Object? data) => [
-        for (final s in ((data as Map<String, dynamic>?)?['stopTimes'] as List? ?? const []).cast<Map<String, dynamic>>())
-          if (s['departure'] != null) _row(s),
-      ];
+    for (final s in ((data as Map<String, dynamic>?)?['stopTimes'] as List? ?? const []).cast<Map<String, dynamic>>())
+      if (s['departure'] != null) _row(s),
+  ];
 
   static TramiteRow _row(Map<String, dynamic> s) {
     final time = _time(s['departure'] as String);
@@ -384,7 +416,8 @@ class TramiteClient {
           ? null
           : TripOrigin(
               stopId: from['stopId'] as String,
-              position: LatLng((from['lat'] as num).toDouble(), (from['lon'] as num).toDouble())),
+              position: LatLng((from['lat'] as num).toDouble(), (from['lon'] as num).toDouble()),
+            ),
       certainty: certaintyOf(s, time.difference(sched)),
       routeColor: s['routeColor'] as String?,
       routeTextColor: s['routeTextColor'] as String?,
@@ -393,11 +426,18 @@ class TramiteClient {
       destinationId: s['destinationId'] as String?,
     );
     return TramiteRow(
-      item: (line: line, mode: modeOfRouteType(s['routeType'] as int?), headsign: s['headsign'] as String? ?? '', departure: departure),
+      item: (
+        line: line,
+        mode: modeOfRouteType(s['routeType'] as int?),
+        headsign: s['headsign'] as String? ?? '',
+        departure: departure,
+      ),
       scheduled: sched,
       inferred: s['departureTimestampReason'] == 'INFERRED',
       cancelled: s['cancelled'] == true,
-      to: to == null ? null : (arrival: _time(to['arrival'] as String), scheduled: _time(to['scheduledArrival'] as String)),
+      to: to == null
+          ? null
+          : (arrival: _time(to['arrival'] as String), scheduled: _time(to['scheduledArrival'] as String)),
     );
   }
 
@@ -450,19 +490,22 @@ class TramiteClient {
       line: _line(data) ?? '?',
       mode: mode,
       color: lineColors(
-              mode: mode,
-              line: data['routeShortName'] as String?,
-              color: data['routeColor'] as String?,
-              textColor: data['routeTextColor'] as String?,
-              id: data['tripId'] as String? ?? data['routeId'] as String?)
-          .color,
+        mode: mode,
+        line: data['routeShortName'] as String?,
+        color: data['routeColor'] as String?,
+        textColor: data['routeTextColor'] as String?,
+        id: data['tripId'] as String? ?? data['routeId'] as String?,
+      ).color,
       cancelled: data['cancelled'] == true,
       stops: stops,
       bus: bus,
       busSequence: seq,
       started: v?['started'] as bool?,
       routeShortName: data['routeShortName'] as String?,
-      headsign: switch (data['headsign']) { final String h when h.isNotEmpty => h, _ => null },
+      headsign: switch (data['headsign']) {
+        final String h when h.isNotEmpty => h,
+        _ => null,
+      },
       directionId: data['directionId'] as int?,
       routeColor: data['routeColor'] as String?,
       routeTextColor: data['routeTextColor'] as String?,
@@ -508,7 +551,14 @@ class TramiteRow {
 /// there; from [start] for [window], and after it more until each line has
 /// [perLine] (see Tramite's board options).
 class StretchQuery {
-  StretchQuery({required this.stop, required this.to, required this.lines, required this.start, required this.window, this.perLine = 2});
+  StretchQuery({
+    required this.stop,
+    required this.to,
+    required this.lines,
+    required this.start,
+    required this.window,
+    this.perLine = 2,
+  });
   final String stop;
   final String to;
   final Set<String> lines;
@@ -527,18 +577,19 @@ class StretchQuery {
   String get _from => start.toUtc().toIso8601String().replaceFirst(RegExp(r'\.\d+Z$'), 'Z');
 
   /// The stream topic.
-  String get topic => 'departures=$stop,$maxRows,lines=${_lines.join(';')},to=$to,from=$_from,'
+  String get topic =>
+      'departures=$stop,$maxRows,lines=${_lines.join(';')},to=$to,from=$_from,'
       'window=${window.inMinutes}m,perLine=$perLine';
 
   /// The same board's query parameters (GET /v1/stops/[stop]/departures).
   Map<String, String> get queryParameters => {
-        'n': '$maxRows',
-        'lines': _lines.join(','),
-        'to': to,
-        'from': _from,
-        'window': '${window.inMinutes}m',
-        'perLine': '$perLine',
-      };
+    'n': '$maxRows',
+    'lines': _lines.join(','),
+    'to': to,
+    'from': _from,
+    'window': '${window.inMinutes}m',
+    'perLine': '$perLine',
+  };
 }
 
 class TramiteException implements Exception {

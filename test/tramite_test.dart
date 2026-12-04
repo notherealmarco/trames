@@ -9,47 +9,70 @@ import 'package:roma_transit/backend/backend.dart';
 import 'package:roma_transit/backend/live_connection.dart';
 
 /// Tramite answers shaped as served by tramite.realac.ci (trimmed).
-Map<String, dynamic> stopTime(String trip, String sched, String dep,
-        {bool realTime = false, String reason = 'NO_RT_DATA', Map<String, dynamic>? vehicle}) =>
-    {
-      'source': 'rome',
-      'tripId': '20261113_${sched.substring(11, 16)}_it-Lazio-Rome_$trip',
-      'gtfsTripId': trip,
-      'serviceDate': '20261113',
-      'routeId': 'it-Lazio-Rome_60',
-      'routeShortName': '60',
-      'routeType': 3,
-      'directionId': 1,
-      'headsign': 'P.ZA VENEZIA',
-      'stopId': 'it-Lazio-Rome_71527',
-      'stopSequence': 1,
-      'scheduledDeparture': sched,
-      'departure': dep,
-      'scheduledArrival': sched,
-      'arrival': dep,
-      'realTime': realTime,
-      'departureTimestampReason': reason,
-      'tripFrom': {'stopId': 'it-Lazio-Rome_71527', 'name': 'LGO PUGLIESE', 'lat': 41.946, 'lon': 12.554},
-      'tripTo': {'stopId': 'it-Lazio-Rome_70038', 'name': 'P.ZA VENEZIA', 'lat': 41.896, 'lon': 12.482},
-      'vehicle': ?vehicle,
-    };
+Map<String, dynamic> stopTime(
+  String trip,
+  String sched,
+  String dep, {
+  bool realTime = false,
+  String reason = 'NO_RT_DATA',
+  Map<String, dynamic>? vehicle,
+}) => {
+  'source': 'rome',
+  'tripId': '20261113_${sched.substring(11, 16)}_it-Lazio-Rome_$trip',
+  'gtfsTripId': trip,
+  'serviceDate': '20261113',
+  'routeId': 'it-Lazio-Rome_60',
+  'routeShortName': '60',
+  'routeType': 3,
+  'directionId': 1,
+  'headsign': 'P.ZA VENEZIA',
+  'stopId': 'it-Lazio-Rome_71527',
+  'stopSequence': 1,
+  'scheduledDeparture': sched,
+  'departure': dep,
+  'scheduledArrival': sched,
+  'arrival': dep,
+  'realTime': realTime,
+  'departureTimestampReason': reason,
+  'tripFrom': {'stopId': 'it-Lazio-Rome_71527', 'name': 'LGO PUGLIESE', 'lat': 41.946, 'lon': 12.554},
+  'tripTo': {'stopId': 'it-Lazio-Rome_70038', 'name': 'P.ZA VENEZIA', 'lat': 41.896, 'lon': 12.482},
+  'vehicle': ?vehicle,
+};
 
 void main() {
-  final stop = Stop(id: 'it-Lazio-Rome_71527', name: 'LGO PUGLIESE', position: const LatLng(41.946, 12.554), distanceMeters: 0);
+  final stop = Stop(
+    id: 'it-Lazio-Rome_71527',
+    name: 'LGO PUGLIESE',
+    position: const LatLng(41.946, 12.554),
+    distanceMeters: 0,
+  );
 
   test('board rows: waiting bus, inferred late, timetable', () {
     final rows = TramiteClient.parseRows({
       'stopTimes': [
-        stopTime('0#2384-15', '2026-11-13T13:33:00Z', '2026-11-13T13:44:54Z', realTime: true, reason: 'PREDICTED', vehicle: {
-          'id': '5039',
-          'started': false,
-          'currentStopSequence': 1,
-          'lat': 41.946,
-          'lon': 12.554,
-          'timestamp': '2026-11-13T13:43:36Z',
-          'occupancyStatus': 'STANDING_ROOM_ONLY',
-        }),
-        stopTime('0#2363-9', '2026-11-13T13:49:00Z', '2026-11-13T13:56:06Z', reason: 'INFERRED', vehicle: {'id': '5088'}),
+        stopTime(
+          '0#2384-15',
+          '2026-11-13T13:33:00Z',
+          '2026-11-13T13:44:54Z',
+          realTime: true,
+          reason: 'PREDICTED',
+          vehicle: {
+            'id': '5039',
+            'started': false,
+            'currentStopSequence': 1,
+            'lat': 41.946,
+            'lon': 12.554,
+            'timestamp': '2026-11-13T13:43:36Z',
+            'occupancyStatus': 'STANDING_ROOM_ONLY',
+          },
+        ),
+        stopTime(
+          '0#2363-9',
+          '2026-11-13T13:49:00Z',
+          '2026-11-13T13:56:06Z',
+          reason: 'INFERRED',
+          vehicle: {'id': '5088'},
+        ),
         stopTime('0#2346-14', '2026-11-13T13:56:00Z', '2026-11-13T13:56:00Z'),
       ],
     });
@@ -60,7 +83,9 @@ void main() {
     expect(rows[0].departure.occupancy, Occupancy.fewSeats);
     expect(rows[1].departure.occupancy, isNull, reason: 'none reported');
     expect(rows[1].departure.time.difference(rows[1].scheduled), const Duration(seconds: 426));
-    final board = TramiteClient.parseBoard({'stopTimes': [stopTime('a', '2026-11-13T13:33:00Z', '2026-11-13T13:33:00Z')]}, stop);
+    final board = TramiteClient.parseBoard({
+      'stopTimes': [stopTime('a', '2026-11-13T13:33:00Z', '2026-11-13T13:33:00Z')],
+    }, stop);
     expect(board.single.line, '60');
     expect(board.single.stop, stop);
   });
@@ -68,8 +93,14 @@ void main() {
   test('board: a NO_BUS time next to a live 60 is left out, one further away stays', () {
     final board = TramiteClient.parseBoard({
       'stopTimes': [
-        stopTime('live', '2026-11-13T13:30:00Z', '2026-11-13T13:33:00Z', realTime: true, reason: 'PREDICTED',
-            vehicle: {'id': '5039', 'started': true}),
+        stopTime(
+          'live',
+          '2026-11-13T13:30:00Z',
+          '2026-11-13T13:33:00Z',
+          realTime: true,
+          reason: 'PREDICTED',
+          vehicle: {'id': '5039', 'started': true},
+        ),
         stopTime('dup', '2026-11-13T13:35:00Z', '2026-11-13T13:35:00Z', reason: 'NO_BUS'),
         stopTime('far', '2026-11-13T13:45:00Z', '2026-11-13T13:45:00Z', reason: 'NO_BUS'),
         stopTime('next', '2026-11-13T13:36:00Z', '2026-11-13T13:36:00Z'),
@@ -81,28 +112,68 @@ void main() {
 
   test('board: a NO_BUS time hidden next to a live 60 stays hidden until it is over 7 minutes away', () {
     Map<String, dynamic> data(String live) => {
-          'stopTimes': [
-            stopTime('live', '2026-11-13T13:30:00Z', live, realTime: true, reason: 'PREDICTED', vehicle: {'id': '5039', 'started': true}),
-            stopTime('dup', '2026-11-13T13:35:00Z', '2026-11-13T13:35:00Z', reason: 'NO_BUS'),
-          ],
-        };
+      'stopTimes': [
+        stopTime(
+          'live',
+          '2026-11-13T13:30:00Z',
+          live,
+          realTime: true,
+          reason: 'PREDICTED',
+          vehicle: {'id': '5039', 'started': true},
+        ),
+        stopTime('dup', '2026-11-13T13:35:00Z', '2026-11-13T13:35:00Z', reason: 'NO_BUS'),
+      ],
+    };
     List<String?> trips(List<BoardRow> b) => [for (final d in b.single.next) d.tripId];
     final hidden = <String>{};
     expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:31:00Z'), stop, hidden: hidden)), ['live']); // 4 min
-    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:29:00Z'), stop, hidden: hidden)), ['live']); // 6 min: stays
-    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:27:00Z'), stop, hidden: hidden)), ['live', 'dup']); // 8 min
-    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:29:00Z'), stop)), ['live', 'dup'], reason: 'never hidden: 5 to hide');
+    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:29:00Z'), stop, hidden: hidden)), [
+      'live',
+    ]); // 6 min: stays
+    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:27:00Z'), stop, hidden: hidden)), [
+      'live',
+      'dup',
+    ]); // 8 min
+    expect(trips(TramiteClient.parseBoard(data('2026-11-13T13:29:00Z'), stop)), [
+      'live',
+      'dup',
+    ], reason: 'never hidden: 5 to hide');
   });
 
   test('a whole trip: its bus, every stop, the certainty', () {
-    Map<String, dynamic> st(String id, int seq, String sched, String time, {bool rt = true, String reason = 'PREDICTED'}) => {
-          'stopId': 'it-Lazio-Rome_$id', 'name': id, 'lat': 41.9, 'lon': 12.5, 'stopSequence': seq,
-          'scheduledArrival': sched, 'arrival': time, 'scheduledDeparture': sched, 'departure': time,
-          'realTime': rt, 'departureTimestampReason': reason,
-        };
+    Map<String, dynamic> st(
+      String id,
+      int seq,
+      String sched,
+      String time, {
+      bool rt = true,
+      String reason = 'PREDICTED',
+    }) => {
+      'stopId': 'it-Lazio-Rome_$id',
+      'name': id,
+      'lat': 41.9,
+      'lon': 12.5,
+      'stopSequence': seq,
+      'scheduledArrival': sched,
+      'arrival': time,
+      'scheduledDeparture': sched,
+      'departure': time,
+      'realTime': rt,
+      'departureTimestampReason': reason,
+    };
     final t = TramiteClient.parseTrip({
-      'tripId': '20261113_14:33_it-Lazio-Rome_0#2384-15', 'gtfsTripId': '0#2384-15', 'routeShortName': '60', 'directionId': 0,
-      'vehicle': {'id': '5039', 'started': true, 'currentStopSequence': 2, 'lat': 41.91, 'lon': 12.51, 'timestamp': '2026-11-13T13:43:36Z'},
+      'tripId': '20261113_14:33_it-Lazio-Rome_0#2384-15',
+      'gtfsTripId': '0#2384-15',
+      'routeShortName': '60',
+      'directionId': 0,
+      'vehicle': {
+        'id': '5039',
+        'started': true,
+        'currentStopSequence': 2,
+        'lat': 41.91,
+        'lon': 12.51,
+        'timestamp': '2026-11-13T13:43:36Z',
+      },
       'stopTimes': [
         st('A', 1, '2026-11-13T13:33:00Z', '2026-11-13T13:33:00Z', rt: false, reason: 'NO_RT_DATA'),
         st('B', 2, '2026-11-13T13:40:00Z', '2026-11-13T13:45:00Z'),
@@ -118,7 +189,9 @@ void main() {
     expect(t.stops[2].arrival.difference(t.stops[2].scheduledArrival), const Duration(minutes: 5));
     expect(TramiteClient.parseTrip(null), isNull);
     final noBus = TramiteClient.parseTrip({
-      'tripId': 'x', 'gtfsTripId': 'x', 'routeShortName': '60',
+      'tripId': 'x',
+      'gtfsTripId': 'x',
+      'routeShortName': '60',
       'stopTimes': [
         st('A', 1, '2026-11-13T13:33:00Z', '2026-11-13T13:33:00Z', rt: false, reason: 'NO_BUS'),
         st('B', 2, '2026-11-13T13:40:00Z', '2026-11-13T13:40:00Z', rt: false, reason: 'NO_BUS'),
@@ -136,19 +209,32 @@ void main() {
       client: MockClient((req) async {
         asked = req.url;
         Map<String, dynamic> st(String id, int seq, String time) => {
-              'stopId': 'it-trenitalia_$id', 'name': id, 'lat': 41.9, 'lon': 12.5, 'stopSequence': seq,
-              'scheduledArrival': time, 'arrival': time, 'scheduledDeparture': time, 'departure': time,
-              'realTime': false, 'departureTimestampReason': 'NO_RT_DATA',
-            };
+          'stopId': 'it-trenitalia_$id',
+          'name': id,
+          'lat': 41.9,
+          'lon': 12.5,
+          'stopSequence': seq,
+          'scheduledArrival': time,
+          'arrival': time,
+          'scheduledDeparture': time,
+          'departure': time,
+          'realTime': false,
+          'departureTimestampReason': 'NO_RT_DATA',
+        };
         return http.Response(
-            jsonEncode([
-              {
-                'tripId': '20261129_17:05_it-trenitalia_12633', 'gtfsTripId': '12633', 'routeShortName': 'REG',
-                'tripShortName': '12633', 'routeType': 2, 'routeColor': '00843D',
-                'stopTimes': [st('S08409', 1, '2026-11-29T16:05:00Z'), st('S09218', 9, '2026-11-29T18:20:00Z')],
-              },
-            ]),
-            200);
+          jsonEncode([
+            {
+              'tripId': '20261129_17:05_it-trenitalia_12633',
+              'gtfsTripId': '12633',
+              'routeShortName': 'REG',
+              'tripShortName': '12633',
+              'routeType': 2,
+              'routeColor': '00843D',
+              'stopTimes': [st('S08409', 1, '2026-11-29T16:05:00Z'), st('S09218', 9, '2026-11-29T18:20:00Z')],
+            },
+          ]),
+          200,
+        );
       }),
     );
     final rides = await t.tripsByNumber('12633');
@@ -176,9 +262,20 @@ void main() {
 
   test('vehicles with their line colour', () {
     final vs = TramiteClient.parseVehicles([
-      {'source': 'rome', 'id': '5039', 'routeShortName': '60', 'routeColor': 'D02F2F', 'gtfsTripId': '0#2384-15',
-        'tripId': '20261113_14:33_it-Lazio-Rome_0#2384-15', 'directionId': 1, 'lat': 41.946, 'lon': 12.554,
-        'currentStopSequence': 1, 'timestamp': '2026-11-13T13:43:36Z', 'occupancyStatus': 'NOT_ACCEPTING_PASSENGERS'},
+      {
+        'source': 'rome',
+        'id': '5039',
+        'routeShortName': '60',
+        'routeColor': 'D02F2F',
+        'gtfsTripId': '0#2384-15',
+        'tripId': '20261113_14:33_it-Lazio-Rome_0#2384-15',
+        'directionId': 1,
+        'lat': 41.946,
+        'lon': 12.554,
+        'currentStopSequence': 1,
+        'timestamp': '2026-11-13T13:43:36Z',
+        'occupancyStatus': 'NOT_ACCEPTING_PASSENGERS',
+      },
     ]);
     expect(vs.single.color, '#D02F2F');
     expect(vs.single.vehicle.occupancy, Occupancy.notBoarding);
@@ -188,8 +285,15 @@ void main() {
   });
 
   test('an estimated position keeps its GPS fix apart', () {
-    final v = TramiteClient.parseVehicle({'id': '5039', 'lat': 41.95, 'lon': 12.56, 'estimated': true,
-      'gpsLat': 41.946, 'gpsLon': 12.554, 'timestamp': '2026-11-13T13:43:36Z'}).vehicle;
+    final v = TramiteClient.parseVehicle({
+      'id': '5039',
+      'lat': 41.95,
+      'lon': 12.56,
+      'estimated': true,
+      'gpsLat': 41.946,
+      'gpsLon': 12.554,
+      'timestamp': '2026-11-13T13:43:36Z',
+    }).vehicle;
     expect(v.position, const LatLng(41.95, 12.56));
     expect(v.fix, const LatLng(41.946, 12.554));
   });
@@ -197,11 +301,14 @@ void main() {
   test('coverage: by id prefix, for stops, lines and trips', () async {
     final t = TramiteClient(
       baseUrl: 'https://tramite.test',
-      client: MockClient((req) async => http.Response(
+      client: MockClient(
+        (req) async => http.Response(
           jsonEncode([
             {'id': 'rome', 'idPrefix': 'it-Lazio-Rome'},
           ]),
-          200)),
+          200,
+        ),
+      ),
     );
     expect(t.covers('it-Lazio-Rome_71527'), isFalse, reason: 'unknown until Tramite answers');
     await t.loadCoverage();
@@ -212,8 +319,10 @@ void main() {
     expect(t.prefixOf('it-Lazio-Rome_60'), 'it-Lazio-Rome');
     expect(TramiteClient.lineId('it-Lazio-Rome', '85'), 'it-Lazio-Rome_85');
     expect(TramiteClient.departuresTopic('it-Lazio-Rome_71527', tripId: 'T'), 'departures=it-Lazio-Rome_71527,trip=T');
-    expect(TramiteClient.departuresTopic('it-Lazio-Cotral_f13889', tripId: 'T', lineId: 'it-Lazio-Cotral_MR1A'),
-        'departures=it-Lazio-Cotral_f13889,trip=T,line=it-Lazio-Cotral_MR1A');
+    expect(
+      TramiteClient.departuresTopic('it-Lazio-Cotral_f13889', tripId: 'T', lineId: 'it-Lazio-Cotral_MR1A'),
+      'departures=it-Lazio-Cotral_f13889,trip=T,line=it-Lazio-Cotral_MR1A',
+    );
   });
 
   test('coverage: sources whose area holds a place', () async {
@@ -223,13 +332,26 @@ void main() {
       client: MockClient((req) async {
         calls++;
         return http.Response(
-            jsonEncode([
-              {'id': 'rome', 'idPrefix': 'it-Lazio-Rome', 'bbox': [41.6, 12.2, 42.1, 12.9]},
-              {'id': 'tper-bo', 'idPrefix': 'it-Emilia-Romagna-TPER-Bologna', 'bbox': [44.1, 10.9, 44.8, 11.8]},
-              {'id': 'trenitalia', 'idPrefix': 'it-trenitalia', 'bbox': [36.6, 6.6, 47.1, 18.5]},
-              {'id': 'new', 'idPrefix': 'it-New'}, // timetable still loading: no area yet
-            ]),
-            200);
+          jsonEncode([
+            {
+              'id': 'rome',
+              'idPrefix': 'it-Lazio-Rome',
+              'bbox': [41.6, 12.2, 42.1, 12.9],
+            },
+            {
+              'id': 'tper-bo',
+              'idPrefix': 'it-Emilia-Romagna-TPER-Bologna',
+              'bbox': [44.1, 10.9, 44.8, 11.8],
+            },
+            {
+              'id': 'trenitalia',
+              'idPrefix': 'it-trenitalia',
+              'bbox': [36.6, 6.6, 47.1, 18.5],
+            },
+            {'id': 'new', 'idPrefix': 'it-New'}, // timetable still loading: no area yet
+          ]),
+          200,
+        );
       }),
     );
     await t.loadCoverage();
@@ -295,8 +417,10 @@ void main() {
       live.subscribe('line=it-Lazio-Rome_60', got.add);
       await _until(() => got.isNotEmpty);
       await server.dropStreams();
-      await _until(() => server.streams == 2 && server.topics.contains('line=it-Lazio-Rome_60'),
-          timeout: const Duration(seconds: 10));
+      await _until(
+        () => server.streams == 2 && server.topics.contains('line=it-Lazio-Rome_60'),
+        timeout: const Duration(seconds: 10),
+      );
       await _until(() => got.length == 2);
     });
   });
@@ -362,7 +486,8 @@ class _FakeTramite {
     res.write('event: x\ndata: ${jsonEncode({'topic': topic, 'data': data})}\n\n');
   }
 
-  Future<void> waitForTopics(Set<String> want) => _until(() => topics.length == want.length && topics.containsAll(want));
+  Future<void> waitForTopics(Set<String> want) =>
+      _until(() => topics.length == want.length && topics.containsAll(want));
 
   Future<void> dropStreams() async {
     for (final r in _open) {

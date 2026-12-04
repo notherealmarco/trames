@@ -48,7 +48,8 @@ class AreaBuses {
     _area = next;
     _sub = connection.subscribe(TramiteClient.bboxTopic(next), (data) {
       tracker.show({
-        for (final (:vehicle, :color) in TramiteClient.parseVehicles(data)) vehicle.id: (vehicle: vehicle, color: color ?? defaultColor),
+        for (final (:vehicle, :color) in TramiteClient.parseVehicles(data))
+          vehicle.id: (vehicle: vehicle, color: color ?? defaultColor),
       });
     });
     old?.cancel(); // after subscribing: both changes go out together

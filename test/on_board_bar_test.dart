@@ -6,21 +6,20 @@ import 'package:roma_transit/l10n/app_localizations.dart';
 import 'package:roma_transit/on_board_bar.dart';
 
 Widget _app(Widget child) => MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(useMaterial3: true),
-      builder: (context, c) => M3ETheme(
-        data: M3EThemeData.fromMaterial(Theme.of(context)),
-        initialTheme: Brightness.light,
-        child: c!,
-      ),
-      home: Scaffold(body: Stack(children: [Positioned.fill(child: child)])),
-    );
+  locale: const Locale('en'),
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: ThemeData(useMaterial3: true),
+  builder: (context, c) =>
+      M3ETheme(data: M3EThemeData.fromMaterial(Theme.of(context)), initialTheme: Brightness.light, child: c!),
+  home: Scaffold(
+    body: Stack(children: [Positioned.fill(child: child)]),
+  ),
+);
 
 void main() {
   testWidgets('on-board toolbar fits a phone, exits with the red button', (t) async {
@@ -28,8 +27,16 @@ void main() {
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
     var left = false;
-    await t.pumpWidget(_app(OnBoardBar(
-        line: '341', mode: 'BUS', headsign: 'PONTE MAMMOLO (MB) PER UNA DESTINAZIONE LUNGA', onLeave: () => left = true)));
+    await t.pumpWidget(
+      _app(
+        OnBoardBar(
+          line: '341',
+          mode: 'BUS',
+          headsign: 'PONTE MAMMOLO (MB) PER UNA DESTINAZIONE LUNGA',
+          onLeave: () => left = true,
+        ),
+      ),
+    );
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     expect(find.text("You're on the 341"), findsOneWidget);
@@ -43,8 +50,9 @@ void main() {
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
     final answers = <bool>[];
-    await t.pumpWidget(_app(BoardQuestionBar(
-        line: '341', mode: 'BUS', onYes: () => answers.add(true), onNo: () => answers.add(false))));
+    await t.pumpWidget(
+      _app(BoardQuestionBar(line: '341', mode: 'BUS', onYes: () => answers.add(true), onNo: () => answers.add(false))),
+    );
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     await t.tap(find.text('No'));

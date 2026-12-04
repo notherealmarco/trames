@@ -15,9 +15,9 @@ typedef _Where = double Function(double t);
 /// A bus at [where](t) metres: a fix every 35 s, seen 40 s later. Drawn at
 /// its fix, or where [drawn] says (Tramite's estimate).
 BusSighting Function(double now) _bus(_Where where, {_Where? drawn}) => (now) {
-      final fixT = ((now - 40) / 35).floor() * 35.0;
-      return (fix: _at(where(fixT)), fixTime: _s(fixT), drawn: _at(drawn?.call(now) ?? where(fixT)));
-    };
+  final fixT = ((now - 40) / 35).floor() * 35.0;
+  return (fix: _at(where(fixT)), fixTime: _s(fixT), drawn: _at(drawn?.call(now) ?? where(fixT)));
+};
 
 /// You at [you](t), a position every 5 s from [from] to [until]: the first
 /// time each bus is asked about and the first time it is sure, by id.
@@ -108,7 +108,10 @@ void main() {
 
   test("without a good fix: the journey's bus within 300 m, else the nearest", () {
     double you(double t) => 7 * t;
-    final buses = {'3': _bus((t) => 5000, drawn: (t) => you(t) + 40), '8': _bus((t) => 5000, drawn: (t) => you(t) + 200)};
+    final buses = {
+      '3': _bus((t) => 5000, drawn: (t) => you(t) + 40),
+      '8': _bus((t) => 5000, drawn: (t) => you(t) + 200),
+    };
     expect(_run(you, buses, until: 10).asked, {'3': 5});
     expect(_run(you, buses, until: 10, journey: {'8'}).asked, {'8': 5});
     // The journey's bus 400 m away can't be the one: the nearest instead.
@@ -117,11 +120,10 @@ void main() {
   });
 
   test('"no" asks the next bus at once; boards the refused one only after two fixes', () {
-    final r = _run(
-      _rider,
-      {'3': _bus(_yourBus, drawn: _rider), '8': _bus((t) => _rider(t) + 150, drawn: (t) => _rider(t) + 150)},
-      onAsk: (d, id, t) => d.dismiss(id, _s(t)),
-    );
+    final r = _run(_rider, {
+      '3': _bus(_yourBus, drawn: _rider),
+      '8': _bus((t) => _rider(t) + 150, drawn: (t) => _rider(t) + 150),
+    }, onAsk: (d, id, t) => d.dismiss(id, _s(t)));
     expect(r.asked, {'3': 105, '8': 105});
     // Fixes taken while moving: 105 s (seen 145 s), 140 s (seen 180 s).
     expect(r.sure, {'3': 180});
@@ -158,8 +160,12 @@ void main() {
       final now = DateTime.parse(t);
       switch (e['ev']) {
         case 'pos':
-          d.addPosition(ll(e['p']), DateTime.parse(e['time'] as String),
-              accuracy: (e['acc'] as num).toDouble(), speed: (e['speed'] as num?)?.toDouble());
+          d.addPosition(
+            ll(e['p']),
+            DateTime.parse(e['time'] as String),
+            accuracy: (e['acc'] as num).toDouble(),
+            speed: (e['speed'] as num?)?.toDouble(),
+          );
         case 'check':
           final g = d.update({
             for (final b in (e['near'] as List).cast<Map<String, dynamic>>())

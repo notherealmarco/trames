@@ -36,11 +36,11 @@ class Place {
     this.kind = PlaceKind.place,
     this.distanceHint,
     this.credit,
-  })  : located = false,
-        isMyLocation = false,
-        stopId = null,
-        station = false,
-        onBoard = null;
+  }) : located = false,
+       isMyLocation = false,
+       stopId = null,
+       station = false,
+       onBoard = null;
 
   final String name;
   final String? subtitle;
@@ -142,14 +142,14 @@ class PlanOptions {
   });
 
   PlanOptions copyWith({DateTime? time, bool? arriveBy}) => PlanOptions(
-        searchWindowMinutes: searchWindowMinutes,
-        legAlternatives: legAlternatives,
-        maxTransfers: maxTransfers,
-        maxWalkMinutes: maxWalkMinutes,
-        extraTransferMinutes: extraTransferMinutes,
-        time: time,
-        arriveBy: arriveBy ?? this.arriveBy,
-      );
+    searchWindowMinutes: searchWindowMinutes,
+    legAlternatives: legAlternatives,
+    maxTransfers: maxTransfers,
+    maxWalkMinutes: maxWalkMinutes,
+    extraTransferMinutes: extraTransferMinutes,
+    time: time,
+    arriveBy: arriveBy ?? this.arriveBy,
+  );
 
   /// Time around which the route is planned. Null means now.
   final DateTime? time;
@@ -236,18 +236,18 @@ class Itinerary {
 
   /// Same journey on another [base] (the planner's, with more buses).
   Itinerary withBase(Itinerary base) => Itinerary(
-        start: start,
-        end: end,
-        legs: legs,
-        transfers: transfers,
-        base: base,
-        walkSlots: walkSlots,
-        walkOptions: walkOptions,
-        rideChoices: rideChoices,
-        missedConnection: missedConnection,
-        hiddenBecause: hiddenBecause,
-        hiddenRides: hiddenRides,
-      );
+    start: start,
+    end: end,
+    legs: legs,
+    transfers: transfers,
+    base: base,
+    walkSlots: walkSlots,
+    walkOptions: walkOptions,
+    rideChoices: rideChoices,
+    missedConnection: missedConnection,
+    hiddenBecause: hiddenBecause,
+    hiddenRides: hiddenRides,
+  );
 
   Itinerary _copy({List<Leg>? legs, bool? missedConnection, HiddenReason? hiddenBecause, bool unhide = false}) =>
       Itinerary(
@@ -279,6 +279,7 @@ class Itinerary {
   Duration get duration => end.difference(start);
   Iterable<Leg> get transitLegs => legs.where((l) => l.transit);
   bool get anyRealtime => transitLegs.any((l) => l.realtime);
+
   /// Delay of the final arrival: that of the last ride (walks just follow it).
   int? get arrivalDelaySeconds {
     final last = transitLegs.lastOrNull;
@@ -433,6 +434,7 @@ class Leg {
 
   /// The ride's line as a split pill shows it.
   LineTag get tag => (label: label, mode: mode, colors: colors);
+
   /// Departure delay at the boarding stop (live minus scheduled).
   final int? delaySeconds;
 
@@ -447,7 +449,6 @@ class Leg {
 
   /// Where the ride's trip starts (its terminus), when the planner says.
   final TripOrigin? origin;
-
 
   /// Backend ids of the stops where the ride starts and ends (transit legs).
   final String? fromStopId;
@@ -531,36 +532,46 @@ class Leg {
   /// from Conca d'Oro to Ojetti/Jacopone da Todi): one ride, from here to
   /// where [rest] gets off.
   Leg stayingOn(Leg rest) => Leg(
-        mode: mode,
-        transit: transit,
-        start: start,
-        end: rest.end,
-        fromName: fromName,
-        toName: rest.toName,
-        from: from,
-        to: rest.to,
-        points: [...points, ...rest.points],
-        distanceMeters: distanceMeters + rest.distanceMeters,
-        routeShortName: routeShortName,
-        routeColor: routeColor,
-        routeTextColor: routeTextColor,
-        headsign: headsign,
-        tripId: tripId,
-        backendTripId: backendTripId,
-        realtime: realtime,
-        delaySeconds: delaySeconds,
-        arrivalDelaySeconds: rest.arrivalDelaySeconds,
-        intermediateStops: intermediateStops + 1 + rest.intermediateStops,
-        via: [...via, TripStop(name: toName, position: to, stopId: toStopId), ...rest.via],
-        origin: origin,
-        fromStopId: fromStopId,
-        toStopId: rest.toStopId,
-        onBoard: onBoard,
-        plannedStart: planned,
-        plannedEnd: rest.plannedArrival,
-      );
+    mode: mode,
+    transit: transit,
+    start: start,
+    end: rest.end,
+    fromName: fromName,
+    toName: rest.toName,
+    from: from,
+    to: rest.to,
+    points: [...points, ...rest.points],
+    distanceMeters: distanceMeters + rest.distanceMeters,
+    routeShortName: routeShortName,
+    routeColor: routeColor,
+    routeTextColor: routeTextColor,
+    headsign: headsign,
+    tripId: tripId,
+    backendTripId: backendTripId,
+    realtime: realtime,
+    delaySeconds: delaySeconds,
+    arrivalDelaySeconds: rest.arrivalDelaySeconds,
+    intermediateStops: intermediateStops + 1 + rest.intermediateStops,
+    via: [
+      ...via,
+      TripStop(name: toName, position: to, stopId: toStopId),
+      ...rest.via,
+    ],
+    origin: origin,
+    fromStopId: fromStopId,
+    toStopId: rest.toStopId,
+    onBoard: onBoard,
+    plannedStart: planned,
+    plannedEnd: rest.plannedArrival,
+  );
 
-  Leg _copy({DateTime? start, DateTime? end, List<LegAlternative>? alternatives, DateTime? plannedStart, DateTime? plannedEnd}) {
+  Leg _copy({
+    DateTime? start,
+    DateTime? end,
+    List<LegAlternative>? alternatives,
+    DateTime? plannedStart,
+    DateTime? plannedEnd,
+  }) {
     return Leg(
       mode: mode,
       transit: transit,
@@ -660,25 +671,25 @@ class Departure {
   /// [realtime] and the live buses.
   final Certainty? certainty;
 
-
   /// Where this trip starts (its terminus), when the backend says.
   final TripOrigin? origin;
 
   /// Same departure at another time (an estimate, see [ReturnEstimate]).
   Departure at(DateTime t) => Departure(
-      time: t,
-      realtime: realtime,
-      delaySeconds: delaySeconds,
-      tripId: tripId,
-      backendTripId: backendTripId,
-      origin: origin,
-      certainty: certainty,
-      stopId: stopId,
-      routeColor: routeColor,
-      routeTextColor: routeTextColor,
-      occupancy: occupancy,
-      lineId: lineId,
-      destinationId: destinationId);
+    time: t,
+    realtime: realtime,
+    delaySeconds: delaySeconds,
+    tripId: tripId,
+    backendTripId: backendTripId,
+    origin: origin,
+    certainty: certainty,
+    stopId: stopId,
+    routeColor: routeColor,
+    routeTextColor: routeTextColor,
+    occupancy: occupancy,
+    lineId: lineId,
+    destinationId: destinationId,
+  );
   final bool realtime;
   final int? delaySeconds;
   final String? tripId;
@@ -701,7 +712,12 @@ class BoardRow {
 
   /// The line's colours (see line_style.dart).
   LineColors get colors => lineColors(
-      mode: mode, line: line, color: next.firstOrNull?.routeColor, textColor: next.firstOrNull?.routeTextColor, id: stop.id);
+    mode: mode,
+    line: line,
+    color: next.firstOrNull?.routeColor,
+    textColor: next.firstOrNull?.routeTextColor,
+    id: stop.id,
+  );
 }
 
 class Vehicle {
@@ -784,12 +800,12 @@ enum Occupancy {
 
   /// From a GTFS-RT OccupancyStatus name; null when absent or unknown.
   static Occupancy? parse(Object? status) => switch (status) {
-        'EMPTY' || 'MANY_SEATS_AVAILABLE' => manySeats,
-        'FEW_SEATS_AVAILABLE' || 'STANDING_ROOM_ONLY' => fewSeats,
-        'CRUSHED_STANDING_ROOM_ONLY' || 'FULL' => crowded,
-        'NOT_ACCEPTING_PASSENGERS' => notBoarding,
-        _ => null,
-      };
+    'EMPTY' || 'MANY_SEATS_AVAILABLE' => manySeats,
+    'FEW_SEATS_AVAILABLE' || 'STANDING_ROOM_ONLY' => fewSeats,
+    'CRUSHED_STANDING_ROOM_ONLY' || 'FULL' => crowded,
+    'NOT_ACCEPTING_PASSENGERS' => notBoarding,
+    _ => null,
+  };
 }
 
 /// How sure we are that a departure will actually come, least sure first
@@ -942,7 +958,11 @@ class TripInfo {
 
 /// Encoded polyline (Google format). OTP uses precision 5, MOTIS 6.
 List<LatLng> decodePolyline(String s, {int precision = 5}) {
-  final factor = precision == 5 ? 1e5 : precision == 6 ? 1e6 : 1e7;
+  final factor = precision == 5
+      ? 1e5
+      : precision == 6
+      ? 1e6
+      : 1e7;
   final out = <LatLng>[];
   int i = 0, lat = 0, lng = 0;
   while (i < s.length) {
@@ -1000,5 +1020,8 @@ typedef LineTag = ({String label, String mode, LineColors colors});
 /// The lines of [rides] (see [Leg.tag]), once each by name, in order.
 List<LineTag> lineTags(Iterable<Leg> rides) {
   final seen = <String>{};
-  return [for (final l in rides) if (seen.add(l.label)) l.tag];
+  return [
+    for (final l in rides)
+      if (seen.add(l.label)) l.tag,
+  ];
 }

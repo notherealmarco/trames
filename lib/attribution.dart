@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart' hide CornerRounding, RoundedPolygon;
 import 'package:url_launcher/url_launcher.dart';
+
 import 'l10n.dart';
 
 /// Small "© OpenStreetMap" credit that sits on the map, just above the sheet.
@@ -36,12 +37,12 @@ class MapCredit extends StatelessWidget {
 }
 
 List<(String, String, String)> _credits(AppLocalizations l) => [
-      (l.creditOsmName, l.creditOsm, 'https://www.openstreetmap.org/copyright'),
-      ('OpenMapTiles', l.creditOpenMapTiles, 'https://www.openmaptiles.org/'),
-      ('OpenFreeMap', l.creditOpenFreeMap, 'https://openfreemap.org/'),
-      ('Roma Mobilità', l.creditRomaMobilita, 'https://romamobilita.it/'),
-      ('opentransit', l.creditOpentransit, 'https://opentransit.tech/'),
-    ];
+  (l.creditOsmName, l.creditOsm, 'https://www.openstreetmap.org/copyright'),
+  ('OpenMapTiles', l.creditOpenMapTiles, 'https://www.openmaptiles.org/'),
+  ('OpenFreeMap', l.creditOpenFreeMap, 'https://openfreemap.org/'),
+  ('Roma Mobilità', l.creditRomaMobilita, 'https://romamobilita.it/'),
+  ('opentransit', l.creditOpentransit, 'https://opentransit.tech/'),
+];
 
 void showAttributionSheet(BuildContext context) {
   showModalBottomSheet<void>(

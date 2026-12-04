@@ -12,15 +12,15 @@ void main() {
     TripStop(name: 'A', position: const LatLng(41.900, 12.5), stopId: 's_a'),
   ];
   Vehicle bus(LatLng at, {String? stopId, int? seq}) => Vehicle(
-        id: 'v',
-        label: 'v',
-        tripId: 't',
-        routeShortName: '1',
-        position: at,
-        timestamp: DateTime(2026),
-        stopId: stopId,
-        stopSequence: seq,
-      );
+    id: 'v',
+    label: 'v',
+    tripId: 't',
+    routeShortName: '1',
+    position: at,
+    timestamp: DateTime(2026),
+    stopId: stopId,
+    stopSequence: seq,
+  );
 
   test('at the stop it heads to when close, else between', () {
     expect(busPlaceOnTrip(stops, bus(const LatLng(41.90101, 12.5), stopId: 's_b')), (index: 1, atStop: true));
@@ -37,8 +37,10 @@ void main() {
 
   test("another trip's bus: placed by its stop only", () {
     expect(busPlaceOnTrip(stops, bus(const LatLng(41.9015, 12.5), seq: 3), bySequence: false), isNull);
-    expect(busPlaceOnTrip(stops, bus(const LatLng(41.90101, 12.5), stopId: 's_b', seq: 9), bySequence: false),
-        (index: 1, atStop: true));
+    expect(busPlaceOnTrip(stops, bus(const LatLng(41.90101, 12.5), stopId: 's_b', seq: 9), bySequence: false), (
+      index: 1,
+      atStop: true,
+    ));
   });
 
   test('once at a stop, it stays there until the feed says the next one', () {
@@ -72,7 +74,10 @@ void main() {
     final b = bus(const LatLng(41.9005, 12.5), stopId: 's_b');
     final arrivals = [null, now.add(const Duration(seconds: 20)), now.subtract(const Duration(seconds: 30)), null];
     expect(busPlaceOnTrip(stops, b, arrivals: arrivals, now: now), (index: 1, atStop: false), reason: 'B is 20 s away');
-    expect(busPlaceOnTrip(stops, b, arrivals: arrivals, now: now.add(const Duration(seconds: 20))), (index: 1, atStop: true));
+    expect(busPlaceOnTrip(stops, b, arrivals: arrivals, now: now.add(const Duration(seconds: 20))), (
+      index: 1,
+      atStop: true,
+    ));
     // C's time is past too, but the feed says B: at B, not C.
     expect(busPlaceOnTrip(stops, b, arrivals: [null, null, now, null], now: now), (index: 1, atStop: false));
     // No live time: as before.

@@ -15,13 +15,38 @@ LatLng _north(double meters) => LatLng(_dest.latitude + meters / 111320, _dest.l
 final _home = _north(1200);
 
 Leg _walk(num a, num b, LatLng from, LatLng to) => Leg(
-    mode: 'WALK', transit: false, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: from, to: to, points: const [], distanceMeters: distanceMeters(from, to));
+  mode: 'WALK',
+  transit: false,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: from,
+  to: to,
+  points: const [],
+  distanceMeters: distanceMeters(from, to),
+);
 Leg _ride(String line, String trip, num a, num b, LatLng from, LatLng to, {bool onBoard = false}) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: from, to: to, points: const [], distanceMeters: 0, routeShortName: line, tripId: trip, onBoard: onBoard);
-Itinerary _it(List<Leg> legs) =>
-    Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: legs.where((l) => l.transit).length - 1);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: from,
+  to: to,
+  points: const [],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: trip,
+  onBoard: onBoard,
+);
+Itinerary _it(List<Leg> legs) => Itinerary(
+  start: legs.first.start,
+  end: legs.last.end,
+  legs: legs,
+  transfers: legs.where((l) => l.transit).length - 1,
+);
 
 /// Walking the whole way: 18 min.
 final _walkAll = _it([_walk(0, 18, _home, _dest)]);
@@ -46,9 +71,12 @@ RouteSearch _search(WalkLiking liking) => RouteSearch(_NoPlanner(), policy: liki
 
 /// Each row's journeys by trip, hidden ones marked.
 List<List<String>> _rows(List<RouteGroup> groups) => [
-      for (final g in groups)
-        [for (final it in g.options) it.walkOnly ? 'walk' : '${it.transitLegs.first.tripId}${it.hiddenBecause == null ? '' : ' hidden'}'],
-    ];
+  for (final g in groups)
+    [
+      for (final it in g.options)
+        it.walkOnly ? 'walk' : '${it.transitLegs.first.tripId}${it.hiddenBecause == null ? '' : ' hidden'}',
+    ],
+];
 
 void main() {
   group('walking saved against walking the whole way', () {
@@ -84,9 +112,15 @@ void main() {
     });
 
     test('worked out again each time: once it saves enough it is listed normally', () {
-      final it = _bus(5, 5, trip: 'saves8')
-          .hiddenFor(const LittleWalkSaved(walk: Duration(minutes: 18), saved: Duration(minutes: 4)));
-      expect(_rows(_search(WalkLiking.aBit).group([_walkAll, it])).expand((r) => r), unorderedEquals(['walk', 'saves8']));
+      final it = _bus(
+        5,
+        5,
+        trip: 'saves8',
+      ).hiddenFor(const LittleWalkSaved(walk: Duration(minutes: 18), saved: Duration(minutes: 4)));
+      expect(
+        _rows(_search(WalkLiking.aBit).group([_walkAll, it])).expand((r) => r),
+        unorderedEquals(['walk', 'saves8']),
+      );
     });
 
     test('the bus you are on is never left out', () {
@@ -94,7 +128,10 @@ void main() {
         _ride('90', 'onboard', 0, 2, _north(1200), _north(1100), onBoard: true),
         _walk(2, 18, _north(1100), _dest),
       ]);
-      expect(_rows(_search(WalkLiking.aBit).group([_walkAll, riding])).expand((r) => r), containsAll(['walk', 'onboard']));
+      expect(
+        _rows(_search(WalkLiking.aBit).group([_walkAll, riding])).expand((r) => r),
+        containsAll(['walk', 'onboard']),
+      );
     });
   });
 
@@ -126,37 +163,52 @@ void main() {
 
   group('rows', () {
     test('a journey joins a row only when every bus is boarded at the same stop, whatever its line', () {
-      final rows = _rows(_search(WalkLiking.notAtAll).group([
-        _bus(4, 4, line: '3', trip: 'tram', stop: _north(900)),
-        _bus(5, 4, line: '19L', trip: 'bus', stop: _north(900)), // same stop, another line: joins
-        _bus(6, 4, line: '8', trip: 'near', stop: _north(900 + 60)), // 60 m away: a row of its own
-      ]));
+      final rows = _rows(
+        _search(WalkLiking.notAtAll).group([
+          _bus(4, 4, line: '3', trip: 'tram', stop: _north(900)),
+          _bus(5, 4, line: '19L', trip: 'bus', stop: _north(900)), // same stop, another line: joins
+          _bus(6, 4, line: '8', trip: 'near', stop: _north(900 + 60)), // 60 m away: a row of its own
+        ]),
+      );
       expect(rows, [
         ['tram', 'bus'],
         ['near'],
       ]);
     });
 
-    test('a bus the walking rules walk still counts: "490, then on foot instead of the 90" is not the 89 straight there', () {
-      // Both board at the same stop; the 490's journey had the 90 after it,
-      // from Porta Pia, now walked.
-      final porta = _north(600);
-      final planned = _it([
-        _walk(0, 4, _home, _north(900)),
-        _ride('490', '490', 5, 9, _north(900), porta),
-        _walk(9, 10, porta, porta),
-        _ride('90', '90', 11, 13, porta, _north(50)),
-        _walk(13, 14, _north(50), _dest),
-      ]);
-      final walked = Itinerary(
-          start: _m(0), end: _m(16), transfers: 0, base: planned, walkSlots: {1},
-          legs: [planned.legs[0], planned.legs[1], _walk(9, 16, porta, _dest)]);
-      final rows = _rows(_search(WalkLiking.notAtAll).group([walked, _bus(4, 4, line: '89', trip: '89', stop: _north(900))]));
-      expect(rows, unorderedEquals([
-        ['490'],
-        ['89'],
-      ]));
-    });
+    test(
+      'a bus the walking rules walk still counts: "490, then on foot instead of the 90" is not the 89 straight there',
+      () {
+        // Both board at the same stop; the 490's journey had the 90 after it,
+        // from Porta Pia, now walked.
+        final porta = _north(600);
+        final planned = _it([
+          _walk(0, 4, _home, _north(900)),
+          _ride('490', '490', 5, 9, _north(900), porta),
+          _walk(9, 10, porta, porta),
+          _ride('90', '90', 11, 13, porta, _north(50)),
+          _walk(13, 14, _north(50), _dest),
+        ]);
+        final walked = Itinerary(
+          start: _m(0),
+          end: _m(16),
+          transfers: 0,
+          base: planned,
+          walkSlots: {1},
+          legs: [planned.legs[0], planned.legs[1], _walk(9, 16, porta, _dest)],
+        );
+        final rows = _rows(
+          _search(WalkLiking.notAtAll).group([walked, _bus(4, 4, line: '89', trip: '89', stop: _north(900))]),
+        );
+        expect(
+          rows,
+          unorderedEquals([
+            ['490'],
+            ['89'],
+          ]),
+        );
+      },
+    );
 
     test("a row's pill lists only the lines boarded at the same stop", () {
       final it = _bus(4, 4, line: '3', trip: 'tram', stop: _north(900));
@@ -175,9 +227,9 @@ void main() {
     });
 
     test('a row keeps all its journeys, none left out', () {
-      final rows = _rows(_search(WalkLiking.notAtAll).group([
-        for (var i = 0; i < 9; i++) _bus(4 + i, 4, line: 'MEA', trip: 'm$i'),
-      ]));
+      final rows = _rows(
+        _search(WalkLiking.notAtAll).group([for (var i = 0; i < 9; i++) _bus(4 + i, 4, line: 'MEA', trip: 'm$i')]),
+      );
       expect(rows, [
         [for (var i = 0; i < 9; i++) 'm$i'],
       ]);

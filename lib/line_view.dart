@@ -52,7 +52,12 @@ class LineState {
 
   /// The line's colours (see line_style.dart).
   LineColors get colors => lineColors(
-      mode: mode, line: name, color: trip?.routeColor, textColor: trip?.routeTextColor, id: lineId ?? tripId);
+    mode: mode,
+    line: name,
+    color: trip?.routeColor,
+    textColor: trip?.routeTextColor,
+    id: lineId ?? tripId,
+  );
 
   /// [name] as shown (its friendly name).
   String get label => lineName(name, id: lineId ?? tripId);
@@ -134,17 +139,22 @@ List<Widget> lineSlivers(
   BuildContext context,
   LineState s, {
   required Color color,
+
   /// Live buses of the line on the map; null where the city has no Tramite.
   required int? liveBuses,
+
   /// How sure the shown trip's live times are (see [certaintyOf]).
   required Certainty certainty,
   required VoidCallback onBack,
   required VoidCallback? onSwitchDirection,
+
   /// The switch button opens the destinations panel (else it toggles).
   bool switchOpensPanel = false,
   required ValueChanged<TripStop> onStopTap,
+
   /// The bus running the shown trip, when it's live: drawn in the stop list.
   Vehicle? bus,
+
   /// The line's other buses on the map (the shown direction): drawn in the
   /// stop list too, where they are along the shown trip's stops.
   List<Vehicle> others = const [],
@@ -165,59 +175,74 @@ List<Widget> lineSlivers(
         if (v.id != bus?.id)
           if (busPlaceOnTrip(stops, v, bySequence: false) case final p?)
             if (keepAtStop(s.atStop, '${v.id}|${s.tripId}', p) case final kept)
-              (index: kept.index, atStop: kept.atStop, color: certaintyColor(context, v.started ? Certainty.moving : Certainty.waiting)),
+              (
+                index: kept.index,
+                atStop: kept.atStop,
+                color: certaintyColor(context, v.started ? Certainty.moving : Certainty.waiting),
+              ),
     ],
   ];
   return [
     SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 16, 12),
-        child: Row(children: [
-          M3EIconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
-            tooltip: context.l10n.back,
-            variant: M3EIconButtonVariant.standard,
-            onPressed: onBack,
-          ),
-          const SizedBox(width: 4),
-          LinePill.of(line: s.label, mode: s.mode, colors: s.colors, large: true),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (trip != null)
-                Row(children: [
-                  Icon(Icons.arrow_forward_rounded, size: 18, color: cs.onSurface),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(titleCase(s.way?.main.name ?? trip.headsign),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
-                  ),
-                ]),
-              Row(children: [
-                if ((liveBuses ?? 0) > 0) ...[
-                  Icon(Icons.sensors_rounded, size: 14, color: liveColor(context)),
-                  const SizedBox(width: 4),
-                ],
-                Text(
-                  [
-                    if (liveBuses != null) context.l10n.busesLive(liveBuses),
-                    if (trip != null) context.l10n.stopsCount(trip.stops.length),
-                  ].join(' · '),
-                  style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-                ),
-              ]),
-            ]),
-          ),
-          if (onSwitchDirection != null)
+        child: Row(
+          children: [
             M3EIconButton(
-              icon: Icon(switchOpensPanel ? Icons.alt_route_rounded : Icons.swap_horiz_rounded),
-              tooltip: switchOpensPanel ? context.l10n.chooseDestinations : context.l10n.otherDirection,
-              variant: M3EIconButtonVariant.tonal,
-              onPressed: onSwitchDirection,
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: context.l10n.back,
+              variant: M3EIconButtonVariant.standard,
+              onPressed: onBack,
             ),
-        ]),
+            const SizedBox(width: 4),
+            LinePill.of(line: s.label, mode: s.mode, colors: s.colors, large: true),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (trip != null)
+                    Row(
+                      children: [
+                        Icon(Icons.arrow_forward_rounded, size: 18, color: cs.onSurface),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            titleCase(s.way?.main.name ?? trip.headsign),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: emphasized(context).titleMedium.copyWith(color: cs.onSurface),
+                          ),
+                        ),
+                      ],
+                    ),
+                  Row(
+                    children: [
+                      if ((liveBuses ?? 0) > 0) ...[
+                        Icon(Icons.sensors_rounded, size: 14, color: liveColor(context)),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        [
+                          if (liveBuses != null) context.l10n.busesLive(liveBuses),
+                          if (trip != null) context.l10n.stopsCount(trip.stops.length),
+                        ].join(' · '),
+                        style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (onSwitchDirection != null)
+              M3EIconButton(
+                icon: Icon(switchOpensPanel ? Icons.alt_route_rounded : Icons.swap_horiz_rounded),
+                tooltip: switchOpensPanel ? context.l10n.chooseDestinations : context.l10n.otherDirection,
+                variant: M3EIconButtonVariant.tonal,
+                onPressed: onSwitchDirection,
+              ),
+          ],
+        ),
       ),
     ),
     if (s.error != null)
@@ -239,7 +264,9 @@ List<Widget> lineSlivers(
           buses: places,
           // With the line's live buses known, the stops behind the last of
           // them (no bus left to come) are dimmed; else those passed by time.
-          dimBefore: liveBuses == null ? null : places.map((p) => p.index).fold<int?>(null, (a, b) => a == null || b < a ? b : a) ?? 0,
+          dimBefore: liveBuses == null
+              ? null
+              : places.map((p) => p.index).fold<int?>(null, (a, b) => a == null || b < a ? b : a) ?? 0,
           onStopTap: onStopTap,
         ),
       ),
@@ -267,56 +294,72 @@ Future<void> showDestinationsPanel(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (context) => StatefulBuilder(builder: (context, setSheet) {
-      final cs = Theme.of(context).colorScheme;
-      final tt = Theme.of(context).textTheme;
-      void pick(Set<String> next) {
-        setSheet(() => picked = next);
-        onChanged(next);
-      }
+    builder: (context) => StatefulBuilder(
+      builder: (context, setSheet) {
+        final cs = Theme.of(context).colorScheme;
+        final tt = Theme.of(context).textTheme;
+        void pick(Set<String> next) {
+          setSheet(() => picked = next);
+          onChanged(next);
+        }
 
-      return SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-              child: Text(context.l10n.destinationsTitle, style: emphasized(context).titleLarge.copyWith(color: cs.onSurface)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Text(context.l10n.destinationsHint, style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-            ),
-            Flexible(
-              child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(12, 0, 12, 16), children: [
-                for (final way in ways)
-                  _WayRow(
-                    way: way,
-                    buses: buses,
-                    color: color,
-                    shown: picked.contains(way.main.id),
-                    picked: picked,
-                    onTap: () {
-                      if (way.short.isEmpty) {
-                        Navigator.of(context).pop();
-                        onChanged({way.main.id});
-                      } else {
-                        pick(wayIds(way));
-                      }
-                    },
-                    onShortRun: (d, on) {
-                      // A limitata of another way: that way, with it.
-                      final base = picked.contains(way.main.id) ? {...picked} : {way.main.id};
-                      on ? base.add(d.id) : base.remove(d.id);
-                      pick(base);
-                    },
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+                  child: Text(
+                    context.l10n.destinationsTitle,
+                    style: emphasized(context).titleLarge.copyWith(color: cs.onSurface),
                   ),
-              ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: Text(
+                    context.l10n.destinationsHint,
+                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                    children: [
+                      for (final way in ways)
+                        _WayRow(
+                          way: way,
+                          buses: buses,
+                          color: color,
+                          shown: picked.contains(way.main.id),
+                          picked: picked,
+                          onTap: () {
+                            if (way.short.isEmpty) {
+                              Navigator.of(context).pop();
+                              onChanged({way.main.id});
+                            } else {
+                              pick(wayIds(way));
+                            }
+                          },
+                          onShortRun: (d, on) {
+                            // A limitata of another way: that way, with it.
+                            final base = picked.contains(way.main.id) ? {...picked} : {way.main.id};
+                            on ? base.add(d.id) : base.remove(d.id);
+                            pick(base);
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ]),
-        ),
-      );
-    }),
+          ),
+        );
+      },
+    ),
   );
 }
 
@@ -350,20 +393,19 @@ class _WayRow extends StatelessWidget {
     Widget facts(DestinationInfo d) {
       final n = buses[d.id] ?? 0;
       final percent = (d.share * 100).round();
-      return Row(children: [
-        if (n > 0) ...[
-          Icon(Icons.sensors_rounded, size: 14, color: liveColor(context)),
-          const SizedBox(width: 4),
-        ],
-        Flexible(
-          child: Text(
-            [n > 0 ? l.busesLive(n) : l.noBusLive, if (percent > 0) l.tripsShare(percent)].join(' · '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+      return Row(
+        children: [
+          if (n > 0) ...[Icon(Icons.sensors_rounded, size: 14, color: liveColor(context)), const SizedBox(width: 4)],
+          Flexible(
+            child: Text(
+              [n > 0 ? l.busesLive(n) : l.noBusLive, if (percent > 0) l.tripsShare(percent)].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
           ),
-        ),
-      ]);
+        ],
+      );
     }
 
     return Padding(
@@ -372,62 +414,85 @@ class _WayRow extends StatelessWidget {
         color: shown ? cs.secondaryContainer : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(children: [
-                Icon(Icons.arrow_forward_rounded, size: 20, color: shown ? cs.onSecondaryContainer : cs.onSurfaceVariant),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(titleCase(way.main.name),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: emphasized(context).bodyLarge.copyWith(color: shown ? cs.onSecondaryContainer : cs.onSurface)),
-                    const SizedBox(height: 2),
-                    facts(way.main),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-          for (final d in way.short)
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             InkWell(
-              onTap: () => onShortRun(d, !(shown && picked.contains(d.id))),
+              onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 16, 6),
-                child: Row(children: [
-                  Icon(Icons.subdirectory_arrow_right_rounded, size: 18, color: cs.outline),
-                  Checkbox(
-                    value: shown && picked.contains(d.id),
-                    onChanged: (on) => onShortRun(d, on ?? false),
-                  ),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Flexible(
-                          child: Text(titleCase(d.name),
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(8),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 20,
+                      color: shown ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            titleCase(way.main.name),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: emphasized(context).bodyLarge
+                                .copyWith(color: shown ? cs.onSecondaryContainer : cs.onSurface),
                           ),
-                          child: Text(l.shortRun, style: tt.labelSmall?.copyWith(color: cs.onSurface)),
-                        ),
-                      ]),
-                      facts(d),
-                    ]),
-                  ),
-                ]),
+                          const SizedBox(height: 2),
+                          facts(way.main),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-        ]),
+            for (final d in way.short)
+              InkWell(
+                onTap: () => onShortRun(d, !(shown && picked.contains(d.id))),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 16, 6),
+                  child: Row(
+                    children: [
+                      Icon(Icons.subdirectory_arrow_right_rounded, size: 18, color: cs.outline),
+                      Checkbox(value: shown && picked.contains(d.id), onChanged: (on) => onShortRun(d, on ?? false)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    titleCase(d.name),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: tt.bodyMedium?.copyWith(color: cs.onSurface),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: color.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(l.shortRun, style: tt.labelSmall?.copyWith(color: cs.onSurface)),
+                                ),
+                              ],
+                            ),
+                            facts(d),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -480,9 +545,9 @@ class _StopListState extends State<_StopList> {
 
   /// Stop index -> color of the bus between it and the next one.
   Map<int, Color> get _between => {
-        for (final b in widget.buses.reversed)
-          if (!b.atStop && b.index > 0) b.index - 1: b.color,
-      };
+    for (final b in widget.buses.reversed)
+      if (!b.atStop && b.index > 0) b.index - 1: b.color,
+  };
 
   void _measure() {
     if (!mounted) return;
@@ -493,7 +558,8 @@ class _StopListState extends State<_StopList> {
       if (line == null || stack == null || !line.attached || !stack.attached) continue;
       at[i] = stack.globalToLocal(line.localToGlobal(line.size.bottomCenter(Offset.zero))) + const Offset(0, _gap / 2);
     }
-    final same = at.length == _gaps.length &&
+    final same =
+        at.length == _gaps.length &&
         at.entries.every((e) => _gaps[e.key] != null && (e.value - _gaps[e.key]!).distance <= 0.5);
     if (!same) setState(() => _gaps = at);
   }
@@ -513,41 +579,44 @@ class _StopListState extends State<_StopList> {
     }
     final now = DateTime.now().subtract(const Duration(minutes: 1));
     bool dimmed(int i) => switch (widget.dimBefore) {
-          final before? => i < before,
-          null => stops[i].time != null && stops[i].time!.isBefore(now),
-        };
+      final before? => i < before,
+      null => stops[i].time != null && stops[i].time!.isBefore(now),
+    };
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    return Stack(key: _stack, clipBehavior: Clip.none, children: [
-      M3EList(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        gap: _gap,
-        itemCount: stops.length,
-        itemBuilder: (_, i) => _StopRow(
-          stop: stops[i],
-          color: widget.color,
-          certainty: (i < widget.certainties.length ? widget.certainties[i] : null) ?? widget.certainty,
-          first: i == 0,
-          last: i == stops.length - 1,
-          dimmed: dimmed(i) && !atStop.containsKey(i),
-          busHere: atStop[i],
-          lineKey: _lines[i],
-        ),
-        onTap: (i) => widget.onStopTap(stops[i]),
-      ),
-      for (final MapEntry(key: i, value: at) in _gaps.entries)
-        if (between[i] case final c?)
-          Positioned(
-            left: at.dx - _BusBadge.size / 2,
-            top: at.dy - _BusBadge.size / 2,
-            child: IgnorePointer(child: _BusBadge(color: c)),
+    return Stack(
+      key: _stack,
+      clipBehavior: Clip.none,
+      children: [
+        M3EList(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          gap: _gap,
+          itemCount: stops.length,
+          itemBuilder: (_, i) => _StopRow(
+            stop: stops[i],
+            color: widget.color,
+            certainty: (i < widget.certainties.length ? widget.certainties[i] : null) ?? widget.certainty,
+            first: i == 0,
+            last: i == stops.length - 1,
+            dimmed: dimmed(i) && !atStop.containsKey(i),
+            busHere: atStop[i],
+            lineKey: _lines[i],
           ),
-    ]);
+          onTap: (i) => widget.onStopTap(stops[i]),
+        ),
+        for (final MapEntry(key: i, value: at) in _gaps.entries)
+          if (between[i] case final c?)
+            Positioned(
+              left: at.dx - _BusBadge.size / 2,
+              top: at.dy - _BusBadge.size / 2,
+              child: IgnorePointer(child: _BusBadge(color: c)),
+            ),
+      ],
+    );
   }
 }
 
 /// The bus badge's color: like its live times, live green on timetable.
-Color _busColor(BuildContext context, Certainty c) =>
-    certaintyColor(context, c.timetable ? Certainty.moving : c);
+Color _busColor(BuildContext context, Certainty c) => certaintyColor(context, c.timetable ? Certainty.moving : c);
 
 /// One stop of the trip: time (colored by how sure it is), a line with a
 /// dot, the name. Stops no bus is left to reach are [dimmed]. A bus
@@ -578,8 +647,7 @@ class _StopRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final passed = stop.time != null && stop.time!.isBefore(DateTime.now().subtract(const Duration(minutes: 1)));
-    final timeColor =
-        passed ? cs.outline : (certainty.timetable ? cs.onSurface : certaintyColor(context, certainty));
+    final timeColor = passed ? cs.outline : (certainty.timetable ? cs.onSurface : certaintyColor(context, certainty));
     final dot = Container(
       width: first || last ? 14 : 10,
       height: first || last ? 14 : 10,
@@ -593,36 +661,45 @@ class _StopRow extends StatelessWidget {
       opacity: dimmed ? 0.55 : 1,
       child: SizedBox(
         height: 48,
-        child: Row(children: [
-          const SizedBox(width: 16),
-          SizedBox(
-            width: 48,
-            child: Text(stop.time == null ? '' : hm(stop.time!),
-                style: emphasized(context).labelLarge.copyWith(color: timeColor)),
-          ),
-          SizedBox(
-            key: lineKey,
-            width: 24,
-            child: Stack(alignment: Alignment.center, children: [
-              Column(children: [
-                Expanded(child: Container(width: 4, color: first ? Colors.transparent : color)),
-                Expanded(child: Container(width: 4, color: last ? Colors.transparent : color)),
-              ]),
-              if (busHere case final c?) _BusBadge(color: c) else dot,
-            ]),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              titleCase(stop.name),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: (first || last ? emphasized(context).bodyLarge : Theme.of(context).textTheme.bodyLarge)
-                  ?.copyWith(color: cs.onSurface),
+        child: Row(
+          children: [
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 48,
+              child: Text(
+                stop.time == null ? '' : hm(stop.time!),
+                style: emphasized(context).labelLarge.copyWith(color: timeColor),
+              ),
             ),
-          ),
-          const SizedBox(width: 16),
-        ]),
+            SizedBox(
+              key: lineKey,
+              width: 24,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Column(
+                    children: [
+                      Expanded(child: Container(width: 4, color: first ? Colors.transparent : color)),
+                      Expanded(child: Container(width: 4, color: last ? Colors.transparent : color)),
+                    ],
+                  ),
+                  if (busHere case final c?) _BusBadge(color: c) else dot,
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                titleCase(stop.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: (first || last ? emphasized(context).bodyLarge : Theme.of(context).textTheme.bodyLarge)
+                    ?.copyWith(color: cs.onSurface),
+              ),
+            ),
+            const SizedBox(width: 16),
+          ],
+        ),
       ),
     );
   }

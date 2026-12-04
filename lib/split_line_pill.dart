@@ -1,5 +1,6 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart' hide CornerRounding, RoundedPolygon;
+
 import 'backend/line_style.dart';
 import 'backend/models.dart';
 import 'l10n.dart';
@@ -30,7 +31,13 @@ List<SplitPart> splitParts(List<LineTag> lines, {bool walk = false, int maxShown
         light: false,
       ),
     if (shown < lines.length)
-      (label: '+${lines.length - shown}', mode: lines[shown].mode, colors: lines[shown].colors, icon: false, light: true),
+      (
+        label: '+${lines.length - shown}',
+        mode: lines[shown].mode,
+        colors: lines[shown].colors,
+        icon: false,
+        light: true,
+      ),
   ];
 }
 
@@ -43,13 +50,7 @@ List<SplitPart> splitParts(List<LineTag> lines, {bool walk = false, int maxShown
 /// Drawn as one shape: the full stadium is intersected with a slanted band
 /// per segment, so the gaps cut cleanly through the rounded ends.
 class SplitLinePill extends StatelessWidget {
-  const SplitLinePill({
-    super.key,
-    required this.lines,
-    this.walk,
-    this.walkColor,
-    this.maxShown = 4,
-  });
+  const SplitLinePill({super.key, required this.lines, this.walk, this.walkColor, this.maxShown = 4});
 
   final List<LineTag> lines;
   final String? walk;
@@ -69,16 +70,19 @@ class SplitLinePill extends StatelessWidget {
     final base = M3ETheme.of(context).typography.emphasized.labelLarge;
     Color fgOn(Color bg) => ThemeData.estimateBrightnessForColor(bg) == Brightness.dark ? Colors.white : Colors.black;
 
-    TextPainter text(String s, TextStyle? style) =>
-        TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)
-          ..layout();
+    TextPainter text(String s, TextStyle? style) => TextPainter(
+      text: TextSpan(text: s, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
     TextPainter iconOf(IconData icon, double size, Color fg) => TextPainter(
-          text: TextSpan(
-            text: String.fromCharCode(icon.codePoint),
-            style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, color: fg),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, color: fg),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
     _Segment segment(TextPainter label, TextPainter? icon, Color bg) =>
         _Segment(label, icon, bg, label.width + (icon == null ? 0 : icon.width + 3) + 2 * _hPad);
 
@@ -95,7 +99,11 @@ class SplitLinePill extends StatelessWidget {
           final line = hexColor(p.colors.color);
           final bg = p.light ? Color.alphaBlend(line.withValues(alpha: 0.42), cs.surfaceContainerHighest) : line;
           final fg = p.light ? fgOn(bg) : hexColor(p.colors.text);
-          return segment(text(p.label, base.copyWith(color: fg)), p.icon ? iconOf(modeIcon(p.mode), _iconSize, fg) : null, bg);
+          return segment(
+            text(p.label, base.copyWith(color: fg)),
+            p.icon ? iconOf(modeIcon(p.mode), _iconSize, fg) : null,
+            bg,
+          );
         }(),
     ];
 
@@ -118,10 +126,7 @@ class SplitLinePill extends StatelessWidget {
 
     return Semantics(
       label: context.l10n.lineName([?walk, ...lines.map((l) => l.label)].join(' ${context.l10n.orWord} ')),
-      child: CustomPaint(
-        size: Size(width, _height),
-        painter: _SplitPainter(segments, cuts, width),
-      ),
+      child: CustomPaint(size: Size(width, _height), painter: _SplitPainter(segments, cuts, width)),
     );
   }
 }

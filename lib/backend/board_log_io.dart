@@ -22,8 +22,11 @@ class BoardLog {
     final f = _file;
     if (f == null) return;
     try {
-      f.writeAsStringSync('${jsonEncode({'t': DateTime.now().toUtc().toIso8601String(), 'ev': event, ...data})}\n',
-          mode: FileMode.append, flush: true);
+      f.writeAsStringSync(
+        '${jsonEncode({'t': DateTime.now().toUtc().toIso8601String(), 'ev': event, ...data})}\n',
+        mode: FileMode.append,
+        flush: true,
+      );
     } catch (_) {}
   }
 }

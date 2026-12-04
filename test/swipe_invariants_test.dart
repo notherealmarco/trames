@@ -94,9 +94,8 @@ int _sign(Duration d) => d == Duration.zero ? 0 : (d.isNegative ? -1 : 1);
 
 void main() {
   final dir = Directory('test/fixtures/planner');
-  final files = [
-    if (dir.existsSync()) ...dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz')),
-  ]..sort((a, b) => a.path.compareTo(b.path));
+  final files = [if (dir.existsSync()) ...dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz'))]
+    ..sort((a, b) => a.path.compareTo(b.path));
 
   for (final f in files) {
     for (final liking in WalkLiking.values) {
@@ -106,8 +105,14 @@ void main() {
         final ctx = lastContext;
         final policy = liking.policy;
         TripVariants liveUpdate(TripVariants v, Set<int> pinned) {
-          final now = applyLiveTimes(v.current, ctx.liveOf,
-              walks: ctx.walks, policy: policy, clock: ctx.clock, pinned: pinned);
+          final now = applyLiveTimes(
+            v.current,
+            ctx.liveOf,
+            walks: ctx.walks,
+            policy: policy,
+            clock: ctx.clock,
+            pinned: pinned,
+          );
           return identical(now, v.current) ? v : variantsFor(now, walks: ctx.walks, policy: policy, clock: ctx.clock);
         }
 
@@ -138,7 +143,8 @@ void main() {
               w.restore(w.choices..[slot] = variant);
               final moved = _times(w);
               w.restore(keep);
-              bool uncatchable(TripVariants v) => [for (var s = 0; s < v.slotCount; s++) v.beforeLeave(s, v.choiceOf(s))].any((b) => b);
+              bool uncatchable(TripVariants v) =>
+                  [for (var s = 0; s < v.slotCount; s++) v.beforeLeave(s, v.choiceOf(s))].any((b) => b);
               final lateBefore = uncatchable(w);
               final works = w.choose(slot, variant);
               // 1. It works, unless the bus asked for is one in use that
@@ -160,8 +166,10 @@ void main() {
                 final (t0, t1) = s < slot ? (before.end[s], after.end[s]) : (before.start[s], after.start[s]);
                 final moved = _sign(t1.difference(t0));
                 if (d != 0 && moved == -d) {
-                  problems.add('3 $where: leg $s moved ${moved < 0 ? 'sooner' : 'later'} '
-                      '(${_hm(t0)} → ${_hm(t1)})');
+                  problems.add(
+                    '3 $where: leg $s moved ${moved < 0 ? 'sooner' : 'later'} '
+                    '(${_hm(t0)} → ${_hm(t1)})',
+                  );
                 }
               }
               // 4. The other legs offer the same dots (buses in use aside),
@@ -174,7 +182,8 @@ void main() {
               // Not with a bus in use you can no longer catch: it is
               // offered, never picked for you.
               final inUse = {...inUseBefore, for (final l in w.current.transitLegs) rideKey(l)};
-              final walking = was[slot] == 'walk' ||
+              final walking =
+                  was[slot] == 'walk' ||
                   asked == 'walk' ||
                   [for (var s = 0; s < w.slotCount; s++) (was[s] == 'walk') != (_on(w, s) == 'walk')].any((x) => x);
               for (var s = 0; s < w.slotCount; s++) {
@@ -182,8 +191,10 @@ void main() {
                 final now = {for (final k in w.dotsOf(s)) _on(w, s, k)}.difference(inUse);
                 final then = dotsBefore[s].difference(inUse);
                 if (now.length != then.length || !now.containsAll(then)) {
-                  problems.add('4 $where: leg $s dots changed, '
-                      'gone ${then.difference(now).length}, new ${now.difference(then).length}');
+                  problems.add(
+                    '4 $where: leg $s dots changed, '
+                    'gone ${then.difference(now).length}, new ${now.difference(then).length}',
+                  );
                 }
               }
               // 2. It stays on the bus swiped to after the live update.
@@ -217,7 +228,11 @@ void main() {
             }
           }
         }
-        expect(problems.toSet(), isEmpty, reason: '${problems.toSet().length} problems in $swipes swipes:\n${problems.toSet().take(8).join('\n')}');
+        expect(
+          problems.toSet(),
+          isEmpty,
+          reason: '${problems.toSet().length} problems in $swipes swipes:\n${problems.toSet().take(8).join('\n')}',
+        );
       }, timeout: const Timeout(Duration(minutes: 10)));
     }
   }

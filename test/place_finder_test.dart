@@ -15,25 +15,54 @@ const rome = LatLng(41.9, 12.5);
 http.Response motisStops(http.Request req) {
   expect(req.url.queryParameters['type'], 'STOP');
   return http.Response(
-      jsonEncode([
-        {'type': 'STOP', 'name': 'COLOSSEO', 'id': 'it-Lazio-Rome_AB1', 'lat': 41.891, 'lon': 12.492, 'modes': ['SUBWAY']},
-      ]),
-      200);
+    jsonEncode([
+      {
+        'type': 'STOP',
+        'name': 'COLOSSEO',
+        'id': 'it-Lazio-Rome_AB1',
+        'lat': 41.891,
+        'lon': 12.492,
+        'modes': ['SUBWAY'],
+      },
+    ]),
+    200,
+  );
 }
 
 final photonBody = jsonEncode({
   'features': [
     {
-      'properties': {'osm_key': 'tourism', 'osm_value': 'attraction', 'type': 'house', 'name': 'Colosseo', 'street': 'Piazza del Colosseo', 'city': 'Roma'},
-      'geometry': {'coordinates': [12.4922, 41.8902]},
+      'properties': {
+        'osm_key': 'tourism',
+        'osm_value': 'attraction',
+        'type': 'house',
+        'name': 'Colosseo',
+        'street': 'Piazza del Colosseo',
+        'city': 'Roma',
+      },
+      'geometry': {
+        'coordinates': [12.4922, 41.8902],
+      },
     },
     {
       'properties': {'osm_key': 'highway', 'osm_value': 'bus_stop', 'name': 'Colosseo'},
-      'geometry': {'coordinates': [12.49, 41.89]},
+      'geometry': {
+        'coordinates': [12.49, 41.89],
+      },
     },
     {
-      'properties': {'osm_key': 'place', 'osm_value': 'house', 'type': 'house', 'street': 'Via del Corso', 'housenumber': '12', 'locality': 'Campo Marzio', 'city': 'Roma'},
-      'geometry': {'coordinates': [12.477, 41.909]},
+      'properties': {
+        'osm_key': 'place',
+        'osm_value': 'house',
+        'type': 'house',
+        'street': 'Via del Corso',
+        'housenumber': '12',
+        'locality': 'Campo Marzio',
+        'city': 'Roma',
+      },
+      'geometry': {
+        'coordinates': [12.477, 41.909],
+      },
     },
   ],
 });
@@ -58,10 +87,12 @@ class Fixture {
         return a(req);
       }),
     ),
-    photon: PhotonClient(client: MockClient((req) async {
-      photonCalls++;
-      return http.Response(photonBody, 200);
-    })),
+    photon: PhotonClient(
+      client: MockClient((req) async {
+        photonCalls++;
+        return http.Response(photonBody, 200);
+      }),
+    ),
     now: () => now,
   );
 }
@@ -69,16 +100,24 @@ class Fixture {
 http.Response tramiteOk(http.Request req) {
   if (req.url.path == '/v1/places/autocomplete') {
     return http.Response(
-        jsonEncode({
-          'attribution': 'Google Maps',
-          'results': [
-            {'id': 'google:P1', 'name': 'Colosseo', 'subtitle': 'Piazza del Colosseo, Roma', 'kind': 'place', 'distanceMeters': 850},
-            {'id': 'google:P2', 'name': 'Via del Corso 1', 'subtitle': '', 'kind': 'address'},
-          ],
-        }),
-        200);
+      jsonEncode({
+        'attribution': 'Google Maps',
+        'results': [
+          {
+            'id': 'google:P1',
+            'name': 'Colosseo',
+            'subtitle': 'Piazza del Colosseo, Roma',
+            'kind': 'place',
+            'distanceMeters': 850,
+          },
+          {'id': 'google:P2', 'name': 'Via del Corso 1', 'subtitle': '', 'kind': 'address'},
+        ],
+      }),
+      200,
+    );
   }
-  if (req.url.path == '/v1/places/google:P1') return http.Response(jsonEncode({'id': 'google:P1', 'lat': 41.8902, 'lon': 12.4922}), 200);
+  if (req.url.path == '/v1/places/google:P1')
+    return http.Response(jsonEncode({'id': 'google:P1', 'lat': 41.8902, 'lon': 12.4922}), 200);
   return http.Response('{"error":"not_found"}', 404);
 }
 
@@ -101,7 +140,10 @@ void main() {
     await f.finder.search('colosseo', near: rome);
     expect(f.tramiteCalls.last.queryParameters['session'], session);
     final located = await f.finder.locate(g);
-    expect((located.needsLocating, located.position.latitude, located.placeId, located.credit), (false, 41.8902, 'google:P1', 'Google Maps'));
+    expect(
+      (located.needsLocating, located.position.latitude, located.placeId, located.credit),
+      (false, 41.8902, 'google:P1', 'Google Maps'),
+    );
     expect(f.tramiteCalls.last.queryParameters['session'], session);
     await f.finder.search('termini', near: rome);
     expect(f.tramiteCalls.last.queryParameters['session'], isNot(session));

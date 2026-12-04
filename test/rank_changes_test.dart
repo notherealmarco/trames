@@ -10,15 +10,29 @@ const _p = LatLng(41.9, 12.5);
 /// [rides] consecutive rides filling [start]..[end] (changes = rides - 1).
 Itinerary _it(String name, int start, int end, int rides) {
   final step = (end - start) ~/ rides;
-  return Itinerary(start: _m(start), end: _m(end), transfers: rides - 1, legs: [
-    for (var i = 0; i < rides; i++)
-      Leg(
-        mode: 'BUS', transit: true, start: _m(start + i * step), end: _m(i == rides - 1 ? end : start + (i + 1) * step),
-        fromName: '', toName: '', from: _p, to: _p, points: const [], distanceMeters: 0,
-        routeShortName: '$name$i', tripId: '$name$i',
-        fromStopId: 'stop of $name$i', // each line its stop: different journeys are different rows
-      ),
-  ]);
+  return Itinerary(
+    start: _m(start),
+    end: _m(end),
+    transfers: rides - 1,
+    legs: [
+      for (var i = 0; i < rides; i++)
+        Leg(
+          mode: 'BUS',
+          transit: true,
+          start: _m(start + i * step),
+          end: _m(i == rides - 1 ? end : start + (i + 1) * step),
+          fromName: '',
+          toName: '',
+          from: _p,
+          to: _p,
+          points: const [],
+          distanceMeters: 0,
+          routeShortName: '$name$i',
+          tripId: '$name$i',
+          fromStopId: 'stop of $name$i', // each line its stop: different journeys are different rows
+        ),
+    ],
+  );
 }
 
 List<String> _order(List<Itinerary> its) =>
@@ -71,10 +85,27 @@ void main() {
     });
 
     test('runs of one route: the later one is shown, the earlier a swipe away', () {
-      Itinerary run(int start) => Itinerary(start: _m(start), end: _m(start + 20), transfers: 0, legs: [
-            Leg(mode: 'BUS', transit: true, start: _m(start), end: _m(start + 20), fromName: '', toName: '',
-                from: _p, to: _p, points: const [], distanceMeters: 0, routeShortName: '60', tripId: 'r$start'),
-          ]);
+      Itinerary run(int start) => Itinerary(
+        start: _m(start),
+        end: _m(start + 20),
+        transfers: 0,
+        legs: [
+          Leg(
+            mode: 'BUS',
+            transit: true,
+            start: _m(start),
+            end: _m(start + 20),
+            fromName: '',
+            toName: '',
+            from: _p,
+            to: _p,
+            points: const [],
+            distanceMeters: 0,
+            routeShortName: '60',
+            tripId: 'r$start',
+          ),
+        ],
+      );
       final g = grouped([run(0), run(15), run(30)]).single;
       expect(g.options.map((it) => it.start), [_m(30), _m(15), _m(0)]);
     });

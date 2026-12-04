@@ -8,8 +8,11 @@ import 'backend.dart';
 /// opentransit.tech API (OpenTripPlanner 2 behind a FastAPI layer).
 /// Kept as an alternate backend; see config.dart.
 class OpenTransitClient implements TripPlanner, PlaceSearch, StopBoards {
-  OpenTransitClient({this.baseUrl = 'https://api.opentransit.tech/v1/cities/roma', this.idPrefix = 'roma:', http.Client? client})
-      : _client = client ?? http.Client();
+  OpenTransitClient({
+    this.baseUrl = 'https://api.opentransit.tech/v1/cities/roma',
+    this.idPrefix = 'roma:',
+    http.Client? client,
+  }) : _client = client ?? http.Client();
 
   final String baseUrl;
 
@@ -72,7 +75,8 @@ class OpenTransitClient implements TripPlanner, PlaceSearch, StopBoards {
       intermediateStops: (j['intermediateStops'] as List?)?.length ?? 0,
       via: [
         for (final p in (j['intermediateStops'] as List?) ?? const [])
-          if (p is Map<String, dynamic> && p['lat'] != null) TripStop(name: p['name'] as String? ?? '', position: _pos(p)),
+          if (p is Map<String, dynamic> && p['lat'] != null)
+            TripStop(name: p['name'] as String? ?? '', position: _pos(p)),
       ],
     );
   }
@@ -134,5 +138,4 @@ class OpenTransitClient implements TripPlanner, PlaceSearch, StopBoards {
     }
     return groupDepartures(stop, items);
   }
-
 }

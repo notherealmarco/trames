@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart' hide CornerRounding, RoundedPolygon;
+
 import 'l10n.dart';
 
 /// Horizontal swipe between variants of one leg (e.g. 88 / 3 / 90).
@@ -83,63 +84,75 @@ class _SwipeSlotState extends State<SwipeSlot> {
         }
       },
       onHorizontalDragCancel: () => setState(() => _drag = 0),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        AnimatedSlide(
-          offset: Offset(_drag / 1200, 0),
-          duration: _drag == 0 ? const Duration(milliseconds: 250) : Duration.zero,
-          curve: Curves.easeOutBack,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-            transitionBuilder: (child, anim) {
-              final incoming = child.key == ValueKey(_key);
-              final from = Offset(incoming ? 0.35 * _direction : -0.35 * _direction, 0);
-              return FadeTransition(
-                opacity: anim,
-                child: SlideTransition(position: Tween(begin: from, end: Offset.zero).animate(anim), child: child),
-              );
-            },
-            child: KeyedSubtree(key: ValueKey(_key), child: widget.child),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          // Arrows at the edges, page dots centred: the options are found by
-          // swiping; their names live in the arrows' tooltips / semantics.
-          child: Row(children: [
-            _ArrowButton(
-              icon: Icons.chevron_left_rounded,
-              tooltip: hasPrev ? context.l10n.swipePrevious(widget.labels[widget.index - 1]) : null,
-              enabled: hasPrev,
-              onTap: () => _go(-1),
-            ),
-            Expanded(
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var i = 0; i < widget.count; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOutBack,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    width: i == widget.index ? 16 : 6,
-                    height: 6,
-                    decoration: ShapeDecoration(
-                      color: i == widget.index ? cs.primary : cs.outlineVariant,
-                      shape: const StadiumBorder(),
-                    ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSlide(
+            offset: Offset(_drag / 1200, 0),
+            duration: _drag == 0 ? const Duration(milliseconds: 250) : Duration.zero,
+            curve: Curves.easeOutBack,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              layoutBuilder: (current, previous) =>
+                  Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+              transitionBuilder: (child, anim) {
+                final incoming = child.key == ValueKey(_key);
+                final from = Offset(incoming ? 0.35 * _direction : -0.35 * _direction, 0);
+                return FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween(begin: from, end: Offset.zero).animate(anim),
+                    child: child,
                   ),
-              ]),
+                );
+              },
+              child: KeyedSubtree(key: ValueKey(_key), child: widget.child),
             ),
-            _ArrowButton(
-              icon: Icons.chevron_right_rounded,
-              tooltip: hasNext ? context.l10n.swipeNext(widget.labels[widget.index + 1]) : null,
-              enabled: hasNext,
-              onTap: () => _go(1),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            // Arrows at the edges, page dots centred: the options are found by
+            // swiping; their names live in the arrows' tooltips / semantics.
+            child: Row(
+              children: [
+                _ArrowButton(
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: hasPrev ? context.l10n.swipePrevious(widget.labels[widget.index - 1]) : null,
+                  enabled: hasPrev,
+                  onTap: () => _go(-1),
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < widget.count; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOutBack,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          width: i == widget.index ? 16 : 6,
+                          height: 6,
+                          decoration: ShapeDecoration(
+                            color: i == widget.index ? cs.primary : cs.outlineVariant,
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                _ArrowButton(
+                  icon: Icons.chevron_right_rounded,
+                  tooltip: hasNext ? context.l10n.swipeNext(widget.labels[widget.index + 1]) : null,
+                  enabled: hasNext,
+                  onTap: () => _go(1),
+                ),
+              ],
             ),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -153,10 +166,10 @@ class _ArrowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => M3EIconButton(
-        icon: Icon(icon),
-        tooltip: tooltip,
-        size: M3EIconButtonSize.xs,
-        variant: M3EIconButtonVariant.tonal,
-        onPressed: enabled ? onTap : null,
-      );
+    icon: Icon(icon),
+    tooltip: tooltip,
+    size: M3EIconButtonSize.xs,
+    variant: M3EIconButtonVariant.tonal,
+    onPressed: enabled ? onTap : null,
+  );
 }

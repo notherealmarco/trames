@@ -14,103 +14,126 @@ const _pisa = '${_p}_134668', _buffalmacco = '${_p}_137929', _scornigiana = '${_
 const _putignano = '${_p}_137893', _montanelli = '${_p}_138527';
 
 List<Map<String, dynamic>> _stops(int n) => [
-      for (var i = 0; i < n; i++) {'stopId': '${_p}_s$i', 'name': 'S$i', 'lat': 43.7 + i / 1000, 'lon': 10.4},
-    ];
+  for (var i = 0; i < n; i++) {'stopId': '${_p}_s$i', 'name': 'S$i', 'lat': 43.7 + i / 1000, 'lon': 10.4},
+];
 
 Map<String, dynamic> _pisa5({bool withStops = true}) => {
-      'source': 'toscana',
-      'lineId': '${_p}_5@1324',
-      'routeShortName': '5',
-      'routeColor': '0063A6',
-      'routeTextColor': 'FFFFFF',
-      'routeType': 3,
-      'vehicles': 2,
-      'distance': 91.9,
-      // Not busiest first on purpose: the app sorts them.
-      'destinations': [
-        {'id': _buffalmacco, 'name': 'BUFFALMACCO', 'share': 0.2437, 'shapeId': '${_p}_6615', if (withStops) 'stops': _stops(21)},
-        {'id': _pisa, 'name': 'PISA stazione', 'share': 0.4919, 'shapeId': '${_p}_6603', if (withStops) 'stops': _stops(22)},
-        {
-          'id': _scornigiana,
-          'name': 'SCORNIGIANA',
-          'share': 0.2066,
-          'along': [_putignano],
-          'shapeId': '${_p}_6590',
-          if (withStops) 'stops': _stops(13),
-        },
-        {
-          'id': _putignano,
-          'name': 'PUTIGNANO 1',
-          'share': 0.0539,
-          'along': [_scornigiana],
-          'shapeId': '${_p}_6602',
-          if (withStops) 'stops': _stops(17),
-        },
-        {'id': _montanelli, 'name': 'MONTANELLI', 'share': 0.0039, 'shapeId': '${_p}_6728', if (withStops) 'stops': _stops(6)},
-      ],
-    };
+  'source': 'toscana',
+  'lineId': '${_p}_5@1324',
+  'routeShortName': '5',
+  'routeColor': '0063A6',
+  'routeTextColor': 'FFFFFF',
+  'routeType': 3,
+  'vehicles': 2,
+  'distance': 91.9,
+  // Not busiest first on purpose: the app sorts them.
+  'destinations': [
+    {
+      'id': _buffalmacco,
+      'name': 'BUFFALMACCO',
+      'share': 0.2437,
+      'shapeId': '${_p}_6615',
+      if (withStops) 'stops': _stops(21),
+    },
+    {
+      'id': _pisa,
+      'name': 'PISA stazione',
+      'share': 0.4919,
+      'shapeId': '${_p}_6603',
+      if (withStops) 'stops': _stops(22),
+    },
+    {
+      'id': _scornigiana,
+      'name': 'SCORNIGIANA',
+      'share': 0.2066,
+      'along': [_putignano],
+      'shapeId': '${_p}_6590',
+      if (withStops) 'stops': _stops(13),
+    },
+    {
+      'id': _putignano,
+      'name': 'PUTIGNANO 1',
+      'share': 0.0539,
+      'along': [_scornigiana],
+      'shapeId': '${_p}_6602',
+      if (withStops) 'stops': _stops(17),
+    },
+    {
+      'id': _montanelli,
+      'name': 'MONTANELLI',
+      'share': 0.0039,
+      'shapeId': '${_p}_6728',
+      if (withStops) 'stops': _stops(6),
+    },
+  ],
+};
 
-Map<String, dynamic> _destination(String id, double share, {List<String> along = const [], int stops = 5}) =>
-    {'id': id, 'name': id, 'share': share, 'along': along, 'stops': _stops(stops)};
+Map<String, dynamic> _destination(String id, double share, {List<String> along = const [], int stops = 5}) => {
+  'id': id,
+  'name': id,
+  'share': share,
+  'along': along,
+  'stops': _stops(stops),
+};
 
 LineInfo _line(List<Map<String, dynamic>> destinations) =>
     LineInfo.parse({'lineId': '${_p}_9', 'routeShortName': '9', 'routeType': 3, 'destinations': destinations});
 
 Vehicle _bus(String id, {String? destination, String? trip}) => Vehicle(
-      id: id,
-      label: id,
-      tripId: trip,
-      backendTripId: trip == null ? null : '20261204_16:16_${_p}_$trip',
-      routeShortName: '5',
-      position: const LatLng(43.7, 10.4),
-      timestamp: DateTime(2026, 12, 4, 16),
-      lineId: '${_p}_5@1324',
-      destinationId: destination,
-    );
+  id: id,
+  label: id,
+  tripId: trip,
+  backendTripId: trip == null ? null : '20261204_16:16_${_p}_$trip',
+  routeShortName: '5',
+  position: const LatLng(43.7, 10.4),
+  timestamp: DateTime(2026, 12, 4, 16),
+  lineId: '${_p}_5@1324',
+  destinationId: destination,
+);
 
 /// A trip as GET /v1/trips/{id} gives it (trimmed).
 Map<String, dynamic> _trip(String id, {String? shapeId}) => {
-      'source': 'toscana',
-      'tripId': id,
-      'gtfsTripId': '15514-29',
-      'routeShortName': '5',
-      'routeColor': '0063A6',
-      'routeTextColor': 'FFFFFF',
-      'routeType': 3,
-      'lineId': '${_p}_5@1324',
-      'destinationId': _pisa,
-      'shapeId': ?shapeId,
-      'directionId': 1,
-      'headsign': 'PISA stazione',
-      'vehicle': {
-        'id': 'A4108',
-        'started': true,
-        'currentStopSequence': 2,
-        'lat': 43.72,
-        'lon': 10.38,
-        'timestamp': '2026-12-04T15:22:12Z',
+  'source': 'toscana',
+  'tripId': id,
+  'gtfsTripId': '15514-29',
+  'routeShortName': '5',
+  'routeColor': '0063A6',
+  'routeTextColor': 'FFFFFF',
+  'routeType': 3,
+  'lineId': '${_p}_5@1324',
+  'destinationId': _pisa,
+  'shapeId': ?shapeId,
+  'directionId': 1,
+  'headsign': 'PISA stazione',
+  'vehicle': {
+    'id': 'A4108',
+    'started': true,
+    'currentStopSequence': 2,
+    'lat': 43.72,
+    'lon': 10.38,
+    'timestamp': '2026-12-04T15:22:12Z',
+  },
+  'stopTimes': [
+    for (final (i, (stop, name, sched, dep, live)) in [
+      ('${_p}_137929', 'BUFFALMACCO', '15:16', '15:15', true),
+      ('${_p}_138968', 'VIA X', '15:20', '15:23', true),
+      ('${_p}_134649', 'PISA stazione', '15:40', '15:40', false),
+    ].indexed)
+      {
+        'stopId': stop,
+        'name': name,
+        'lat': 43.70 + i / 100,
+        'lon': 10.39,
+        'stopSequence': i + 1,
+        'scheduledArrival': '2026-12-04T$sched:00Z',
+        'arrival': '2026-12-04T$dep:00Z',
+        'scheduledDeparture': '2026-12-04T$sched:00Z',
+        'departure': '2026-12-04T$dep:00Z',
+        'realTime': live,
+        'departureTimestampReason': live ? 'PREDICTED' : 'NO_RT_DATA',
       },
-      'stopTimes': [
-        for (final (i, (stop, name, sched, dep, live)) in [
-          ('${_p}_137929', 'BUFFALMACCO', '15:16', '15:15', true),
-          ('${_p}_138968', 'VIA X', '15:20', '15:23', true),
-          ('${_p}_134649', 'PISA stazione', '15:40', '15:40', false),
-        ].indexed)
-          {
-            'stopId': stop,
-            'name': name,
-            'lat': 43.70 + i / 100,
-            'lon': 10.39,
-            'stopSequence': i + 1,
-            'scheduledArrival': '2026-12-04T$sched:00Z',
-            'arrival': '2026-12-04T$dep:00Z',
-            'scheduledDeparture': '2026-12-04T$sched:00Z',
-            'departure': '2026-12-04T$dep:00Z',
-            'realTime': live,
-            'departureTimestampReason': live ? 'PREDICTED' : 'NO_RT_DATA',
-          },
-      ],
-    };
+  ],
+};
 
 /// The planner (Transitous), with the trips it knows.
 class _Planner implements TripDetails {
@@ -142,13 +165,16 @@ class _Paths implements TripPaths {
 }
 
 TripInfo _plannerTrip(String headsign) => TripInfo(
-      line: '5',
-      mode: 'BUS',
-      headsign: headsign,
-      points: const [LatLng(1, 1), LatLng(2, 2)],
-      stops: [TripStop(name: 'A', position: const LatLng(1, 1)), TripStop(name: 'B', position: const LatLng(2, 2))],
-      realtime: false,
-    );
+  line: '5',
+  mode: 'BUS',
+  headsign: headsign,
+  points: const [LatLng(1, 1), LatLng(2, 2)],
+  stops: [
+    TripStop(name: 'A', position: const LatLng(1, 1)),
+    TripStop(name: 'B', position: const LatLng(2, 2)),
+  ],
+  realtime: false,
+);
 
 void main() {
   group('parsing', () {
@@ -160,7 +186,13 @@ void main() {
       expect(l.vehicles, 2);
       expect(l.distance, 91.9);
       expect(l.colors.color, '#0063A6');
-      expect(l.destinations.map((d) => d.name), ['PISA stazione', 'BUFFALMACCO', 'SCORNIGIANA', 'PUTIGNANO 1', 'MONTANELLI']);
+      expect(l.destinations.map((d) => d.name), [
+        'PISA stazione',
+        'BUFFALMACCO',
+        'SCORNIGIANA',
+        'PUTIGNANO 1',
+        'MONTANELLI',
+      ]);
       expect(l.destination(_scornigiana)!.along, [_putignano]);
       expect(l.destination(_pisa)!.stops, hasLength(22));
       expect(l.destination(_pisa)!.stops.first.stopId, '${_p}_s0');
@@ -216,7 +248,12 @@ void main() {
     });
 
     test('an older Tramite: no line or destination, nothing breaks', () {
-      final t = TramiteClient.parseTrip(_trip('x')..remove('lineId')..remove('destinationId')..remove('headsign'))!;
+      final t = TramiteClient.parseTrip(
+        _trip('x')
+          ..remove('lineId')
+          ..remove('destinationId')
+          ..remove('headsign'),
+      )!;
       expect(t.lineId, isNull);
       expect(t.destinationId, isNull);
       expect(t.headsign, isNull);
@@ -252,16 +289,23 @@ void main() {
 
     test('a planner trip goes where its last stop is, within 300 m', () {
       TripInfo ending(LatLng at) => TripInfo(
-          line: '5',
-          mode: 'BUS',
-          headsign: '',
-          points: const [],
-          stops: [TripStop(name: 'x', position: const LatLng(43, 10)), TripStop(name: 'end', position: at)],
-          realtime: false);
+        line: '5',
+        mode: 'BUS',
+        headsign: '',
+        points: const [],
+        stops: [
+          TripStop(name: 'x', position: const LatLng(43, 10)),
+          TripStop(name: 'end', position: at),
+        ],
+        realtime: false,
+      );
       // The usual trips all end at S<n-1>: 43.7 + (n-1)/1000.
       expect(destinationOfTrip(pisa5, ending(const LatLng(43.7 + 21 / 1000, 10.4)))!.id, _pisa);
-      expect(destinationOfTrip(pisa5, ending(const LatLng(43.7 + 5 / 1000 + 0.002, 10.4)))!.id, _montanelli,
-          reason: '220 m away');
+      expect(
+        destinationOfTrip(pisa5, ending(const LatLng(43.7 + 5 / 1000 + 0.002, 10.4)))!.id,
+        _montanelli,
+        reason: '220 m away',
+      );
       expect(destinationOfTrip(pisa5, ending(const LatLng(44, 10.4))), isNull);
     });
 
@@ -272,14 +316,21 @@ void main() {
       expect(destinationSwitch(two), DestinationSwitch.toggle);
       expect(toggledWay(two, {'a'}), {'b'});
       expect(toggledWay(two, {'b'}), {'a'});
-      final oneWay = _line([_destination('a', .8, along: ['b'], stops: 9), _destination('b', .2, along: ['a'])]);
+      final oneWay = _line([
+        _destination('a', .8, along: ['b'], stops: 9),
+        _destination('b', .2, along: ['a']),
+      ]);
       expect(destinationSwitch(oneWay), DestinationSwitch.panel, reason: 'one way, a limitata to leave out');
       final twoWays = _line([
         _destination('a', .4, along: ['b'], stops: 9),
         _destination('b', .1, along: ['a']),
         _destination('c', .5),
       ]);
-      expect(destinationSwitch(twoWays), DestinationSwitch.panel, reason: 'like Rome 3: Valle Giulia, Trastevere + limitata');
+      expect(
+        destinationSwitch(twoWays),
+        DestinationSwitch.panel,
+        reason: 'like Rome 3: Valle Giulia, Trastevere + limitata',
+      );
       expect(toggledWay(twoWays, {'c'}), {'a', 'b'});
       expect(toggledWay(twoWays, {'a', 'b'}), {'c'});
     });
@@ -288,8 +339,11 @@ void main() {
       final picked = {_scornigiana, _putignano};
       expect(showsLineBus(_bus('1', destination: _scornigiana), picked, null), isTrue);
       expect(showsLineBus(_bus('2', destination: _pisa), picked, null), isFalse);
-      expect(showsLineBus(_bus('3', destination: _pisa, trip: 't'), picked, '20261204_16:16_${_p}_t'), isTrue,
-          reason: 'the tapped trip\'s bus');
+      expect(
+        showsLineBus(_bus('3', destination: _pisa, trip: 't'), picked, '20261204_16:16_${_p}_t'),
+        isTrue,
+        reason: 'the tapped trip\'s bus',
+      );
       expect(showsLineBus(_bus('4'), picked, null), isTrue, reason: 'an older Tramite');
       expect(busesByDestination([_bus('1', destination: _pisa), _bus('2', destination: _pisa), _bus('3')]), {_pisa: 2});
     });
@@ -298,36 +352,50 @@ void main() {
       final at = DateTime(2026, 12, 4, 10);
       DateTime m(int minute) => at.add(Duration(minutes: minute));
       // (stop, scheduled, forecast, live, inferred)
-      TramiteTrip seen(String id, List<(String, int, int, bool, bool)> stops, {required int busSequence, bool? started}) =>
-          TramiteTrip(
-            tripId: id,
-            backendTripId: id,
-            line: '5',
-            cancelled: false,
-            busSequence: busSequence,
-            started: started,
-            stops: [
-              for (final (i, (stop, sched, time, live, inferred)) in stops.indexed)
-                TramiteTripStop(
-                  stopId: stop,
-                  name: stop,
-                  position: const LatLng(43.7, 10.4),
-                  sequence: i + 1,
-                  scheduledArrival: m(sched),
-                  arrival: m(time),
-                  scheduledDeparture: m(sched),
-                  departure: m(time),
-                  realtime: live,
-                  inferred: inferred,
-                  cancelled: false,
-                ),
-            ],
-          );
-      final list = [for (final id in ['a', 'b', 'c', 'd']) TripStop(name: id, position: const LatLng(43.7, 10.4), stopId: id)];
-      final ahead = seen('ahead', [('a', 0, 0, true, false), ('b', 1, 2, true, false), ('c', 4, 5, true, false), ('d', 9, 10, true, false)],
-          busSequence: 3, started: true);
-      final behind = seen('behind', [('a', 2, 2, true, false), ('b', 5, 6, true, false), ('c', 8, 9, true, false), ('d', 13, 14, true, false)],
-          busSequence: 1, started: false);
+      TramiteTrip seen(
+        String id,
+        List<(String, int, int, bool, bool)> stops, {
+        required int busSequence,
+        bool? started,
+      }) => TramiteTrip(
+        tripId: id,
+        backendTripId: id,
+        line: '5',
+        cancelled: false,
+        busSequence: busSequence,
+        started: started,
+        stops: [
+          for (final (i, (stop, sched, time, live, inferred)) in stops.indexed)
+            TramiteTripStop(
+              stopId: stop,
+              name: stop,
+              position: const LatLng(43.7, 10.4),
+              sequence: i + 1,
+              scheduledArrival: m(sched),
+              arrival: m(time),
+              scheduledDeparture: m(sched),
+              departure: m(time),
+              realtime: live,
+              inferred: inferred,
+              cancelled: false,
+            ),
+        ],
+      );
+      final list = [
+        for (final id in ['a', 'b', 'c', 'd']) TripStop(name: id, position: const LatLng(43.7, 10.4), stopId: id),
+      ];
+      final ahead = seen(
+        'ahead',
+        [('a', 0, 0, true, false), ('b', 1, 2, true, false), ('c', 4, 5, true, false), ('d', 9, 10, true, false)],
+        busSequence: 3,
+        started: true,
+      );
+      final behind = seen(
+        'behind',
+        [('a', 2, 2, true, false), ('b', 5, 6, true, false), ('c', 8, 9, true, false), ('d', 13, 14, true, false)],
+        busSequence: 1,
+        started: false,
+      );
       // A limitata from b to c, late: inferred.
       final short = seen('short', [('b', 2, 3, false, true), ('c', 6, 7, false, true)], busSequence: 1);
       final timetable = seen('timetable', [('a', 1, 1, false, false), ('b', 2, 2, false, false)], busSequence: 1);
@@ -355,13 +423,16 @@ void main() {
   test('search: one row per destination, nearest line first, live buses each', () {
     final pisa5 = LineInfo.parse(_pisa5(withStops: false));
     final other = _line([_destination('x', 1)]);
-    final rows = lineSearchRows([pisa5, other], {
-      pisa5.lineId: [
-        _bus('1', destination: _scornigiana),
-        _bus('2', destination: _scornigiana),
-        _bus('3', destination: _pisa),
-      ],
-    });
+    final rows = lineSearchRows(
+      [pisa5, other],
+      {
+        pisa5.lineId: [
+          _bus('1', destination: _scornigiana),
+          _bus('2', destination: _scornigiana),
+          _bus('3', destination: _pisa),
+        ],
+      },
+    );
     expect(rows.map((r) => (r.line.lineId, r.destination.name, r.buses)), [
       (pisa5.lineId, 'PISA stazione', 1),
       (pisa5.lineId, 'BUFFALMACCO', 0),
@@ -383,7 +454,12 @@ void main() {
         client: MockClient((req) async {
           final path = req.url.path;
           if (path == '/v1/sources') {
-            return http.Response(jsonEncode([{'id': 'toscana', 'idPrefix': _p}]), 200);
+            return http.Response(
+              jsonEncode([
+                {'id': 'toscana', 'idPrefix': _p},
+              ]),
+              200,
+            );
           }
           if (path.startsWith('/v1/trips/')) tripsAsked++;
           if (path.startsWith('/v1/trips/') && down) return http.Response('busy', 503);
@@ -393,7 +469,10 @@ void main() {
           if (path == '/v1/shapes/${_p}_6603' && shape6603) {
             shape[path] = (shape[path] ?? 0) + 1;
             // (43.7, 10.39) -> (43.72, 10.39) -> (43.72, 10.4)
-            return http.Response(jsonEncode({'shapeId': '${_p}_6603', 'points': '_qfjrA_~cyR_af@??_pR', 'precision': 6}), 200);
+            return http.Response(
+              jsonEncode({'shapeId': '${_p}_6603', 'points': '_qfjrA_~cyR_af@??_pR', 'precision': 6}),
+              200,
+            );
           }
           return http.Response('not found', 404);
         }),
@@ -437,27 +516,46 @@ void main() {
       final r = await lineTrip(id, tramite: t, planner: _Planner({id: _plannerTrip('T')}), line: '5');
       expect(r.tramite, isNull);
       expect(r.info.headsign, 'T');
-      final other = await lineTrip(id,
-          tramite: t,
-          planner: _Planner({'other': _plannerTrip('Same run')}, same: 'other'),
-          line: '5',
-          hint: (stopId: '${_p}_137929', at: DateTime(2026, 12, 4, 16)));
+      final other = await lineTrip(
+        id,
+        tramite: t,
+        planner: _Planner({'other': _plannerTrip('Same run')}, same: 'other'),
+        line: '5',
+        hint: (stopId: '${_p}_137929', at: DateTime(2026, 12, 4, 16)),
+      );
       expect(other.info.headsign, 'Same run');
       expect(() => lineTrip(id, tramite: t, planner: _Planner({}), line: '5'), throwsException);
     });
 
     test('not covered by Tramite: the planner', () async {
       final t = await tramite();
-      final r = await lineTrip('20261204_16:16_it-Other_1', tramite: t, planner: _Planner({'20261204_16:16_it-Other_1': _plannerTrip('O')}), line: '5');
+      final r = await lineTrip(
+        '20261204_16:16_it-Other_1',
+        tramite: t,
+        planner: _Planner({'20261204_16:16_it-Other_1': _plannerTrip('O')}),
+        line: '5',
+      );
       expect(r.info.headsign, 'O');
     });
 
     // A planned ride's path (the approach line, the bus's heading): Tramite's
     // where it knows the ride, as Transitous may give a bus's whole day.
     Leg ride(String trip) => Leg(
-        mode: 'BUS', transit: true, start: DateTime(2026, 12, 4, 16), end: DateTime(2026, 12, 4, 16, 30),
-        fromName: '', toName: '', from: const LatLng(43.7, 10.4), to: const LatLng(43.72, 10.4), points: const [],
-        distanceMeters: 0, routeShortName: '5', backendTripId: trip, tripId: trip, fromStopId: '${_p}_137929');
+      mode: 'BUS',
+      transit: true,
+      start: DateTime(2026, 12, 4, 16),
+      end: DateTime(2026, 12, 4, 16, 30),
+      fromName: '',
+      toName: '',
+      from: const LatLng(43.7, 10.4),
+      to: const LatLng(43.72, 10.4),
+      points: const [],
+      distanceMeters: 0,
+      routeShortName: '5',
+      backendTripId: trip,
+      tripId: trip,
+      fromStopId: '${_p}_137929',
+    );
 
     test('ridePath: Tramite\'s shape; the planner not asked', () async {
       final planner = _Paths();
@@ -476,7 +574,10 @@ void main() {
 
     test('ridePath: not known to or covered by Tramite: the planner', () async {
       final planner = _Paths();
-      expect(await ridePath(ride(id), tramite: TramiteRides(await tramite(knowsTrip: false)), planner: planner), _Paths.path);
+      expect(
+        await ridePath(ride(id), tramite: TramiteRides(await tramite(knowsTrip: false)), planner: planner),
+        _Paths.path,
+      );
       final t = TramiteRides(await tramite());
       expect(await ridePath(ride('20261204_16:16_it-Other_1'), tramite: t, planner: planner), _Paths.path);
       expect(planner.asked, hasLength(2));
@@ -496,9 +597,22 @@ void main() {
 
     test('rideRun: not known, not covered or no Tramite: the planner', () async {
       final planner = _Planner({id: _plannerTrip('T'), '20261204_16:16_it-Other_1': _plannerTrip('O')});
-      expect((await rideRun(ride(id), tramite: TramiteRides(await tramite(knowsTrip: false)), planner: planner)).headsign, 'T');
-      expect((await rideRun(ride(id), tramite: TramiteRides(await tramite(down: true)), planner: planner)).headsign, 'T');
-      expect((await rideRun(ride('20261204_16:16_it-Other_1'), tramite: TramiteRides(await tramite()), planner: planner)).headsign, 'O');
+      expect(
+        (await rideRun(ride(id), tramite: TramiteRides(await tramite(knowsTrip: false)), planner: planner)).headsign,
+        'T',
+      );
+      expect(
+        (await rideRun(ride(id), tramite: TramiteRides(await tramite(down: true)), planner: planner)).headsign,
+        'T',
+      );
+      expect(
+        (await rideRun(
+          ride('20261204_16:16_it-Other_1'),
+          tramite: TramiteRides(await tramite()),
+          planner: planner,
+        )).headsign,
+        'O',
+      );
       expect((await rideRun(ride(id), planner: planner)).headsign, 'T');
     });
 

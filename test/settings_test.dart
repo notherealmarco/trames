@@ -16,11 +16,11 @@ void main() {
 
   group('I like walking', () {
     bool walks(WalkLiking w, int walkMin) => w.policy.walkInsteadOfRide(
-          rideDuration: const Duration(minutes: 10),
-          rideArrival: _t.add(const Duration(minutes: 20)),
-          walkArrival: _t.add(const Duration(minutes: 19)), // walking isn't slower
-          walk: Duration(minutes: walkMin),
-        );
+      rideDuration: const Duration(minutes: 10),
+      rideArrival: _t.add(const Duration(minutes: 20)),
+      walkArrival: _t.add(const Duration(minutes: 19)), // walking isn't slower
+      walk: Duration(minutes: walkMin),
+    );
 
     test('a lot: any walk that is not slower', () => expect(walks(WalkLiking.aLot, 25), isTrue));
     test('a bit: up to 12 min', () {
@@ -34,11 +34,11 @@ void main() {
     test('a short bus is walked when walking is at most 0 / 1 / 3 min later', () {
       expect([for (final w in WalkLiking.values) w.policy.shortRideSlack.inMinutes], [0, 1, 3]);
       bool walks(WalkLiking w) => w.policy.walkInsteadOfRide(
-            rideDuration: const Duration(minutes: 3),
-            rideArrival: _t,
-            walkArrival: _t.add(const Duration(minutes: 2)),
-            walk: const Duration(minutes: 4),
-          );
+        rideDuration: const Duration(minutes: 3),
+        rideArrival: _t,
+        walkArrival: _t.add(const Duration(minutes: 2)),
+        walk: const Duration(minutes: 4),
+      );
       expect([for (final w in WalkLiking.values) walks(w)], [false, false, true]);
     });
 
@@ -84,8 +84,13 @@ void main() {
     final t0 = DateTime(2026, 11, 14, 17);
     // 3 min north at 4 km/h, then a stop.
     for (var sec = 0; sec <= 180; sec += 5) {
-      s.observeWalking(WalkFix(
-          position: LatLng(41.9 + sec * 4 / 3.6 / 111195, 12.5), time: t0.add(Duration(seconds: sec)), accuracy: 5));
+      s.observeWalking(
+        WalkFix(
+          position: LatLng(41.9 + sec * 4 / 3.6 / 111195, 12.5),
+          time: t0.add(Duration(seconds: sec)),
+          accuracy: 5,
+        ),
+      );
     }
     s.observeWalking(WalkFix(position: const LatLng(42, 12.5), time: t0.add(const Duration(minutes: 10)), accuracy: 5));
     expect(heard, 1);
@@ -105,22 +110,21 @@ void main() {
     t.view.physicalSize = const Size(1080, 2400);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(useMaterial3: true),
-      builder: (context, c) => M3ETheme(
-        data: M3EThemeData.fromMaterial(Theme.of(context)),
-        initialTheme: Brightness.light,
-        child: c!,
+    await t.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: ThemeData(useMaterial3: true),
+        builder: (context, c) =>
+            M3ETheme(data: M3EThemeData.fromMaterial(Theme.of(context)), initialTheme: Brightness.light, child: c!),
+        home: const SettingsPage(),
       ),
-      home: const SettingsPage(),
-    ));
+    );
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     await t.tap(find.text('Not at all'));

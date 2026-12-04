@@ -22,12 +22,9 @@ class TransitApp extends StatelessWidget {
   /// One ColorScheme per brightness, shared by Material and M3E widgets so the
   /// two never disagree (M3ETheme's own dynamicColoring only recolors M3E).
   static ThemeData _theme(ColorScheme? dynamic, Brightness b) {
-    final scheme = dynamic?.harmonized() ??
-        ColorScheme.fromSeed(
-          seedColor: kSeed,
-          brightness: b,
-          dynamicSchemeVariant: DynamicSchemeVariant.expressive,
-        );
+    final scheme =
+        dynamic?.harmonized() ??
+        ColorScheme.fromSeed(seedColor: kSeed, brightness: b, dynamicSchemeVariant: DynamicSchemeVariant.expressive);
     return ThemeData(colorScheme: scheme, useMaterial3: true);
   }
 
@@ -48,11 +45,8 @@ class TransitApp extends StatelessWidget {
         // M3E tokens (type scale, shapes, springs) derived from the active
         // Material theme. initialTheme: light means "use this data as-is";
         // the data itself is already light or dark.
-        builder: (context, child) => M3ETheme(
-          data: M3EThemeData.fromMaterial(Theme.of(context)),
-          initialTheme: Brightness.light,
-          child: child!,
-        ),
+        builder: (context, child) =>
+            M3ETheme(data: M3EThemeData.fromMaterial(Theme.of(context)), initialTheme: Brightness.light, child: child!),
         home: const HomePage(),
       ),
     );

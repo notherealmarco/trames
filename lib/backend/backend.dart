@@ -98,13 +98,15 @@ class WalkCache {
       final k = walkKey(p.$1, p.$2);
       if (!_known.containsKey(k) && todo.length < max) todo[k] = p;
     }
-    await Future.wait(todo.entries.map((e) async {
-      try {
-        _known[e.key] = await router.walk(e.value.$1, e.value.$2);
-      } catch (_) {
-        // leave unknown: retried next time
-      }
-    }));
+    await Future.wait(
+      todo.entries.map((e) async {
+        try {
+          _known[e.key] = await router.walk(e.value.$1, e.value.$2);
+        } catch (_) {
+          // leave unknown: retried next time
+        }
+      }),
+    );
   }
 }
 
@@ -141,7 +143,6 @@ class TransitBackend {
 
   /// Optional: street walking routes, to offer walking instead of short rides.
   final WalkRouter? walks;
-
 }
 
 /// Shared helpers for implementations.
@@ -187,8 +188,14 @@ bool getsOffAtSameStop(Leg a, Leg b) {
 /// first stop a bus is shown at it. Without [bySequence] (a bus of another
 /// trip, whose sequence numbers are its own trip's), only its stop places
 /// it.
-({int index, bool atStop})? busPlaceOnTrip(List<TripStop> stops, Vehicle bus,
-    {double atStopMeters = 40, bool bySequence = true, List<DateTime?> arrivals = const [], DateTime? now}) {
+({int index, bool atStop})? busPlaceOnTrip(
+  List<TripStop> stops,
+  Vehicle bus, {
+  double atStopMeters = 40,
+  bool bySequence = true,
+  List<DateTime?> arrivals = const [],
+  DateTime? now,
+}) {
   int? index;
   final seqIndex = bus.stopSequence == null || !bySequence ? null : bus.stopSequence! - 1;
   if (bus.stopId case final id?) {
@@ -202,7 +209,8 @@ bool getsOffAtSameStop(Leg a, Leg b) {
   index ??= seqIndex != null && seqIndex >= 0 && seqIndex < stops.length ? seqIndex : null;
   if (index == null) return null;
   final arrival = index < arrivals.length ? arrivals[index] : null;
-  final atStop = index == 0 ||
+  final atStop =
+      index == 0 ||
       distanceMeters(bus.position, stops[index].position) <= atStopMeters ||
       (arrival != null && now != null && !arrival.isAfter(now));
   return (index: index, atStop: atStop);
@@ -231,9 +239,13 @@ List<BoardRow> groupDepartures(
   final rows = <String, BoardRow>{};
   for (final i in items) {
     final key = '${i.line}|${i.headsign}';
-    (rows[key] ??= BoardRow(stop: stop, line: i.line, mode: i.mode, headsign: i.headsign, next: []))
-        .next
-        .add(i.departure);
+    (rows[key] ??= BoardRow(
+      stop: stop,
+      line: i.line,
+      mode: i.mode,
+      headsign: i.headsign,
+      next: [],
+    )).next.add(i.departure);
   }
   for (final r in rows.values) {
     r.next.sort((a, b) => a.time.compareTo(b.time));
@@ -244,9 +256,9 @@ List<BoardRow> groupDepartures(
 /// One row per bus (instead of per line), soonest first: for a single
 /// stop's board, so every live bus shows as live.
 List<BoardRow> boardPerDeparture(List<BoardRow> rows) => [
-      for (final r in rows)
-        for (final d in r.next) BoardRow(stop: r.stop, line: r.line, mode: r.mode, headsign: r.headsign, next: [d]),
-    ]..sort((a, b) => a.next.first.time.compareTo(b.next.first.time));
+  for (final r in rows)
+    for (final d in r.next) BoardRow(stop: r.stop, line: r.line, mode: r.mode, headsign: r.headsign, next: [d]),
+]..sort((a, b) => a.next.first.time.compareTo(b.next.first.time));
 
 /// Orders search results for someone at [reference]: everything within
 /// [localKm] first, in the backend's own relevance order (name match), then

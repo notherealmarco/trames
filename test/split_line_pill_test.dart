@@ -19,15 +19,27 @@ String _show(SplitPart p) => '${p.icon ? '[${p.mode}] ' : ''}${p.label} ${p.colo
 
 void main() {
   test('each line in its own colours; the +n in those of the first line it stands for, lighter', () {
-    expect(splitParts([bus88, tram3, tram19, bus90, bus62]).map(_show),
-        ['[BUS] 88 #AA0000', '[TRAM] 3 #00AA00', '[TRAM] 19 #0000AA', '+2 #AA0000 light']);
-    expect(splitParts([bus88, bus90, bus62, tram3, tram19]).map(_show),
-        ['[BUS] 88 #AA0000', '90 #AA0000', '62 #BB0000', '+2 #00AA00 light']);
+    expect(splitParts([bus88, tram3, tram19, bus90, bus62]).map(_show), [
+      '[BUS] 88 #AA0000',
+      '[TRAM] 3 #00AA00',
+      '[TRAM] 19 #0000AA',
+      '+2 #AA0000 light',
+    ]);
+    expect(splitParts([bus88, bus90, bus62, tram3, tram19]).map(_show), [
+      '[BUS] 88 #AA0000',
+      '90 #AA0000',
+      '62 #BB0000',
+      '+2 #00AA00 light',
+    ]);
   });
 
   test('up to four lines: all shown, none lighter', () {
-    expect(splitParts([bus88, tram3, tram19, bus90]).map(_show),
-        ['[BUS] 88 #AA0000', '[TRAM] 3 #00AA00', '[TRAM] 19 #0000AA', '90 #AA0000']);
+    expect(splitParts([bus88, tram3, tram19, bus90]).map(_show), [
+      '[BUS] 88 #AA0000',
+      '[TRAM] 3 #00AA00',
+      '[TRAM] 19 #0000AA',
+      '90 #AA0000',
+    ]);
   });
 
   test('the mode icon on the first line and on lines of another mode', () {
@@ -36,32 +48,37 @@ void main() {
 
   test('after a walk: one segment less for lines, no icon on the first line unless the modes differ', () {
     expect(splitParts([bus88, bus90, bus62], walk: true).map(_show), ['88 #AA0000', '90 #AA0000', '62 #BB0000']);
-    expect(splitParts([bus88, bus90, tram3, tram19], walk: true).map(_show), ['88 #AA0000', '90 #AA0000', '+2 #00AA00 light']);
+    expect(splitParts([bus88, bus90, tram3, tram19], walk: true).map(_show), [
+      '88 #AA0000',
+      '90 #AA0000',
+      '+2 #00AA00 light',
+    ]);
     expect(splitParts([bus88, tram3], walk: true).map(_show), ['88 #AA0000', '[TRAM] 3 #00AA00']);
   });
 
   testWidgets('drawn with every line read out', (t) async {
-    await t.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(useMaterial3: true),
-      builder: (context, c) => M3ETheme(
-        data: M3EThemeData.fromMaterial(Theme.of(context)),
-        initialTheme: Brightness.light,
-        child: c!,
+    await t.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: ThemeData(useMaterial3: true),
+        builder: (context, c) =>
+            M3ETheme(data: M3EThemeData.fromMaterial(Theme.of(context)), initialTheme: Brightness.light, child: c!),
+        home: Scaffold(
+          body: Column(
+            children: [
+              SplitLinePill(lines: [bus88, tram3, tram19, bus90, bus62]),
+              SplitLinePill(walk: '20', walkColor: Colors.grey, lines: [bus88, tram3]),
+            ],
+          ),
+        ),
       ),
-      home: Scaffold(
-        body: Column(children: [
-          SplitLinePill(lines: [bus88, tram3, tram19, bus90, bus62]),
-          SplitLinePill(walk: '20', walkColor: Colors.grey, lines: [bus88, tram3]),
-        ]),
-      ),
-    ));
+    );
     expect(t.takeException(), isNull);
     expect(find.bySemanticsLabel(RegExp('88.*3.*19.*90.*62')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('20.*88.*3')), findsOneWidget);

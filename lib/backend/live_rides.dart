@@ -156,11 +156,14 @@ Itinerary applyLiveTimes(
     final rides = [l, for (final a in l.alternatives) a.ride];
     for (final r in rides) {
       final hiddenBefore = it.hiddenRides;
-      if (standInFor(r, rides,
-              key: lineAtStop,
-              time: (x) => x.start,
-              certainty: sureOf,
-              wasHidden: (x) => hiddenBefore.contains(rideKey(x)))
+      if (standInFor(
+            r,
+            rides,
+            key: lineAtStop,
+            time: (x) => x.start,
+            certainty: sureOf,
+            wasHidden: (x) => hiddenBefore.contains(rideKey(x)),
+          )
           case final c?) {
         coverOf[rideKey(r)] = c;
       }
@@ -174,17 +177,24 @@ Itinerary applyLiveTimes(
     return it;
   }
   final liveBase = Itinerary(
-      start: base.start, end: base.end, legs: legs, transfers: base.transfers, hiddenBecause: base.hiddenBecause);
+    start: base.start,
+    end: base.end,
+    legs: legs,
+    transfers: base.transfers,
+    hiddenBecause: base.hiddenBecause,
+  );
 
-  TripVariants variants() => TripVariants(liveBase,
-      walks: walks,
-      walkSlots: it.walkSlots,
-      choices: it.rideChoices,
-      policy: policy,
-      clock: clock,
-      when: when,
-      alwaysOffer: inUse,
-      hide: coverOf.keys.toSet());
+  TripVariants variants() => TripVariants(
+    liveBase,
+    walks: walks,
+    walkSlots: it.walkSlots,
+    choices: it.rideChoices,
+    policy: policy,
+    clock: clock,
+    when: when,
+    alwaysOffer: inUse,
+    hide: coverOf.keys.toSet(),
+  );
   var tv = variants();
 
   int rideCount(int slot) => tv.variantCount(slot) - (tv.walkIndex(slot) == null ? 0 : 1);
@@ -245,12 +255,13 @@ Itinerary applyLiveTimes(
 
   // A pinned ride that is gone is the user's call: not repaired.
   List<int> goneSlots() => [
-        for (var s = 0; s < tv.slotCount; s++)
-          if (!pinned.contains(s))
-            if (chosen(s) case final ride? when gone(ride)) s,
-      ];
+    for (var s = 0; s < tv.slotCount; s++)
+      if (!pinned.contains(s))
+        if (chosen(s) case final ride? when gone(ride)) s,
+  ];
   bool ok() => tv.feasible && goneSlots().isEmpty;
-  if (!moved && !hiddenChanged() && !usedHidden() && !it.transitLegs.any(gone) && !ok()) return it; // nothing live to re-plan around
+  if (!moved && !hiddenChanged() && !usedHidden() && !it.transitLegs.any(gone) && !ok())
+    return it; // nothing live to re-plan around
   /// How sure the rides in use are: the least sure one, then all together
   /// (a walked ride is as sure as it gets).
   const top = 1 << 20;
@@ -313,20 +324,24 @@ Itinerary applyLiveTimes(
           k < s
               ? [tv.choiceOf(k)]
               : k == s
-                  ? sooner
-                  : [for (var v = 0; v < tv.variantCount(k); v++) if (allowed(k, v)) v],
+              ? sooner
+              : [
+                  for (var v = 0; v < tv.variantCount(k); v++)
+                    if (allowed(k, v)) v,
+                ],
       ];
       (int, int)? bestScore;
       final found = pick(options, (now, best) {
         final sc = score();
         if (surer(wasScore, sc)) return false;
-        final worth = now.end.isBefore(was.end) ||
+        final worth =
+            now.end.isBefore(was.end) ||
             (!now.end.isAfter(was.end) && was.start.difference(now.start) <= policy.earlierRideWait);
         if (!worth) return false;
-        final wins = best == null ||
+        final wins =
+            best == null ||
             now.end.isBefore(best.end) ||
-            (now.end == best.end &&
-                (surer(sc, bestScore!) || (sc == bestScore && now.start.isBefore(best.start))));
+            (now.end == best.end && (surer(sc, bestScore!) || (sc == bestScore && now.start.isBefore(best.start))));
         if (wins) bestScore = sc;
         return wins;
       });
@@ -366,7 +381,10 @@ Itinerary applyLiveTimes(
       tv.restore(choice);
       if (!ok()) return;
       final end = tv.current.end;
-      final changes = [for (final s in free) if (choice[s] != start[s]) s].length;
+      final changes = [
+        for (final s in free)
+          if (choice[s] != start[s]) s,
+      ].length;
       if (bestEnd == null || end.isBefore(bestEnd!) || (end == bestEnd && changes < bestChanges)) {
         best = List.of(choice);
         bestEnd = end;
@@ -412,8 +430,16 @@ List<Itinerary> liveJourneys(
   PlanTime when = const PlanTime(),
   int Function(Leg ride)? sureness,
 }) {
-  Itinerary at(Itinerary it, {bool earlier = false}) => applyLiveTimes(it, liveOf,
-      walks: walks, policy: policy, clock: clock, when: when, earlier: earlier, sureness: sureness);
+  Itinerary at(Itinerary it, {bool earlier = false}) => applyLiveTimes(
+    it,
+    liveOf,
+    walks: walks,
+    policy: policy,
+    clock: clock,
+    when: when,
+    earlier: earlier,
+    sureness: sureness,
+  );
   bool listed(Itinerary it) => !firstRideGone(it, liveOf);
   final plain = [for (final it in planned) at(it)];
   bool beaten(Itinerary it, int by) {

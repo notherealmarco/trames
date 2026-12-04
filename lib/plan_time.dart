@@ -164,9 +164,8 @@ class _PlanTimeDialogState extends State<_PlanTimeDialog> {
     final t = _chosen;
     // Not ahead of now (it may have passed while the dialog was open): as if
     // no time had been set.
-    Navigator.of(context).pop(
-      t.isAfter(_toMinute(DateTime.now())) ? PlanTime(time: t, arriveBy: arriveBy) : const PlanTime(),
-    );
+    Navigator.of(context)
+        .pop(t.isAfter(_toMinute(DateTime.now())) ? PlanTime(time: t, arriveBy: arriveBy) : const PlanTime());
   }
 
   @override
@@ -177,54 +176,60 @@ class _PlanTimeDialogState extends State<_PlanTimeDialog> {
     final day = _dateOnly(_slotTime(slot));
     return M3EDialog(
       title: l.planTimeTitle,
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        M3ESegmentedButton<bool>(
-          segments: [
-            M3ESegment(value: false, label: l.planDepart),
-            M3ESegment(value: true, label: l.planArrive),
-          ],
-          selected: {arriveBy},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => setState(() => arriveBy = s.first),
-        ),
-        const SizedBox(height: 16),
-        _wheels(context),
-        const SizedBox(height: 16),
-        Row(children: [
-          const SizedBox(width: 4),
-          Icon(Icons.calendar_today_rounded, size: 20, color: cs.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ClipRect(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                layoutBuilder: (current, previous) =>
-                    Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
-                // Forward: the new day comes in from the right, the old one
-                // leaves to the left; back, the other way round.
-                transitionBuilder: (child, a) {
-                  final incoming = child.key == ValueKey(day);
-                  final from = Offset(incoming ? _dayStep.toDouble() : -_dayStep.toDouble(), 0);
-                  return SlideTransition(
-                    position: Tween(begin: from, end: Offset.zero).animate(a),
-                    child: FadeTransition(opacity: a, child: child),
-                  );
-                },
-                child: Text(
-                  _capitalized(_dayName(context, day)),
-                  key: ValueKey(day),
-                  style: text.bodyLarge?.copyWith(color: cs.onSurface),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          M3ESegmentedButton<bool>(
+            segments: [
+              M3ESegment(value: false, label: l.planDepart),
+              M3ESegment(value: true, label: l.planArrive),
+            ],
+            selected: {arriveBy},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() => arriveBy = s.first),
+          ),
+          const SizedBox(height: 16),
+          _wheels(context),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const SizedBox(width: 4),
+              Icon(Icons.calendar_today_rounded, size: 20, color: cs.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ClipRect(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (current, previous) =>
+                        Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+                    // Forward: the new day comes in from the right, the old one
+                    // leaves to the left; back, the other way round.
+                    transitionBuilder: (child, a) {
+                      final incoming = child.key == ValueKey(day);
+                      final from = Offset(incoming ? _dayStep.toDouble() : -_dayStep.toDouble(), 0);
+                      return SlideTransition(
+                        position: Tween(begin: from, end: Offset.zero).animate(a),
+                        child: FadeTransition(opacity: a, child: child),
+                      );
+                    },
+                    child: Text(
+                      _capitalized(_dayName(context, day)),
+                      key: ValueKey(day),
+                      style: text.bodyLarge?.copyWith(color: cs.onSurface),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              M3EButton(style: M3EButtonStyle.text, label: Text(l.changeDay), onPressed: _changeDay),
+            ],
           ),
-          M3EButton(style: M3EButtonStyle.text, label: Text(l.changeDay), onPressed: _changeDay),
-        ]),
-      ]),
+        ],
+      ),
       leadingAction: M3EButton(
         style: M3EButtonStyle.text,
         label: Text(l.resetToNow),
@@ -253,46 +258,52 @@ class _PlanTimeDialogState extends State<_PlanTimeDialog> {
     final nowHour = slot == 0;
     return SizedBox(
       height: _itemExtent * 3,
-      child: Stack(alignment: Alignment.center, children: [
-        Container(
-          height: _itemExtent,
-          decoration: BoxDecoration(
-            color: cs.secondaryContainer,
-            borderRadius: BorderRadius.circular(_itemExtent / 2),
-          ),
-        ),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _Wheel(
-            controller: _hours,
-            width: use24h ? 72 : 112,
-            count: _slotCount,
-            selected: slot,
-            looping: false,
-            label: hourLabel,
-            onChanged: _setSlot,
-          ),
-          Text(':', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: cs.onSecondaryContainer)),
-          // On the current hour only the minutes still ahead; on any other
-          // hour all of them, round and round. A new wheel when that changes.
-          if (nowHour)
-            _Wheel(
-              key: const ValueKey('now'),
-              count: 60 - _origin.minute,
-              selected: minute - _origin.minute,
-              looping: false,
-              label: (i) => two(_origin.minute + i),
-              onChanged: (i) => setState(() => minute = _origin.minute + i),
-            )
-          else
-            _Wheel(
-              key: const ValueKey('any'),
-              count: 60,
-              selected: minute,
-              label: two,
-              onChanged: (i) => setState(() => minute = i),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            height: _itemExtent,
+            decoration: BoxDecoration(
+              color: cs.secondaryContainer,
+              borderRadius: BorderRadius.circular(_itemExtent / 2),
             ),
-        ]),
-      ]),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _Wheel(
+                controller: _hours,
+                width: use24h ? 72 : 112,
+                count: _slotCount,
+                selected: slot,
+                looping: false,
+                label: hourLabel,
+                onChanged: _setSlot,
+              ),
+              Text(':', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: cs.onSecondaryContainer)),
+              // On the current hour only the minutes still ahead; on any other
+              // hour all of them, round and round. A new wheel when that changes.
+              if (nowHour)
+                _Wheel(
+                  key: const ValueKey('now'),
+                  count: 60 - _origin.minute,
+                  selected: minute - _origin.minute,
+                  looping: false,
+                  label: (i) => two(_origin.minute + i),
+                  onChanged: (i) => setState(() => minute = _origin.minute + i),
+                )
+              else
+                _Wheel(
+                  key: const ValueKey('any'),
+                  count: 60,
+                  selected: minute,
+                  label: two,
+                  onChanged: (i) => setState(() => minute = i),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -340,16 +351,16 @@ class _WheelState extends State<_Wheel> {
     final cs = Theme.of(context).colorScheme;
     final style = Theme.of(context).textTheme.headlineSmall;
     Widget item(int i) => Center(
-          child: Text(
-            widget.label(i),
-            maxLines: 1,
-            softWrap: false,
-            style: style?.copyWith(
-              color: i == widget.selected ? cs.onSecondaryContainer : cs.onSurfaceVariant.withValues(alpha: 0.6),
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        );
+      child: Text(
+        widget.label(i),
+        maxLines: 1,
+        softWrap: false,
+        style: style?.copyWith(
+          color: i == widget.selected ? cs.onSecondaryContainer : cs.onSurfaceVariant.withValues(alpha: 0.6),
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
     return SizedBox(
       width: widget.width,
       child: ListWheelScrollView.useDelegate(

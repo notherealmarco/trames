@@ -16,25 +16,62 @@ final _dest = LatLng(41.921, _s(5).longitude); // ~110 m from S5
 const _elsewhere = LatLng(41.95, 12.40);
 
 Leg _walk(num a, num b, {LatLng? from, LatLng? to}) => Leg(
-    mode: 'WALK', transit: false, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: from ?? _s(0), to: to ?? _s(0), points: const [], distanceMeters: 100);
-Leg _ride(String line, String run, num a, num b,
-        {required LatLng from, required LatLng to, String? fromStop, String? toStop, List<LegAlternative> alts = const []}) =>
-    Leg(
-        mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '', from: from, to: to,
-        points: const [], distanceMeters: 0, routeShortName: line, tripId: run, backendTripId: run,
-        fromStopId: fromStop, toStopId: toStop, alternatives: alts);
-Itinerary _it(List<Leg> legs) =>
-    Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: legs.where((l) => l.transit).length - 1);
+  mode: 'WALK',
+  transit: false,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: from ?? _s(0),
+  to: to ?? _s(0),
+  points: const [],
+  distanceMeters: 100,
+);
+Leg _ride(
+  String line,
+  String run,
+  num a,
+  num b, {
+  required LatLng from,
+  required LatLng to,
+  String? fromStop,
+  String? toStop,
+  List<LegAlternative> alts = const [],
+}) => Leg(
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: from,
+  to: to,
+  points: const [],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: run,
+  backendTripId: run,
+  fromStopId: fromStop,
+  toStopId: toStop,
+  alternatives: alts,
+);
+Itinerary _it(List<Leg> legs) => Itinerary(
+  start: legs.first.start,
+  end: legs.last.end,
+  legs: legs,
+  transfers: legs.where((l) => l.transit).length - 1,
+);
 
 TripInfo _run63() => TripInfo(
-      line: '63',
-      mode: 'BUS',
-      headsign: 'Rossellini',
-      points: [for (var i = 0; i < 6; i++) _s(i)],
-      realtime: true,
-      stops: [for (var i = 0; i < 6; i++) TripStop(name: 'S$i', position: _s(i), stopId: 's$i', time: _m(5 * i), live: true)],
-    );
+  line: '63',
+  mode: 'BUS',
+  headsign: 'Rossellini',
+  points: [for (var i = 0; i < 6; i++) _s(i)],
+  realtime: true,
+  stops: [
+    for (var i = 0; i < 6; i++) TripStop(name: 'S$i', position: _s(i), stopId: 's$i', time: _m(5 * i), live: true),
+  ],
+);
 
 class _NoPlanner implements TripPlanner {
   @override
@@ -45,7 +82,11 @@ class _MeterWalks implements WalkRouter {
   @override
   Future<WalkRoute?> walk(LatLng from, LatLng to) async {
     final m = distanceMeters(from, to);
-    return WalkRoute(duration: Duration(seconds: m.round()), distanceMeters: m, points: [from, to]);
+    return WalkRoute(
+      duration: Duration(seconds: m.round()),
+      distanceMeters: m,
+      points: [from, to],
+    );
   }
 }
 
@@ -81,22 +122,24 @@ void main() {
 
   group('rule 2: getting off a bus that already takes you there', () {
     Future<List<Itinerary>> check(List<Itinerary> all, {StayOnPolicy policy = const StayOnPolicy(share: 0.25)}) =>
-        checkStayingOn(all,
-            to: _dest,
-            runOf: (ride) => _Runs().trip(ride.backendTripId!),
-            walks: WalkCache(_MeterWalks()),
-            policy: policy,
-            maxWalk: const Duration(minutes: 12),
-            walkSpeed: 1.0);
+        checkStayingOn(
+          all,
+          to: _dest,
+          runOf: (ride) => _Runs().trip(ride.backendTripId!),
+          walks: WalkCache(_MeterWalks()),
+          policy: policy,
+          maxWalk: const Duration(minutes: 12),
+          walkSpeed: 1.0,
+        );
 
     // 63 from S0, off at S2, 311, 66: two changes.
     Itinerary threeBuses(num end) => _it([
-          _walk(-2, 0),
-          _ride('63', 'r63', 0, 10, from: _s(0), to: _s(2), fromStop: 's0', toStop: 's2'),
-          _ride('311', 'r311', 11, end - 5, from: _s(2), to: _elsewhere),
-          _ride('66', 'r66', end - 4, end - 1, from: _elsewhere, to: _dest),
-          _walk(end - 1, end, from: _dest, to: _dest),
-        ]);
+      _walk(-2, 0),
+      _ride('63', 'r63', 0, 10, from: _s(0), to: _s(2), fromStop: 's0', toStop: 's2'),
+      _ride('311', 'r311', 11, end - 5, from: _s(2), to: _elsewhere),
+      _ride('66', 'r66', end - 4, end - 1, from: _elsewhere, to: _dest),
+      _walk(end - 1, end, from: _dest, to: _dest),
+    ]);
 
     test('63 › 311 › 66 barely sooner than staying on the 63: under "show more"', () async {
       // Staying on: S5 at 25, ~110 s on foot -> ~26.8; 2 changes x max(5, 25%) needed.

@@ -7,27 +7,30 @@ import 'walk_rules.dart';
 enum WalkLiking {
   /// Walk instead of a ride only for walks up to 5 min.
   notAtAll(
-      maxRideWalk: Duration(minutes: 5),
-      suggestWalkMax: Duration(minutes: 8),
-      maxStayOnWalk: Duration(minutes: 5),
-      shortRideSlack: Duration.zero,
-      minWalkSaved: Duration(minutes: 3)),
+    maxRideWalk: Duration(minutes: 5),
+    suggestWalkMax: Duration(minutes: 8),
+    maxStayOnWalk: Duration(minutes: 5),
+    shortRideSlack: Duration.zero,
+    minWalkSaved: Duration(minutes: 3),
+  ),
 
   /// Up to 12 min.
   aBit(
-      maxRideWalk: Duration(minutes: 12),
-      suggestWalkMax: Duration(minutes: 15),
-      maxStayOnWalk: Duration(minutes: 12),
-      shortRideSlack: Duration(minutes: 1),
-      minWalkSaved: Duration(minutes: 5)),
+    maxRideWalk: Duration(minutes: 12),
+    suggestWalkMax: Duration(minutes: 15),
+    maxStayOnWalk: Duration(minutes: 12),
+    shortRideSlack: Duration(minutes: 1),
+    minWalkSaved: Duration(minutes: 5),
+  ),
 
   /// Any walk that isn't slower (up to [WalkPolicy.maxWalkKm]).
   aLot(
-      maxRideWalk: null,
-      suggestWalkMax: Duration(minutes: 30),
-      maxStayOnWalk: Duration(minutes: 20),
-      shortRideSlack: Duration(minutes: 3),
-      minWalkSaved: Duration(minutes: 7));
+    maxRideWalk: null,
+    suggestWalkMax: Duration(minutes: 30),
+    maxStayOnWalk: Duration(minutes: 20),
+    shortRideSlack: Duration(minutes: 3),
+    minWalkSaved: Duration(minutes: 7),
+  );
 
   const WalkLiking({
     required this.maxRideWalk,
@@ -50,14 +53,13 @@ enum WalkLiking {
   /// Staying on a bus and walking at most this long "takes you there".
   final Duration maxStayOnWalk;
 
-  WalkPolicy get policy =>
-      WalkPolicy(
-        maxRideWalk: maxRideWalk,
-        suggestWalkMax: suggestWalkMax,
-        maxStayOnWalk: maxStayOnWalk,
-        shortRideSlack: shortRideSlack,
-        minWalkSaved: minWalkSaved,
-      );
+  WalkPolicy get policy => WalkPolicy(
+    maxRideWalk: maxRideWalk,
+    suggestWalkMax: suggestWalkMax,
+    maxStayOnWalk: maxStayOnWalk,
+    shortRideSlack: shortRideSlack,
+    minWalkSaved: minWalkSaved,
+  );
 }
 
 /// How fast you walk (settings): a fixed pace, or [auto] learned from GPS

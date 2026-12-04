@@ -36,7 +36,9 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
   /// Whether [url] answers like a MOTIS server.
   Future<bool> checkServer(String url) async {
     try {
-      final res = await _client.get(Uri.parse('$url/api/v1/health'), headers: kHeaders).timeout(const Duration(seconds: 10));
+      final res = await _client
+          .get(Uri.parse('$url/api/v1/health'), headers: kHeaders)
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -86,16 +88,27 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
   /// writes DateTime.now()) Transitous misreads it, days off.
   static String motisTime(DateTime t) {
     final u = t.toUtc();
-    return DateTime.utc(u.year, u.month, u.day, u.hour, u.minute, u.second).toIso8601String().replaceFirst('.000Z', 'Z');
+    return DateTime.utc(
+      u.year,
+      u.month,
+      u.day,
+      u.hour,
+      u.minute,
+      u.second,
+    ).toIso8601String().replaceFirst('.000Z', 'Z');
   }
+
   static DateTime _time(String s) => DateTime.parse(s).toLocal();
   static LatLng _pos(Map<String, dynamic> j) => LatLng((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble());
 
   /// The trip's first stop (`tripFrom` on legs and stop times).
   static TripOrigin? _origin(Object? j) => switch (j) {
-        {'stopId': final String id, 'lat': num _, 'lon': num _} => TripOrigin(stopId: id, position: _pos(j as Map<String, dynamic>)),
-        _ => null,
-      };
+    {'stopId': final String id, 'lat': num _, 'lon': num _} => TripOrigin(
+      stopId: id,
+      position: _pos(j as Map<String, dynamic>),
+    ),
+    _ => null,
+  };
 
   /// MOTIS trip ids look like `20261112_04:45_it-Lazio-Rome_0#1054-2`
   /// (service date, departure, feed id, GTFS trip_id). Keep only the GTFS id.
@@ -137,7 +150,8 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
       for (final it in d['itineraries'] as List) _itinerary(it as Map<String, dynamic>),
       // Walking the whole way (offered by the planner when short enough).
       for (final it in (d['direct'] as List? ?? const []))
-        if (((it as Map)['legs'] as List).every((l) => (l as Map)['mode'] == 'WALK')) _itinerary(it as Map<String, dynamic>),
+        if (((it as Map)['legs'] as List).every((l) => (l as Map)['mode'] == 'WALK'))
+          _itinerary(it as Map<String, dynamic>),
     ];
   }
 
@@ -189,10 +203,14 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
       try {
         return await stopsInArea(
           LatLngBounds(
-            southwest: LatLng(pts.map((p) => p.latitude).reduce(math.min) - dLat,
-                pts.map((p) => p.longitude).reduce(math.min) - dLon),
-            northeast: LatLng(pts.map((p) => p.latitude).reduce(math.max) + dLat,
-                pts.map((p) => p.longitude).reduce(math.max) + dLon),
+            southwest: LatLng(
+              pts.map((p) => p.latitude).reduce(math.min) - dLat,
+              pts.map((p) => p.longitude).reduce(math.min) - dLon,
+            ),
+            northeast: LatLng(
+              pts.map((p) => p.latitude).reduce(math.max) + dLat,
+              pts.map((p) => p.longitude).reduce(math.max) + dLon,
+            ),
           ),
           from: trip.position,
         );
@@ -208,32 +226,36 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
   Future<List<Itinerary>> planOnBoard(OnBoardTrip trip, LatLng to, {PlanOptions options = const PlanOptions()}) async {
     if (trip.remaining.isEmpty) return const [];
     final o = options;
-    final offsets = onBoardOffsets(trip, await _stopsNear(trip),
-        walkSpeed: (walkingSpeedKmh ?? 4.3) / 3.6);
-    final d = await _post('/api/v6/plan', {
-      // Only draws the planner's fake first leg (replaced afterwards).
-      'fromPlace': _ll(trip.position),
-      'toPlace': _ll(to),
-      'time': motisTime(trip.now),
-      // You can't leave later: earliest arrival from now, not a time window.
-      'timetableView': 'false',
-      // No walking (or cycling) from where the vehicle is.
-      'directModes': '',
-      'numItineraries': '8',
-      'detailedLegs': 'true',
-      ..._pace,
-      if (o.legAlternatives > 0) 'numLegAlternatives': '${o.legAlternatives}',
-      // The ride you're on is invisible to MOTIS: one change fewer for it.
-      if (o.maxTransfers != null) 'maxTransfers': '${math.max(0, o.maxTransfers! - 1)}',
-      if (o.extraTransferMinutes != null) 'additionalTransferTime': '${o.extraTransferMinutes}',
-      if (o.maxWalkMinutes != null) 'maxPostTransitTime': '${o.maxWalkMinutes! * 60}',
-    }, {
-      'fromOffsets': [
-        for (final off in offsets.values) {'stopId': off.stopId, 'duration': math.max(0, off.offset.inSeconds)},
-      ],
-    }) as Map<String, dynamic>;
+    final offsets = onBoardOffsets(trip, await _stopsNear(trip), walkSpeed: (walkingSpeedKmh ?? 4.3) / 3.6);
+    final d = await _post(
+      '/api/v6/plan',
+      {
+        // Only draws the planner's fake first leg (replaced afterwards).
+        'fromPlace': _ll(trip.position),
+        'toPlace': _ll(to),
+        'time': motisTime(trip.now),
+        // You can't leave later: earliest arrival from now, not a time window.
+        'timetableView': 'false',
+        // No walking (or cycling) from where the vehicle is.
+        'directModes': '',
+        'numItineraries': '8',
+        'detailedLegs': 'true',
+        ..._pace,
+        if (o.legAlternatives > 0) 'numLegAlternatives': '${o.legAlternatives}',
+        // The ride you're on is invisible to MOTIS: one change fewer for it.
+        if (o.maxTransfers != null) 'maxTransfers': '${math.max(0, o.maxTransfers! - 1)}',
+        if (o.extraTransferMinutes != null) 'additionalTransferTime': '${o.extraTransferMinutes}',
+        if (o.maxWalkMinutes != null) 'maxPostTransitTime': '${o.maxWalkMinutes! * 60}',
+      },
+      {
+        'fromOffsets': [
+          for (final off in offsets.values) {'stopId': off.stopId, 'duration': math.max(0, off.offset.inSeconds)},
+        ],
+      },
+    ) as Map<String, dynamic>;
     return [
-      for (final it in d['itineraries'] as List) ?fromOnBoardPlan(_itinerary(it as Map<String, dynamic>), trip, offsets),
+      for (final it in d['itineraries'] as List)
+        ?fromOnBoardPlan(_itinerary(it as Map<String, dynamic>), trip, offsets),
     ];
   }
 
@@ -268,7 +290,8 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
       distanceMeters: legs.fold(0.0, (m, l) => m + ((l['distance'] as num?)?.toDouble() ?? 0)),
       points: [
         for (final l in legs)
-          if (l['legGeometry'] case final Map g) ...decodePolyline(g['points'] as String, precision: g['precision'] as int? ?? 6),
+          if (l['legGeometry'] case final Map g)
+            ...decodePolyline(g['points'] as String, precision: g['precision'] as int? ?? 6),
       ],
     );
   }
@@ -331,9 +354,7 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
       origin: transit ? _origin(j['tripFrom']) : null,
       fromStopId: transit ? from['stopId'] as String? : null,
       toStopId: transit ? to['stopId'] as String? : null,
-      alternatives: [
-        for (final alt in (j['alternatives'] as List?) ?? const []) ?_alternative(alt as List),
-      ],
+      alternatives: [for (final alt in (j['alternatives'] as List?) ?? const []) ?_alternative(alt as List)],
     );
   }
 
@@ -396,13 +417,19 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
     final legs = (d['legs'] as List).cast<Map<String, dynamic>>();
     final ride = legs.firstWhere((l) => l['tripId'] != null, orElse: () => legs.first);
     TripStop stop(Map<String, dynamic> p) => TripStop(
-          name: p['name'] as String? ?? '',
-          position: _pos(p),
-          stopId: p['stopId'] as String?,
-          time: switch (p['departure'] ?? p['arrival']) { final String t => _time(t), _ => null },
-          scheduled: switch (p['scheduledDeparture'] ?? p['scheduledArrival']) { final String t => _time(t), _ => null },
-          live: _liveReason(p['departureTimestampReason'] ?? p['arrivalTimestampReason']),
-        );
+      name: p['name'] as String? ?? '',
+      position: _pos(p),
+      stopId: p['stopId'] as String?,
+      time: switch (p['departure'] ?? p['arrival']) {
+        final String t => _time(t),
+        _ => null,
+      },
+      scheduled: switch (p['scheduledDeparture'] ?? p['scheduledArrival']) {
+        final String t => _time(t),
+        _ => null,
+      },
+      live: _liveReason(p['departureTimestampReason'] ?? p['arrivalTimestampReason']),
+    );
     return TripInfo(
       line: _line(ride) ?? '',
       mode: ride['mode'] as String? ?? 'BUS',
@@ -413,7 +440,8 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
       routeTextColor: ride['routeTextColor'] as String?,
       points: [
         for (final l in legs)
-          if (l['legGeometry'] case final Map g) ...decodePolyline(g['points'] as String, precision: g['precision'] as int? ?? 6),
+          if (l['legGeometry'] case final Map g)
+            ...decodePolyline(g['points'] as String, precision: g['precision'] as int? ?? 6),
       ],
       stops: [
         stop(ride['from'] as Map<String, dynamic>),
@@ -477,11 +505,11 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
   /// around (nearest first), the active city's first among them when it
   /// is one (you're looking at it), else last.
   static List<String> stopCodeFeeds(List<String> near, String? home) => [
-        if (home != null && near.contains(home)) home,
-        for (final f in near)
-          if (f != home) f,
-        if (home != null && !near.contains(home)) home,
-      ];
+    if (home != null && near.contains(home)) home,
+    for (final f in near)
+      if (f != home) f,
+    if (home != null && !near.contains(home)) home,
+  ];
 
   /// Stop [code] of [feed]; null when it has none.
   Future<Place?> _stopIn(String feed, String code) async {
@@ -545,7 +573,8 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
           stopId: r['type'] == 'STOP' ? r['id'] as String? : null,
           // Metro / rail stations are whole stations; bus and tram stops are
           // single poles (one direction).
-          station: r['type'] == 'STOP' &&
+          station:
+              r['type'] == 'STOP' &&
               ((r['modes'] as List?) ?? const []).any((m) => m != 'BUS' && m != 'TRAM' && m != 'COACH'),
         ),
     ];
@@ -579,10 +608,7 @@ class MotisClient implements TripPlanner, OnBoardPlanner, PlaceSearch, StopBoard
 
   @override
   Future<List<Stop>> stopsInArea(LatLngBounds area, {required LatLng from}) async {
-    final d = await _get('/api/v6/map/stops', {
-      'min': _ll(area.southwest),
-      'max': _ll(area.northeast),
-    }) as List;
+    final d = await _get('/api/v6/map/stops', {'min': _ll(area.southwest), 'max': _ll(area.northeast)}) as List;
     return [
       for (final s in d)
         Stop(

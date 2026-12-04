@@ -36,8 +36,14 @@ void main() {
       for (final g in groups) {
         final it = g.best;
         // ignore: avoid_print
-        print('${g.hiddenBecause == null ? '' : 'HIDDEN '}${g.tags.map((t) => t.name).join(',').padRight(24)} arrive ${it.end.toIso8601String().substring(11, 16)} '
-            'changes=${it.transfers} ${it.legs.map((l) => l.onBoard ? '64→${l.toName}' : l.transit ? '${l.routeShortName}' : 'walk${l.duration.inMinutes}').join(' › ')}');
+        print(
+          '${g.hiddenBecause == null ? '' : 'HIDDEN '}${g.tags.map((t) => t.name).join(',').padRight(24)} arrive ${it.end.toIso8601String().substring(11, 16)} '
+          'changes=${it.transfers} ${it.legs.map((l) => l.onBoard
+              ? '64→${l.toName}'
+              : l.transit
+              ? '${l.routeShortName}'
+              : 'walk${l.duration.inMinutes}').join(' › ')}',
+        );
       }
     }
 

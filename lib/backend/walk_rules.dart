@@ -91,19 +91,14 @@ class WalkPolicy {
     if (!walkArrival.isAfter(rideArrival)) {
       return true; // walking is simply faster
     }
-    return rideDuration <= shortRide &&
-        !walkArrival.isAfter(rideArrival.add(shortRideSlack));
+    return rideDuration <= shortRide && !walkArrival.isAfter(rideArrival.add(shortRideSlack));
   }
 
   /// Rule 2: suggest walking the whole way (listed first)? Always when it
   /// gets you there no later than any bus, however long the walk; when it
   /// gets you there at most [suggestWalkSlack] later, only for walks up to
   /// [suggestWalkMax].
-  bool suggestWalking({
-    required Duration walk,
-    required DateTime walkArrival,
-    required DateTime? bestTransitArrival,
-  }) {
+  bool suggestWalking({required Duration walk, required DateTime walkArrival, required DateTime? bestTransitArrival}) {
     if (bestTransitArrival != null && !walkArrival.isAfter(bestTransitArrival)) return true;
     if (walk > suggestWalkMax) return false;
     if (bestTransitArrival == null) return true;

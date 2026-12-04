@@ -61,8 +61,11 @@ void main() {
         // staying on a bus takes you there): unknown, that check is skipped.
         // A stop's board not recorded (older recordings): no buses from it.
         bool live(String k) => k.contains('/v1/trips/') || k.contains('/api/v6/trip?') || k.contains('/departures?');
-        expect(replay.missing.where((k) => !live(k)), isEmpty,
-            reason: 'requests not recorded: the pipeline asked for something new');
+        expect(
+          replay.missing.where((k) => !live(k)),
+          isEmpty,
+          reason: 'requests not recorded: the pipeline asked for something new',
+        );
         final noLive = {
           for (final k in replay.missing.where((k) => live(k) && !k.contains('/departures?')))
             Uri.parse(k.split(' ')[1]).queryParameters['tripId'] ?? Uri.parse(k.split(' ')[1]).pathSegments.last,

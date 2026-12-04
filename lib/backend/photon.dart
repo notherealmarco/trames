@@ -68,8 +68,22 @@ class PhotonClient {
       (key == 'highway' && !_roads.contains(value?.replaceFirst('_link', '')));
 
   static const _roads = {
-    'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street',
-    'pedestrian', 'service', 'road', 'track', 'footway', 'path', 'cycleway', 'steps',
+    'motorway',
+    'trunk',
+    'primary',
+    'secondary',
+    'tertiary',
+    'unclassified',
+    'residential',
+    'living_street',
+    'pedestrian',
+    'service',
+    'road',
+    'track',
+    'footway',
+    'path',
+    'cycleway',
+    'steps',
   };
 }
 

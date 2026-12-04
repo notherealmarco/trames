@@ -9,14 +9,38 @@ DateTime _m(int min) => _t0.add(Duration(minutes: min));
 const _p = LatLng(41.9, 12.5);
 
 Leg _walk(int a, int b) => Leg(
-    mode: 'WALK', transit: false, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: _p, to: _p, points: const [], distanceMeters: 100);
+  mode: 'WALK',
+  transit: false,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: _p,
+  to: _p,
+  points: const [],
+  distanceMeters: 100,
+);
 Leg _ride(String line, String trip, int a, int b) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: _p, to: _p, points: const [], distanceMeters: 0, routeShortName: line, tripId: trip,
-    fromStopId: 'stop of the $line'); // each line its stop: different lines are different rows
-Itinerary _it(List<Leg> legs) =>
-    Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: legs.where((l) => l.transit).length - 1);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: _p,
+  to: _p,
+  points: const [],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: trip,
+  fromStopId: 'stop of the $line',
+); // each line its stop: different lines are different rows
+Itinerary _it(List<Leg> legs) => Itinerary(
+  start: legs.first.start,
+  end: legs.last.end,
+  legs: legs,
+  transfers: legs.where((l) => l.transit).length - 1,
+);
 
 class _FakePlanner implements TripPlanner {
   _FakePlanner(this.byProfile);
@@ -38,11 +62,13 @@ void main() {
     final fastAgainMoreWalk = _it([_walk(0, 8), _ride('211', 'a', 4, 10), _ride('MEB', 'b', 12, 30), _walk(30, 40)]);
     final fastLater = _it([_walk(10, 14), _ride('211', 'c', 14, 20), _ride('MEB', 'd', 22, 40), _walk(40, 44)]);
     final direct = _it([_walk(0, 2), _ride('60', 'e', 2, 45), _walk(45, 46)]);
-    final search = RouteSearch(_FakePlanner([
-      [fast, fastLater],
-      [fastAgainMoreWalk, direct],
-      [],
-    ]));
+    final search = RouteSearch(
+      _FakePlanner([
+        [fast, fastLater],
+        [fastAgainMoreWalk, direct],
+        [],
+      ]),
+    );
 
     final groups = await search.search(_p, _p);
 
@@ -90,7 +116,11 @@ void _reachTests() {
     final search = RouteSearch(_FakePlanner(const []));
     // The 61 left 6 min ago; the next one leaves in 15 (minute 10).
     final next = LegAlternative([_walk(8, 10), _ride('61', 'd', 10, 31), _walk(31, 33)]);
-    final gone = _it([_walk(-13, -11), _ride('61', 'b', -11, 10).withAlternatives([next]), _walk(10, 12)]);
+    final gone = _it([
+      _walk(-13, -11),
+      _ride('61', 'b', -11, 10).withAlternatives([next]),
+      _walk(10, 12),
+    ]);
     final groups = search.group([gone]);
     expect(groups.single.best.transitLegs.single.tripId, 'd');
     expect(gone.lateForFirstRide(DateTime.now()), isFalse);
@@ -125,8 +155,13 @@ void _sensibleTests() {
   // the same stop) gets there at 20:17 walking 4 min; the 60 from Porta Pia
   // (7 min on foot, then 10) at 20:54.
   final sixty = LegAlternative([_walk(0, 2), ride2('60', 's', 2, 27, 'NOMENTANA'), _walk(27, 31)]);
-  final near = _it([_walk(0, 2), ride2('66', 'n', 2, 27, 'NOMENTANA').withAlternatives([sixty]), _walk(27, 31)]);
-  Itinerary portaPia(int ride, int there) => _it([_walk(10, 17), ride2('60', 'p', 17, ride, 'PORTA PIA'), _walk(ride, there)]);
+  final near = _it([
+    _walk(0, 2),
+    ride2('66', 'n', 2, 27, 'NOMENTANA').withAlternatives([sixty]),
+    _walk(27, 31),
+  ]);
+  Itinerary portaPia(int ride, int there) =>
+      _it([_walk(10, 17), ride2('60', 'p', 17, ride, 'PORTA PIA'), _walk(ride, there)]);
 
   test('the same lines from a stop farther away, arriving no sooner: left out', () {
     final groups = RouteSearch(_FakePlanner(const [])).group([near, portaPia(58, 68)]);
@@ -138,12 +173,12 @@ void _sensibleTests() {
     // 20:09 then the 343 from Maiella/Sempione: both 5 min on foot, there
     // at 20:37.
     Itinerary two(String trip, int leave, String stop) => _it([
-          _walk(leave, leave + 2),
-          ride2('90', '90$trip', leave + 2, leave + 14, 'NOMENTANA'),
-          _walk(leave + 14, leave + 15),
-          ride2('343', '343$trip', 30, 40, stop),
-          _walk(40, 42),
-        ]);
+      _walk(leave, leave + 2),
+      ride2('90', '90$trip', leave + 2, leave + 14, 'NOMENTANA'),
+      _walk(leave + 14, leave + 15),
+      ride2('343', '343$trip', 30, 40, stop),
+      _walk(40, 42),
+    ]);
     final early = two('a', 3, 'TIRRENO'), late = two('b', 9, 'MAIELLA');
     final groups = RouteSearch(_FakePlanner(const [])).group([early, late]);
     expect([for (final g in groups) g.best.transitLegs.first.tripId], ['90b']);
@@ -151,13 +186,16 @@ void _sensibleTests() {
     expect(RouteSearch(_FakePlanner(const [])).group([two('a', 9, 'TIRRENO'), late]), hasLength(2));
     // Leaving later and arriving later, walking as much: another departure, both stay.
     Itinerary later(String trip, int leave, int there, String stop) => _it([
-          _walk(leave, leave + 2),
-          ride2('90', '90$trip', leave + 2, leave + 14, 'NOMENTANA'),
-          _walk(leave + 14, leave + 15),
-          ride2('343', '343$trip', leave + 20, there - 2, stop),
-          _walk(there - 2, there),
-        ]);
-    expect(RouteSearch(_FakePlanner(const [])).group([later('a', 3, 42, 'TIRRENO'), later('b', 9, 48, 'MAIELLA')]), hasLength(2));
+      _walk(leave, leave + 2),
+      ride2('90', '90$trip', leave + 2, leave + 14, 'NOMENTANA'),
+      _walk(leave + 14, leave + 15),
+      ride2('343', '343$trip', leave + 20, there - 2, stop),
+      _walk(there - 2, there),
+    ]);
+    expect(
+      RouteSearch(_FakePlanner(const [])).group([later('a', 3, 42, 'TIRRENO'), later('b', 9, 48, 'MAIELLA')]),
+      hasLength(2),
+    );
   });
 
   test('kept when it gets you there sooner, or its lines are others', () {
@@ -168,14 +206,30 @@ void _sensibleTests() {
 }
 
 Leg ride2(String line, String trip, int a, int b, String stop) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '', from: _p, to: _p,
-    points: const [], distanceMeters: 0, routeShortName: line, tripId: trip, fromStopId: stop);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: _p,
+  to: _p,
+  points: const [],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: trip,
+  fromStopId: stop,
+);
 
 void _moreChangesThanLiveTests() {
   // "Balanced" (a change costs max(5 min, 25% of the trip)), "a bit" of
   // walking (5 min). The 60 straight there, all live: on foot 5 + 5 min,
   // there at 40.
-  final search = RouteSearch(_FakePlanner(const []), rank: RoutePreference.balanced.rank, policy: WalkLiking.aBit.policy);
+  final search = RouteSearch(
+    _FakePlanner(const []),
+    rank: RoutePreference.balanced.rank,
+    policy: WalkLiking.aBit.policy,
+  );
   final live = _it([_walk(0, 5), _ride('60', 'f', 5, 35), _walk(35, 40)]);
   // A then B, timetable only: one change more.
   Itinerary change({int first = 3, int off = 33, int there = 37}) =>
@@ -210,9 +264,14 @@ void _moreChangesThanLiveTests() {
 }
 
 void _farFromBestArrivalTests() {
-  final search = RouteSearch(_FakePlanner(const []), rank: RoutePreference.balanced.rank, policy: WalkLiking.aBit.policy);
+  final search = RouteSearch(
+    _FakePlanner(const []),
+    rank: RoutePreference.balanced.rank,
+    policy: WalkLiking.aBit.policy,
+  );
   // One bus each, its own line: the first there at 30.
-  Itinerary bus(String trip, int leave, int there) => _it([_walk(leave, leave + 2), _ride(trip, trip, leave + 2, there - 2), _walk(there - 2, there)]);
+  Itinerary bus(String trip, int leave, int there) =>
+      _it([_walk(leave, leave + 2), _ride(trip, trip, leave + 2, there - 2), _walk(there - 2, there)]);
   int none(Leg l) => 0;
   HiddenReason? why(List<RouteGroup> groups, String trip) =>
       groups.firstWhere((g) => g.best.transitLegs.first.tripId == trip).hiddenBecause;
@@ -226,7 +285,10 @@ void _farFromBestArrivalTests() {
     expect(((r as FarFromBestArrival).best, r.arriveBy), (_m(30), false));
     expect(groups, hasLength(3), reason: 'moved, never left out');
     // All live: listed whenever it arrives.
-    expect(why(search.group([bus('a', 0, 30), bus('c', 10, 61)], sureness: (l) => l.tripId == 'c' ? 2 : 0), 'c'), isNull);
+    expect(
+      why(search.group([bus('a', 0, 30), bus('c', 10, 61)], sureness: (l) => l.tripId == 'c' ? 2 : 0), 'c'),
+      isNull,
+    );
   });
 
   test('arriving by a time: more than 30 min before the arrival closest to it, under "show more", unless all live', () {
@@ -237,6 +299,9 @@ void _farFromBestArrivalTests() {
     final r = why(groups, 'c');
     expect(r, isA<FarFromBestArrival>());
     expect(((r as FarFromBestArrival).best, r.arriveBy), (_m(95), true));
-    expect(why(search.group([bus('a', 60, 95), bus('c', 20, 64)], when: by, sureness: (l) => l.tripId == 'c' ? 2 : 0), 'c'), isNull);
+    expect(
+      why(search.group([bus('a', 60, 95), bus('c', 20, 64)], when: by, sureness: (l) => l.tripId == 'c' ? 2 : 0), 'c'),
+      isNull,
+    );
   });
 }

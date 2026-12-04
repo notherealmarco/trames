@@ -100,109 +100,130 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
             color: cs.surfaceContainerHigh,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
             clipBehavior: Clip.antiAlias,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(children: [
-              Expanded(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  // "From" row grows in from zero height; slight overshoot allowed.
-                  ClipRect(
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      heightFactor: t.clamp(0.0, 1.08),
-                      child: Opacity(
-                        opacity: Curves.easeIn.transform(p),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          _anchor(
-                            controller: widget.fromSearch,
-                            suggestions: widget.fromSuggestions,
-                            viewHint: context.l10n.startFrom,
-                            icon: widget.fromMissing
-                                ? Icons.location_off_rounded
-                                : widget.fromIsMyLocation
-                                    ? Icons.my_location_rounded
-                                    : Icons.trip_origin_rounded,
-                            iconColor: widget.fromMissing ? cs.error : cs.primary,
-                            text: widget.fromMissing || widget.fromLabel.isEmpty ? null : widget.fromLabel,
-                            hint: widget.fromMissing ? context.l10n.whereFrom : context.l10n.fromHint,
-                            highlight: widget.fromMissing,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // "From" row grows in from zero height; slight overshoot allowed.
+                          ClipRect(
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              heightFactor: t.clamp(0.0, 1.08),
+                              child: Opacity(
+                                opacity: Curves.easeIn.transform(p),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _anchor(
+                                      controller: widget.fromSearch,
+                                      suggestions: widget.fromSuggestions,
+                                      viewHint: context.l10n.startFrom,
+                                      icon: widget.fromMissing
+                                          ? Icons.location_off_rounded
+                                          : widget.fromIsMyLocation
+                                          ? Icons.my_location_rounded
+                                          : Icons.trip_origin_rounded,
+                                      iconColor: widget.fromMissing ? cs.error : cs.primary,
+                                      text: widget.fromMissing || widget.fromLabel.isEmpty ? null : widget.fromLabel,
+                                      hint: widget.fromMissing ? context.l10n.whereFrom : context.l10n.fromHint,
+                                      highlight: widget.fromMissing,
+                                    ),
+                                    Divider(height: 1, indent: 56, color: cs.outlineVariant),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
+                          _anchor(
+                            controller: widget.toSearch,
+                            suggestions: widget.toSuggestions,
+                            // The single search bar also finds lines and opens a
+                            // stop's departures; the route field picks a destination.
+                            viewHint: widget.expanded || widget.toLabel != null
+                                ? context.l10n.searchPlaceHint
+                                : context.l10n.searchAnythingHint,
+                            // Search glyph while it is a plain search pill, a pin once it is a route field.
+                            icon: p > 0.5 || widget.toLabel != null ? Icons.place_rounded : Icons.search_rounded,
+                            iconColor: p > 0.5 || widget.toLabel != null ? cs.error : cs.onSurfaceVariant,
+                            text: widget.toLabel,
+                            hint: p > 0.5
+                                ? context.l10n.whereTo
+                                : context.l10n.searchBarHint, // short: fits beside the time chip
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Time chip ("ora" or the chosen time) while collapsed: opens the
+                                // sheet and the time picker, then gives way to the time row
+                                // and swap button.
+                                if (p < 0.95 && !widget.timeLocked)
+                                  ClipRect(
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      widthFactor: 1 - p,
+                                      child: Opacity(
+                                        opacity: 1 - p,
+                                        child: Transform.scale(scale: 1 - 0.4 * p, child: _timeChip()),
+                                      ),
+                                    ),
+                                  ),
+                                if (widget.toLabel != null)
+                                  IconButton(
+                                    tooltip: context.l10n.clearDestination,
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: widget.onClear,
+                                  )
+                                else
+                                  SizedBox(width: 8 * (1 - p) + 16 * p),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Swap button: only meaningful with both rows visible.
+                    SizedBox(
+                      width: 56 * p,
+                      child: p < 0.05
+                          ? null
+                          : Opacity(
+                              opacity: p,
+                              child: Transform.scale(
+                                scale: 0.6 + 0.4 * p,
+                                child: M3EIconButton(
+                                  icon: const Icon(Icons.swap_vert_rounded),
+                                  tooltip: context.l10n.swapOriginDestination,
+                                  variant: M3EIconButtonVariant.standard,
+                                  onPressed: widget.toLabel == null ? null : widget.onSwap,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+                // Time row: shown with the "From" row, below the destination.
+                ClipRect(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: t.clamp(0.0, 1.08),
+                    child: Opacity(
+                      opacity: Curves.easeIn.transform(p),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Divider(height: 1, indent: 56, color: cs.outlineVariant),
-                        ]),
+                          _timeRow(),
+                        ],
                       ),
                     ),
                   ),
-                  _anchor(
-                    controller: widget.toSearch,
-                    suggestions: widget.toSuggestions,
-                    // The single search bar also finds lines and opens a
-                    // stop's departures; the route field picks a destination.
-                    viewHint: widget.expanded || widget.toLabel != null ? context.l10n.searchPlaceHint : context.l10n.searchAnythingHint,
-                    // Search glyph while it is a plain search pill, a pin once it is a route field.
-                    icon: p > 0.5 || widget.toLabel != null ? Icons.place_rounded : Icons.search_rounded,
-                    iconColor: p > 0.5 || widget.toLabel != null ? cs.error : cs.onSurfaceVariant,
-                    text: widget.toLabel,
-                    hint: p > 0.5 ? context.l10n.whereTo : context.l10n.searchBarHint, // short: fits beside the time chip
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      // Time chip ("ora" or the chosen time) while collapsed: opens the
-                      // sheet and the time picker, then gives way to the time row
-                      // and swap button.
-                      if (p < 0.95 && !widget.timeLocked)
-                        ClipRect(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: 1 - p,
-                            child: Opacity(
-                              opacity: 1 - p,
-                              child: Transform.scale(scale: 1 - 0.4 * p, child: _timeChip()),
-                            ),
-                          ),
-                        ),
-                      if (widget.toLabel != null)
-                        IconButton(
-                          tooltip: context.l10n.clearDestination,
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: widget.onClear,
-                        )
-                      else
-                        SizedBox(width: 8 * (1 - p) + 16 * p),
-                    ]),
-                  ),
-                ]),
-              ),
-              // Swap button: only meaningful with both rows visible.
-              SizedBox(
-                width: 56 * p,
-                child: p < 0.05
-                    ? null
-                    : Opacity(
-                        opacity: p,
-                        child: Transform.scale(
-                          scale: 0.6 + 0.4 * p,
-                          child: M3EIconButton(
-                            icon: const Icon(Icons.swap_vert_rounded),
-                            tooltip: context.l10n.swapOriginDestination,
-                            variant: M3EIconButtonVariant.standard,
-                            onPressed: widget.toLabel == null ? null : widget.onSwap,
-                          ),
-                        ),
-                      ),
-              ),
-            ]),
-              // Time row: shown with the "From" row, below the destination.
-              ClipRect(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: t.clamp(0.0, 1.08),
-                  child: Opacity(
-                    opacity: Curves.easeIn.transform(p),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Divider(height: 1, indent: 56, color: cs.outlineVariant),
-                      _timeRow(),
-                    ]),
-                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
         );
       },
@@ -228,14 +249,19 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
           },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.schedule_rounded, size: 18, color: cs.onSecondaryContainer),
-              const SizedBox(width: 6),
-              Text(short,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.schedule_rounded, size: 18, color: cs.onSecondaryContainer),
+                const SizedBox(width: 6),
+                Text(
+                  short,
                   maxLines: 1,
                   softWrap: false,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(color: cs.onSecondaryContainer)),
-            ]),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(color: cs.onSecondaryContainer),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -262,27 +288,29 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
       },
       child: SizedBox(
         height: 48,
-        child: Row(children: [
-          const SizedBox(width: 16),
-          Icon(Icons.schedule_rounded, color: locked ? disabled : cs.onSurfaceVariant),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              planTimeLabel(context, widget.planTime),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: locked
-                        ? disabled
-                        : widget.planTime.time == null
-                            ? cs.onSurfaceVariant
-                            : cs.onSurface,
-                  ),
+        child: Row(
+          children: [
+            const SizedBox(width: 16),
+            Icon(Icons.schedule_rounded, color: locked ? disabled : cs.onSurfaceVariant),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                planTimeLabel(context, widget.planTime),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: locked
+                      ? disabled
+                      : widget.planTime.time == null
+                      ? cs.onSurfaceVariant
+                      : cs.onSurface,
+                ),
+              ),
             ),
-          ),
-          Icon(Icons.arrow_drop_down_rounded, color: locked ? disabled : cs.onSurfaceVariant),
-          const SizedBox(width: 16),
-        ]),
+            Icon(Icons.arrow_drop_down_rounded, color: locked ? disabled : cs.onSurfaceVariant),
+            const SizedBox(width: 16),
+          ],
+        ),
       ),
     );
   }
@@ -313,26 +341,29 @@ class _RoutePickerState extends State<RoutePicker> with SingleTickerProviderStat
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: highlight ? cs.error : Colors.transparent, width: 2),
           ),
-          child: Row(children: [
-            const SizedBox(width: 16),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
-              child: Icon(icon, key: ValueKey(icon), color: iconColor),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                text ?? hint,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text == null
-                    ? Theme.of(context).textTheme.bodyLarge?.copyWith(color: highlight ? cs.error : cs.onSurfaceVariant)
-                    : emphasized(context).bodyLarge.copyWith(color: cs.onSurface),
+          child: Row(
+            children: [
+              const SizedBox(width: 16),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                child: Icon(icon, key: ValueKey(icon), color: iconColor),
               ),
-            ),
-            if (trailing != null) trailing else const SizedBox(width: 16),
-          ]),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  text ?? hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text == null
+                      ? Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: highlight ? cs.error : cs.onSurfaceVariant)
+                      : emphasized(context).bodyLarge.copyWith(color: cs.onSurface),
+                ),
+              ),
+              if (trailing != null) trailing else const SizedBox(width: 16),
+            ],
+          ),
         ),
       ),
     );

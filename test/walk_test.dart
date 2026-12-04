@@ -17,21 +17,46 @@ const _d = LatLng(41.910, 12.510); // alight ride 2
 const _e = LatLng(41.911, 12.511); // destination
 
 Leg _walk(LatLng f, LatLng t, num a, num b) => Leg(
-    mode: 'WALK', transit: false, start: _m(a), end: _m(b), fromName: 'w', toName: 'w',
-    from: f, to: t, points: [f, t], distanceMeters: 100);
+  mode: 'WALK',
+  transit: false,
+  start: _m(a),
+  end: _m(b),
+  fromName: 'w',
+  toName: 'w',
+  from: f,
+  to: t,
+  points: [f, t],
+  distanceMeters: 100,
+);
 Leg _ride(String line, String trip, LatLng f, LatLng t, num a, num b) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: line, toName: line,
-    from: f, to: t, points: [f, t], distanceMeters: 0, routeShortName: line, tripId: trip);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: line,
+  toName: line,
+  from: f,
+  to: t,
+  points: [f, t],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: trip,
+);
 
 /// walk 0-4, 19BUS 4-6 (2-min ride), walk 6-8, 71 12-30, walk 30-33
 /// ([at] minutes later for a journey planned for later).
-Itinerary _trip({num at = 0}) => Itinerary(start: _m(at), end: _m(at + 33), transfers: 1, legs: [
-      _walk(_o, _a, at + 0, at + 4),
-      _ride('19BUS', 'r1', _a, _b, at + 4, at + 6),
-      _walk(_b, _c, at + 6, at + 8),
-      _ride('71', 'r2', _c, _d, at + 12, at + 30),
-      _walk(_d, _e, at + 30, at + 33),
-    ]);
+Itinerary _trip({num at = 0}) => Itinerary(
+  start: _m(at),
+  end: _m(at + 33),
+  transfers: 1,
+  legs: [
+    _walk(_o, _a, at + 0, at + 4),
+    _ride('19BUS', 'r1', _a, _b, at + 4, at + 6),
+    _walk(_b, _c, at + 6, at + 8),
+    _ride('71', 'r2', _c, _d, at + 12, at + 30),
+    _walk(_d, _e, at + 30, at + 33),
+  ],
+);
 
 class _FakeWalks implements WalkRouter {
   _FakeWalks(this.minutes);
@@ -43,7 +68,11 @@ class _FakeWalks implements WalkRouter {
     final m = minutes[walkKey(from, to)];
     return m == null
         ? null
-        : WalkRoute(duration: Duration(seconds: (m * 60).round()), distanceMeters: m * 80, points: [from, _c, to]);
+        : WalkRoute(
+            duration: Duration(seconds: (m * 60).round()),
+            distanceMeters: m * 80,
+            points: [from, _c, to],
+          );
   }
 }
 
@@ -77,7 +106,9 @@ void main() {
     expect(legs[0].start, _m(3));
     expect(v.slotOfLeg(0), 0); // the walk is swipeable back to the bus
     expect(v.current.walkSlots, {0});
-    expect(v.current.walkOptions.map((k, v) => MapEntry(k, v.map((l) => l.label))), {0: ['19BUS']}); // shown as "🚶 9 ╱ 19BUS"
+    expect(v.current.walkOptions.map((k, v) => MapEntry(k, v.map((l) => l.label))), {
+      0: ['19BUS'],
+    }); // shown as "🚶 9 ╱ 19BUS"
   });
 
   test('picking the bus again brings back its own walks, re-timed', () async {
@@ -118,11 +149,11 @@ void main() {
 
   group('route search walk rules', () {
     Future<List<RouteGroup>> search(Map<String, num> walkMinutes, Itinerary trip) => RouteSearch(
-          _OnePlanner([trip]),
-          profiles: const [PlanProfile('default', PlanOptions())],
-          walks: WalkCache(_FakeWalks(walkMinutes)),
-          clock: _clock,
-        ).search(_o, _e);
+      _OnePlanner([trip]),
+      profiles: const [PlanProfile('default', PlanOptions())],
+      walks: WalkCache(_FakeWalks(walkMinutes)),
+      clock: _clock,
+    ).search(_o, _e);
 
     test('rule 1a: a 2-minute ride is walked when walking is at most 2 min later', () async {
       // walk origin -> 71 stop: 9 min from now (08:09), bus way gets there 08:08.
@@ -176,11 +207,11 @@ void main() {
     });
 
     Future<List<RouteGroup>> search(Map<String, num> walkMinutes, PlanTime when) => RouteSearch(
-          _OnePlanner([later]),
-          profiles: const [PlanProfile('default', PlanOptions())],
-          walks: WalkCache(_FakeWalks(walkMinutes)),
-          clock: _clock,
-        ).search(_o, _e, when: when);
+      _OnePlanner([later]),
+      profiles: const [PlanProfile('default', PlanOptions())],
+      walks: WalkCache(_FakeWalks(walkMinutes)),
+      clock: _clock,
+    ).search(_o, _e, when: when);
 
     test('a short first ride is kept when walking from the departure is much slower', () async {
       // From 10:00, 11.5 min to the 71 stop: 10:11:30, the bus way 10:08.
@@ -221,14 +252,32 @@ void main() {
 
 void hiddenRideTests() {
   // walk 0-4, 19BUS 4-5 (1-min ride: hidden), walk 5-8, 71 12-30, walk 30-33
-  Itinerary oneMinute({List<LegAlternative> alts = const []}) => Itinerary(start: _m(0), end: _m(33), transfers: 1, legs: [
-        _walk(_o, _a, 0, 4),
-        Leg(mode: 'BUS', transit: true, start: _m(4), end: _m(5), fromName: '19BUS', toName: '19BUS', from: _a, to: _b,
-            points: [_a, _b], distanceMeters: 0, routeShortName: '19BUS', tripId: 'r1', alternatives: alts),
-        _walk(_b, _c, 5, 8),
-        _ride('71', 'r2', _c, _d, 12, 30),
-        _walk(_d, _e, 30, 33),
-      ]);
+  Itinerary oneMinute({List<LegAlternative> alts = const []}) => Itinerary(
+    start: _m(0),
+    end: _m(33),
+    transfers: 1,
+    legs: [
+      _walk(_o, _a, 0, 4),
+      Leg(
+        mode: 'BUS',
+        transit: true,
+        start: _m(4),
+        end: _m(5),
+        fromName: '19BUS',
+        toName: '19BUS',
+        from: _a,
+        to: _b,
+        points: [_a, _b],
+        distanceMeters: 0,
+        routeShortName: '19BUS',
+        tripId: 'r1',
+        alternatives: alts,
+      ),
+      _walk(_b, _c, 5, 8),
+      _ride('71', 'r2', _c, _d, 12, 30),
+      _walk(_d, _e, 30, 33),
+    ],
+  );
   final other = LegAlternative([_walk(_o, _a, 1, 3), _ride('492', 'r3', _a, _b, 3, 7), _walk(_b, _c, 7, 9)]);
   final tooShortAlt = LegAlternative([_walk(_o, _a, 2, 4), _ride('3NAV', 'r4', _a, _b, 4, 5), _walk(_b, _c, 5, 8)]);
 
@@ -242,13 +291,23 @@ void hiddenRideTests() {
     });
 
     test('walked leg lists the other buses, never the 1-min ones', () async {
-      final v = TripVariants(oneMinute(alts: [tooShortAlt, other]), walks: await _cache({walkKey(_o, _c): 9}), clock: _clock);
+      final v = TripVariants(
+        oneMinute(alts: [tooShortAlt, other]),
+        walks: await _cache({walkKey(_o, _c): 9}),
+        clock: _clock,
+      );
       expect(_shape(v.current), ['walk', '71', 'walk']);
-      expect(v.current.walkOptions.map((k, v) => MapEntry(k, v.map((l) => l.label))), {0: ['492']}); // 19BUS and 3NAV (1 min) hidden
+      expect(v.current.walkOptions.map((k, v) => MapEntry(k, v.map((l) => l.label))), {
+        0: ['492'],
+      }); // 19BUS and 3NAV (1 min) hidden
     });
 
     test('default to another ride when walking does not fit; short alternatives are hidden too', () async {
-      final v = TripVariants(oneMinute(alts: [tooShortAlt, other]), walks: await _cache({walkKey(_o, _c): 15}), clock: _clock);
+      final v = TripVariants(
+        oneMinute(alts: [tooShortAlt, other]),
+        walks: await _cache({walkKey(_o, _c): 15}),
+        clock: _clock,
+      );
       expect(_shape(v.current), ['walk', '492', 'walk', '71', 'walk']);
       expect(v.variantCount(0), 2); // 492 + walking; 19BUS and 3NAV (1 min) hidden
     });

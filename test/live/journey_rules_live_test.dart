@@ -21,14 +21,19 @@ void main() {
       rank: RoutePreference.balanced.rank,
       stayOn: RoutePreference.balanced.stayOn,
     );
-    final groups = await search.search(const LatLng(41.9361, 12.5143), const LatLng(41.9418, 12.5543),
-        toName: 'Via Jacopone da Todi');
+    final groups = await search.search(
+      const LatLng(41.9361, 12.5143),
+      const LatLng(41.9418, 12.5543),
+      toName: 'Via Jacopone da Todi',
+    );
     String hm(DateTime t) => t.toIso8601String().substring(11, 16);
     for (final g in groups) {
       final it = g.best;
       // ignore: avoid_print
-      print('${g.hiddenBecause == null ? 'shown ' : 'HIDDEN (${g.hiddenBecause})'} '
-          '${hm(it.start)}-${hm(it.end)} changes=${it.transfers} ${g.signature}  tags=${g.tags.map((t) => t.name).join(',')}');
+      print(
+        '${g.hiddenBecause == null ? 'shown ' : 'HIDDEN (${g.hiddenBecause})'} '
+        '${hm(it.start)}-${hm(it.end)} changes=${it.transfers} ${g.signature}  tags=${g.tags.map((t) => t.name).join(',')}',
+      );
     }
     expect(groups.where((g) => g.hiddenBecause == null), isNotEmpty);
   }, timeout: const Timeout(Duration(minutes: 3)));

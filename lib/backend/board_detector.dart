@@ -127,9 +127,10 @@ class BoardDetector {
     final v = speed != null && speed > 0
         ? speed
         : prev == null
-            ? 0.0
-            // Only what goes beyond both positions' accuracy: indoors they wander.
-            : math.max(0.0, distanceMeters(prev.p, p) - prev.accuracy - accuracy) / (time.difference(prev.t).inMilliseconds / 1000);
+        ? 0.0
+        // Only what goes beyond both positions' accuracy: indoors they wander.
+        : math.max(0.0, distanceMeters(prev.p, p) - prev.accuracy - accuracy) /
+              (time.difference(prev.t).inMilliseconds / 1000);
     _track.add(_Pos(p, time, accuracy, v));
     // Keep the newest one however old: you are still there.
     while (_track.length > 1 && time.difference(_track.first.t) > keepTrack) {
@@ -213,13 +214,22 @@ class BoardDetector {
 
     // Not one drawn falling behind you: it stayed (at the stop) while you left.
     // (Only where it is estimated: a bus drawn at its fix stays put till the next.)
-    bool behind(String id) => _buses[id]!.estimated && _buses[id]!.seen.any((s) =>
-        now.difference(s.t) >= const Duration(seconds: 4) && distanceMeters(here, _buses[id]!.drawn!) - s.m > behindMeters);
+    bool behind(String id) =>
+        _buses[id]!.estimated &&
+        _buses[id]!.seen.any(
+          (s) =>
+              now.difference(s.t) >= const Duration(seconds: 4) &&
+              distanceMeters(here, _buses[id]!.drawn!) - s.m > behindMeters,
+        );
     // Rivals: buses that moved with you (a good fix taken while you moved),
     // or were with you and aren't falling behind; one left at the stop
     // you came from is no rival.
-    final rivals = [for (final id in withYou) if (!rivalsLeftBehind || _buses[id]!.movingGood > 0 || !behind(id)) id];
-    final pick = withYou.where((id) => journey.contains(id) && confirmed(id)).firstOrNull ??
+    final rivals = [
+      for (final id in withYou)
+        if (!rivalsLeftBehind || _buses[id]!.movingGood > 0 || !behind(id)) id,
+    ];
+    final pick =
+        withYou.where((id) => journey.contains(id) && confirmed(id)).firstOrNull ??
         (rivals.length == 1 && confirmed(rivals.single) ? rivals.single : null);
     final moving = _movingNow(now);
     if (pick != null && moving && looked.contains(pick)) {
@@ -244,11 +254,18 @@ class BoardDetector {
     // Several were with you (a stop of many lines): the one drawn clearly
     // nearest, once there is one (just after leaving, the estimate of the
     // bus you're on may still lag behind the others); until then, none.
-    var open = [for (final id in withYou) if (looked.contains(id) && !_snoozed(id, now) && !behind(id)) id];
+    var open = [
+      for (final id in withYou)
+        if (looked.contains(id) && !_snoozed(id, now) && !behind(id)) id,
+    ];
     final journeyBus = open.where(journey.contains).firstOrNull;
     // Buses the estimate moves beat those it holds (waiting at their first
     // stop, off route): you're moving.
-    if (open.any((id) => _buses[id]!.estimated)) open = [for (final id in open) if (_buses[id]!.estimated) id];
+    if (open.any((id) => _buses[id]!.estimated))
+      open = [
+        for (final id in open)
+          if (_buses[id]!.estimated) id,
+      ];
     String? clearlyNearest() {
       final byDistance = [for (final id in open) (id: id, m: distanceMeters(here, _buses[id]!.drawn!))]
         ..sort((a, b) => a.m.compareTo(b.m));
@@ -258,7 +275,11 @@ class BoardDetector {
     String? ask;
     if (open.isNotEmpty) {
       ask = journeyBus ?? (open.length == 1 ? open.single : clearlyNearest());
-      lastVia = journeyBus != null ? 'fix, journey' : open.length == 1 ? 'fix, only one' : 'fix, nearest';
+      lastVia = journeyBus != null
+          ? 'fix, journey'
+          : open.length == 1
+          ? 'fix, only one'
+          : 'fix, nearest';
     } else {
       final j = nearest(journey.contains, guessMeters);
       ask = j ?? nearest((_) => true, guessMeters);

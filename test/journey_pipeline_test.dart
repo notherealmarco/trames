@@ -17,11 +17,35 @@ final _q = LatLng(41.9316, _p(2).longitude); // where the X stops, near the dest
 const _origin = LatLng(41.935, 12.51);
 
 Leg _walk(num a, num b, LatLng f, LatLng t) => Leg(
-    mode: 'WALK', transit: false, start: _m(a), end: _m(b), fromName: '', toName: '', from: f, to: t,
-    points: [f, t], distanceMeters: distanceMeters(f, t));
+  mode: 'WALK',
+  transit: false,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: f,
+  to: t,
+  points: [f, t],
+  distanceMeters: distanceMeters(f, t),
+);
 Leg _ride(String line, num a, num b, LatLng f, LatLng t, String fs, String ts) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: fs, toName: ts, from: f, to: t, points: [f, t],
-    distanceMeters: 0, routeShortName: line, tripId: line, backendTripId: line, fromStopId: fs, toStopId: ts, realtime: true);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: fs,
+  toName: ts,
+  from: f,
+  to: t,
+  points: [f, t],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: line,
+  backendTripId: line,
+  fromStopId: fs,
+  toStopId: ts,
+  realtime: true,
+);
 
 class _Planner implements TripPlanner {
   _Planner(this.journeys);
@@ -45,15 +69,31 @@ Itinerary _pl2dJourney() {
 class _Runs implements TripDetails {
   @override
   Future<TripInfo> trip(String id) async => switch (id) {
-        'PL2D' => TripInfo(line: 'PL2D', mode: 'BUS', headsign: '', points: [for (var i = 0; i < 5; i++) _p(i)], realtime: true,
-            stops: [for (var i = 0; i < 5; i++) TripStop(name: 'P$i', position: _p(i), stopId: 'p$i', time: _m(10 + 3 * i), live: true)]),
-        'X' => TripInfo(line: 'X', mode: 'BUS', headsign: '', points: [_p(2), _q, _dest], realtime: true, stops: [
-            TripStop(name: 'P2', position: _p(2), stopId: 'p2', time: _m(16.5), live: true),
-            TripStop(name: 'Q', position: _q, stopId: 'q', time: _m(18), live: true),
-            TripStop(name: 'D', position: _dest, stopId: 'd', time: _m(19), live: true),
-          ]),
-        _ => throw Exception('unknown run'),
-      };
+    'PL2D' => TripInfo(
+      line: 'PL2D',
+      mode: 'BUS',
+      headsign: '',
+      points: [for (var i = 0; i < 5; i++) _p(i)],
+      realtime: true,
+      stops: [
+        for (var i = 0; i < 5; i++)
+          TripStop(name: 'P$i', position: _p(i), stopId: 'p$i', time: _m(10 + 3 * i), live: true),
+      ],
+    ),
+    'X' => TripInfo(
+      line: 'X',
+      mode: 'BUS',
+      headsign: '',
+      points: [_p(2), _q, _dest],
+      realtime: true,
+      stops: [
+        TripStop(name: 'P2', position: _p(2), stopId: 'p2', time: _m(16.5), live: true),
+        TripStop(name: 'Q', position: _q, stopId: 'q', time: _m(18), live: true),
+        TripStop(name: 'D', position: _dest, stopId: 'd', time: _m(19), live: true),
+      ],
+    ),
+    _ => throw Exception('unknown run'),
+  };
   @override
   Future<String?> sameRun(String tripId, {required String stopId, required DateTime at, String? line}) async => null;
 }
@@ -62,17 +102,23 @@ class _Walks implements WalkRouter {
   @override
   Future<WalkRoute?> walk(LatLng from, LatLng to) async {
     final m = distanceMeters(from, to);
-    return WalkRoute(duration: Duration(seconds: (m / 1.2).round()), distanceMeters: m, points: [from, to]);
+    return WalkRoute(
+      duration: Duration(seconds: (m / 1.2).round()),
+      distanceMeters: m,
+      points: [from, to],
+    );
   }
 }
 
-RouteSearch _search(List<Itinerary> Function() journeys) => RouteSearch(_Planner(journeys),
-    walks: WalkCache(_Walks()),
-    trips: _Runs(),
-    policy: WalkLiking.aBit.policy,
-    rank: RoutePreference.balanced.rank,
-    stayOn: RoutePreference.balanced.stayOn,
-    profiles: const [PlanProfile('default', PlanOptions())]);
+RouteSearch _search(List<Itinerary> Function() journeys) => RouteSearch(
+  _Planner(journeys),
+  walks: WalkCache(_Walks()),
+  trips: _Runs(),
+  policy: WalkLiking.aBit.policy,
+  rank: RoutePreference.balanced.rank,
+  stayOn: RoutePreference.balanced.stayOn,
+  profiles: const [PlanProfile('default', PlanOptions())],
+);
 
 String _describe(Itinerary it) =>
     it.legs.map((l) => l.transit ? '${l.routeShortName}>${l.toStopId}' : 'walk').join(' ');

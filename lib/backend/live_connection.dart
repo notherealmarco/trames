@@ -82,12 +82,10 @@ class LiveConnection {
 
   void _ensureOpen() {
     if (_paused || _sse != null || _retry != null || _listeners.isEmpty) return;
-    _sse = connectSse(client.uri('/v1/stream'), headers: kHeaders).listen(
-      _onEvent,
-      onError: (Object _) => _dropped(),
-      onDone: _dropped,
-      cancelOnError: true,
-    );
+    _sse = connectSse(
+      client.uri('/v1/stream'),
+      headers: kHeaders,
+    ).listen(_onEvent, onError: (Object _) => _dropped(), onDone: _dropped, cancelOnError: true);
   }
 
   void _close() {

@@ -108,7 +108,8 @@ void main() {
       return;
     }
     final set = {
-      for (final kv in (Platform.environment['BOARD_SIM_SET'] ?? '').split(RegExp(r'\s+')).where((s) => s.contains('=')))
+      for (final kv
+          in (Platform.environment['BOARD_SIM_SET'] ?? '').split(RegExp(r'\s+')).where((s) => s.contains('=')))
         kv.split('=')[0]: double.parse(kv.split('=')[1]),
     };
     double opt(String k, double d) => set[k] ?? d;
@@ -137,26 +138,31 @@ void main() {
         r.snapT.add(t);
         r.snaps.add([]);
       }
-      final bus = _Bus(f[2], f[5], LatLng(double.parse(f[7]), double.parse(f[8])),
-          LatLng(double.parse(f[9]), double.parse(f[10])), _time(int.parse(f[11])));
+      final bus = _Bus(
+        f[2],
+        f[5],
+        LatLng(double.parse(f[7]), double.parse(f[8])),
+        LatLng(double.parse(f[9]), double.parse(f[10])),
+        _time(int.parse(f[11])),
+      );
       r.snaps.last.add(bus);
       r.lineOf[f[2]] = f[5];
       if (r.kind == 'ride' && f[3] == r.m['trip_id'] && f[4] == r.m['start_date']) r.own.add(f[2]);
     }
 
     BoardDetector detector() => BoardDetector(
-          movingSpeed: opt('movingSpeed', 3),
-          movingFor: Duration(milliseconds: (opt('movingFor', 5) * 1000).round()),
-          matchMeters: opt('matchMeters', 100),
-          fixWindow: Duration(seconds: opt('fixWindow', 120).round()),
-          guessMeters: opt('guessMeters', 300),
-          clearRatio: opt('clearRatio', 0.6),
-          behindMeters: opt('behindMeters', 20),
-          sureMeters: opt('sureMeters', 100),
-          sureFixes: opt('sureFixes', 1).round(),
-          rivalsLeftBehind: opt('rivalsLeftBehind', 0) == 1,
-          metFirst: opt('metFirst', 1) == 1,
-        );
+      movingSpeed: opt('movingSpeed', 3),
+      movingFor: Duration(milliseconds: (opt('movingFor', 5) * 1000).round()),
+      matchMeters: opt('matchMeters', 100),
+      fixWindow: Duration(seconds: opt('fixWindow', 120).round()),
+      guessMeters: opt('guessMeters', 300),
+      clearRatio: opt('clearRatio', 0.6),
+      behindMeters: opt('behindMeters', 20),
+      sureMeters: opt('sureMeters', 100),
+      sureFixes: opt('sureFixes', 1).round(),
+      rivalsLeftBehind: opt('rivalsLeftBehind', 0) == 1,
+      metFirst: opt('metFirst', 1) == 1,
+    );
 
     // Bus GPS error: the passengers' truth comes from their bus's own fixes,
     // so those would land on them exactly. Each fix is moved by a random
@@ -164,10 +170,14 @@ void main() {
     final busGps = opt('busGps', 12);
     LatLng blur(_Bus b) {
       // (Not Object.hash: it changes from run to run.)
-      final rnd = math.Random(b.id.codeUnits.fold<int>(b.fixTime.millisecondsSinceEpoch ~/ 1000, (h, c) => (h * 31 + c) & 0x3fffffff));
+      final rnd = math.Random(
+        b.id.codeUnits.fold<int>(b.fixTime.millisecondsSinceEpoch ~/ 1000, (h, c) => (h * 31 + c) & 0x3fffffff),
+      );
       double g() => math.sqrt(-2 * math.log(1 - rnd.nextDouble())) * math.cos(2 * math.pi * rnd.nextDouble());
-      return LatLng(b.fix.latitude + g() * busGps / 110540,
-          b.fix.longitude + g() * busGps / (111320 * math.cos(b.fix.latitude * math.pi / 180)));
+      return LatLng(
+        b.fix.latitude + g() * busGps / 110540,
+        b.fix.longitude + g() * busGps / (111320 * math.cos(b.fix.latitude * math.pi / 180)),
+      );
     }
 
     _Outcome run(_Rider r, {required bool answer}) {
@@ -192,7 +202,8 @@ void main() {
         final here = r.at(sec);
         final buses = {
           for (final b in r.snaps[si])
-            if (_inSquare(here, b.drawn, radius)) b.id: (fix: blur(b), fixTime: b.fixTime, drawn: b.drawn == b.fix ? blur(b) : b.drawn),
+            if (_inSquare(here, b.drawn, radius))
+              b.id: (fix: blur(b), fixTime: b.fixTime, drawn: b.drawn == b.fix ? blur(b) : b.drawn),
         };
         final g = d.update(buses, DateTime.fromMillisecondsSinceEpoch((t * 1000).round(), isUtc: true));
         if (g == null) return;
@@ -246,12 +257,19 @@ void main() {
           final sec = t.floor();
           final truth = r.at(sec);
           final acc = indoor ? 20 + rnd.nextDouble() * 40 : 4 + rnd.nextDouble() * 11;
-          final p = LatLng(truth.latitude + gauss() * acc * 0.5 / 110540,
-              truth.longitude + gauss() * acc * 0.5 / (111320 * math.cos(truth.latitude * math.pi / 180)));
+          final p = LatLng(
+            truth.latitude + gauss() * acc * 0.5 / 110540,
+            truth.longitude + gauss() * acc * 0.5 / (111320 * math.cos(truth.latitude * math.pi / 180)),
+          );
           if (lastSent != null && _dist(lastSent, p) < 10) continue; // distanceFilter
           lastSent = p;
           final v = indoor || rnd.nextDouble() < 0.1 ? 0.0 : math.max(0.0, r.speedAt(sec) + gauss() * 0.3);
-          d.addPosition(p, DateTime.fromMillisecondsSinceEpoch((t * 1000).round(), isUtc: true), accuracy: acc, speed: v);
+          d.addPosition(
+            p,
+            DateTime.fromMillisecondsSinceEpoch((t * 1000).round(), isUtc: true),
+            accuracy: acc,
+            speed: v,
+          );
           look(t);
         } else {
           nextClock += 15;
@@ -262,7 +280,9 @@ void main() {
     }
 
     final out = Platform.environment['BOARD_SIM_OUT'];
-    final lines = <String>['ride\tkind\tline\tstops\tanswer\tfirst_ask\tfirst_ask_right\tright_ask\twrong_asks\tsure\tsure_right\tsure_bus\town\tfirst_via\tfirst_line\town_line'];
+    final lines = <String>[
+      'ride\tkind\tline\tstops\tanswer\tfirst_ask\tfirst_ask_right\tright_ask\twrong_asks\tsure\tsure_right\tsure_bus\town\tfirst_via\tfirst_line\town_line',
+    ];
     final byKind = <String, List<(_Rider, _Outcome, _Outcome)>>{};
     final only = int.tryParse(Platform.environment['BOARD_SIM_ONLY'] ?? '');
     for (final r in riders.values) {
@@ -271,13 +291,26 @@ void main() {
       final a = run(r, answer: true), n = run(r, answer: false);
       byKind.putIfAbsent(r.kind, () => []).add((r, a, n));
       for (final (o, ans) in [(a, 1), (n, 0)]) {
-        lines.add([
-          r.id, r.kind, r.m['route_id'] ?? '', r.m['stops'] ?? '', ans, o.firstAsk?.round() ?? '',
-          o.firstAskBus == null ? '' : (r.own.contains(o.firstAskBus) ? 1 : 0), o.rightAsk?.round() ?? '', o.wrongAsks,
-          o.sure?.round() ?? '', o.sure == null ? '' : (o.sureRight ? 1 : 0),
-          o.sureBus ?? '', r.own.join(','), o.firstVia ?? '', r.lineOf[o.firstAskBus] ?? '',
-          r.own.map((v) => r.lineOf[v]).toSet().join(','),
-        ].join('\t'));
+        lines.add(
+          [
+            r.id,
+            r.kind,
+            r.m['route_id'] ?? '',
+            r.m['stops'] ?? '',
+            ans,
+            o.firstAsk?.round() ?? '',
+            o.firstAskBus == null ? '' : (r.own.contains(o.firstAskBus) ? 1 : 0),
+            o.rightAsk?.round() ?? '',
+            o.wrongAsks,
+            o.sure?.round() ?? '',
+            o.sure == null ? '' : (o.sureRight ? 1 : 0),
+            o.sureBus ?? '',
+            r.own.join(','),
+            o.firstVia ?? '',
+            r.lineOf[o.firstAskBus] ?? '',
+            r.own.map((v) => r.lineOf[v]).toSet().join(','),
+          ].join('\t'),
+        );
       }
     }
     if (out != null) File(out).writeAsStringSync('${lines.join('\n')}\n');
@@ -294,28 +327,39 @@ void main() {
     String pc(int k) => '$k (${(100 * k / math.max(n, 1)).toStringAsFixed(0)}%)';
     final rightFirst = rides.where((x) => x.$2.firstAskBus != null && x.$1.own.contains(x.$2.firstAskBus)).length;
     final asked = rides.where((x) => x.$2.rightAsk != null).toList();
-    final wrongSure = [for (final k in byKind.values) ...k].where((x) => x.$2.sure != null && !x.$2.sureRight || x.$3.sure != null && !x.$3.sureRight).toList();
+    final wrongSure = [for (final k in byKind.values) ...k]
+        .where((x) => x.$2.sure != null && !x.$2.sureRight || x.$3.sure != null && !x.$3.sureRight)
+        .toList();
     final sures = rides.where((x) => x.$3.sure != null && x.$3.sureRight).toList();
     final report = StringBuffer()
       ..writeln('settings: ${set.isEmpty ? 'defaults' : set}')
       ..writeln('rides: $n')
       ..writeln('  asked about its bus first: ${pc(rightFirst)}; asked about it at all: ${pc(asked.length)}')
       ..writeln('  right question, after leaving the stop: ${q([for (final x in asked) x.$2.rightAsk!])}')
-      ..writeln('  wrong questions before the right one: ${rides.fold<int>(0, (s, x) => s + x.$2.wrongAsks)} in ${rides.where((x) => x.$2.wrongAsks > 0).length} rides')
+      ..writeln(
+        '  wrong questions before the right one: ${rides.fold<int>(0, (s, x) => s + x.$2.wrongAsks)} in ${rides.where((x) => x.$2.wrongAsks > 0).length} rides',
+      )
       ..writeln('  never asked about its bus: ${pc(n - asked.length)}')
       ..writeln('  not answering, boarded on its bus: ${pc(sures.length)}, ${q([for (final x in sures) x.$3.sure!])}')
-      ..writeln('  not answering, question shown about its bus at 30 / 60 / 120 s: '
-          '${[30.0, 60.0, 120.0].map((t) => pc(rides.where((x) => x.$3.rightAt(t) == true).length)).join(' / ')}'
-          '; switches ${rides.fold<int>(0, (s, x) => s + x.$3.switches)}, from the right bus to a wrong one ${rides.fold<int>(0, (s, x) => s + x.$3.badSwitches)}')
-      ..writeln('BOARDED ON THE WRONG BUS: ${wrongSure.length}${wrongSure.isEmpty ? '' : ' (rides ${wrongSure.map((x) => '${x.$1.id} ${x.$1.kind}').join(', ')})'}');
+      ..writeln(
+        '  not answering, question shown about its bus at 30 / 60 / 120 s: '
+        '${[30.0, 60.0, 120.0].map((t) => pc(rides.where((x) => x.$3.rightAt(t) == true).length)).join(' / ')}'
+        '; switches ${rides.fold<int>(0, (s, x) => s + x.$3.switches)}, from the right bus to a wrong one ${rides.fold<int>(0, (s, x) => s + x.$3.badSwitches)}',
+      )
+      ..writeln(
+        'BOARDED ON THE WRONG BUS: ${wrongSure.length}${wrongSure.isEmpty ? '' : ' (rides ${wrongSure.map((x) => '${x.$1.id} ${x.$1.kind}').join(', ')})'}',
+      );
     for (final kind in ['wait', 'walk', 'indoor']) {
       final xs = byKind[kind] ?? [];
-      report.writeln('$kind: ${xs.length}, asked in ${xs.where((x) => x.$2.firstAsk != null).length}'
-          ' (${xs.fold<int>(0, (s, x) => s + x.$2.wrongAsks)} questions)');
+      report.writeln(
+        '$kind: ${xs.length}, asked in ${xs.where((x) => x.$2.firstAsk != null).length}'
+        ' (${xs.fold<int>(0, (s, x) => s + x.$2.wrongAsks)} questions)',
+      );
     }
     // ignore: avoid_print
     print(report);
   }, timeout: const Timeout(Duration(minutes: 20)));
 }
 
-Iterable<String> _gzLines(String path) => const LineSplitter().convert(utf8.decode(gzip.decode(File(path).readAsBytesSync())));
+Iterable<String> _gzLines(String path) =>
+    const LineSplitter().convert(utf8.decode(gzip.decode(File(path).readAsBytesSync())));

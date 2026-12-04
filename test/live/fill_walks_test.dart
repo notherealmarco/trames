@@ -26,7 +26,9 @@ class _WalkFiller extends ReplayClient {
   var added = 0;
 
   static bool isWalk(Uri u) =>
-      u.path.endsWith('/plan') && u.queryParameters['directModes'] == 'WALK' && (u.queryParameters['transitModes'] ?? '').isEmpty;
+      u.path.endsWith('/plan') &&
+      u.queryParameters['directModes'] == 'WALK' &&
+      (u.queryParameters['transitModes'] ?? '').isEmpty;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -42,8 +44,9 @@ class _WalkFiller extends ReplayClient {
 }
 
 void main() {
-  final files = Directory('test/fixtures/planner').listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz')).toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      Directory('test/fixtures/planner').listSync().whereType<File>().where((f) => f.path.endsWith('.json.gz')).toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
   for (final f in files) {
     test(f.uri.pathSegments.last, () async {
       final c = PlannerCase.load(f);

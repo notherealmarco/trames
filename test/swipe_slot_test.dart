@@ -5,24 +5,26 @@ import 'package:roma_transit/l10n/app_localizations.dart';
 import 'package:roma_transit/swipe_slot.dart';
 
 Widget _app(Widget child) => MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: child),
-    );
+  locale: const Locale('en'),
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: Scaffold(body: child),
+);
 
-Widget _slot(int index, Object key, String text, {int count = 5}) => _app(SwipeSlot(
-      index: index,
-      itemKey: key,
-      count: count,
-      labels: [for (var i = 0; i < count; i++) 'r$i'],
-      onChanged: (_) {},
-      child: Text(text),
-    ));
+Widget _slot(int index, Object key, String text, {int count = 5}) => _app(
+  SwipeSlot(
+    index: index,
+    itemKey: key,
+    count: count,
+    labels: [for (var i = 0; i < count; i++) 'r$i'],
+    onChanged: (_) {},
+    child: Text(text),
+  ),
+);
 
 void main() {
   testWidgets('the card stays put when only its position changes (a bus before it left the list)', (t) async {

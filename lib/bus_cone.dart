@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-
 /// Map image name of the heading cone (see [busConeSdf]).
 const kBusConeImage = 'bus-cone';
 
@@ -30,8 +29,7 @@ double coneHaloWidth(double iconSize) => (6 - 8 * (kConeAlphaLow + kConeAlphaHig
 /// MapLibre's gamma is (blur * 1.19 / 8 + 0.105 / pixel ratio) / size.
 /// The pixel ratio is taken as 3, a phone's; on others the fade only
 /// shifts slightly.
-double coneHaloBlur(double iconSize) =>
-    (((kConeAlphaHigh - kConeAlphaLow) / 2) * iconSize - 0.105 / 3) * 8 / 1.19;
+double coneHaloBlur(double iconSize) => (((kConeAlphaHigh - kConeAlphaLow) / 2) * iconSize - 0.105 / 3) * 8 / 1.19;
 
 /// A bus's heading cone, pointing up (north; the map turns it): a wedge
 /// from the centre fading out towards its tip, with soft sides, as an

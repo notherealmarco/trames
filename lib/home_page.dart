@@ -184,7 +184,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// around you, they stay within it).
   static const _maxLegTopics = 150;
 
-
   LiveRide? _liveOf(Leg ride) => liveRideFor(ride, _legTrips[ride.tripId]);
 
   /// Board rows from Transitous (stops Tramite doesn't cover), and from
@@ -221,9 +220,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // its vehicle is the one on the map, and its name is no line to match.
     final single = showsTripNumber(id);
     _lineTripTopics.sync({
-      TramiteClient.tripTopic(id,
-          lineId: single ? null : TramiteClient.lineId(prefix, state.name),
-          stopId: tramite.covers(hint) ? hint : null): (data) {
+      TramiteClient.tripTopic(
+        id,
+        lineId: single ? null : TramiteClient.lineId(prefix, state.name),
+        stopId: tramite.covers(hint) ? hint : null,
+      ): (data) {
         if (!mounted || line != state || state.tripId != id) return;
         final live = TramiteClient.parseTrip(data);
         setState(() => state.live = live);
@@ -243,10 +244,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// How sure a ride's bus is, for choosing among buses: live (on its way
   /// or waiting to leave; the metro counts as live), estimated, timetable.
   int _sureness(Leg l) => switch (l.mode == 'SUBWAY' ? Certainty.moving : _certainty(l.realtime, l.tripId)) {
-        Certainty.moving || Certainty.waiting => 2,
-        Certainty.estimated || Certainty.returning => 1,
-        Certainty.scheduled || Certainty.noBus => 0,
-      };
+    Certainty.moving || Certainty.waiting => 2,
+    Certainty.estimated || Certainty.returning => 1,
+    Certainty.scheduled || Certainty.noBus => 0,
+  };
 
   Certainty _depCertainty(Departure d) => d.certainty ?? _certainty(d.realtime, d.tripId);
 
@@ -262,7 +263,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// those of the journeys as listed. Rides Tramite doesn't cover keep
   /// Transitous's data.
   void _followLegs() {
-    final rides = selected?.transitLegs.toList() ??
+    final rides =
+        selected?.transitLegs.toList() ??
         [
           for (final it in _routeItineraries) ...it.transitLegs,
           for (final g in routes)
@@ -288,9 +290,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       final line = l.routeShortName;
       // The line and a stop of the ride: to find the run when the planner's
       // trip id is from another timetable version.
-      final topic = TramiteClient.tripTopic(trip,
-          lineId: line == null || showsTripNumber(trip) ? null : TramiteClient.lineId(prefix, line),
-          stopId: tramite.covers(stop) ? stop : null);
+      final topic = TramiteClient.tripTopic(
+        trip,
+        lineId: line == null || showsTripNumber(trip) ? null : TramiteClient.lineId(prefix, line),
+        stopId: tramite.covers(stop) ? stop : null,
+      );
       wanted[topic] = (data) {
         if (!mounted) return;
         final t = TramiteClient.parseTrip(data);
@@ -308,7 +312,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final known = {for (final t in _legTopics.topics) t.split(',').first: t};
     _legTopics.sync({
       for (final MapEntry(key: topic, value: onData) in wanted.entries)
-        if (known[topic.split(',').first] case final same? when !wanted.containsKey(same)) same: onData else topic: onData,
+        if (known[topic.split(',').first] case final same? when !wanted.containsKey(same))
+          same: onData
+        else
+          topic: onData,
     });
     _legTrips.removeWhere((trip, _) => !trips.contains(trip));
   }
@@ -326,8 +333,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
     // The open journey moves with its buses, keeping the rides chosen: a
     // ride you swiped to is never changed for you (it says when it's gone).
-    final now = applyLiveTimes(v.current, _liveOf,
-        walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, pinned: _pinnedSlots);
+    final now = applyLiveTimes(
+      v.current,
+      _liveOf,
+      walks: walkCache,
+      policy: appSettings.walkPolicy,
+      when: _planWhen,
+      pinned: _pinnedSlots,
+    );
     if (!identical(now, v.current)) {
       // The swipe shows the rides the journey has (by trip, not position).
       variants = variantsFor(now, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
@@ -361,6 +374,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
     return best.values.toList()..sort((a, b) => a.next.first.time.compareTo(b.next.first.time));
   }
+
   List<Stop> nearbyStops = [];
   final Map<String, Stop> stopById = {};
   bool nearbyLoading = true;
@@ -393,16 +407,17 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// Favourite stops and destinations (on the device).
   final favorites = FavoritesStore()..load();
   late final WalkCache? walkCache = backend.walks == null ? null : WalkCache(backend.walks!);
+
   /// Searches with the user's walking and change preferences (settings).
   RouteSearch get routeSearch => RouteSearch(
-        backend.planner,
-        walks: walkCache,
-        policy: appSettings.walkPolicy,
-        rank: appSettings.rankPolicy,
-        stayOn: appSettings.routePreference.stayOn,
-        trips: backend.trips,
-        tramite: tramiteRides,
-      );
+    backend.planner,
+    walks: walkCache,
+    policy: appSettings.walkPolicy,
+    rank: appSettings.rankPolicy,
+    stayOn: appSettings.routePreference.stayOn,
+    trips: backend.trips,
+    tramite: tramiteRides,
+  );
   List<RouteGroup> routes = [];
 
   /// The planner's itineraries behind [routes], before estimates (purple
@@ -424,7 +439,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     ];
     final ghosts = ghostRides(all, _isLive);
     final made = [
-      for (final it in all) withoutGhosts(it, ghosts, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen),
+      for (final it in all)
+        withoutGhosts(it, ghosts, walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen),
     ];
     _journeysOf = (_routeItineraries, _tramiteRides, made);
     return made;
@@ -464,8 +480,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   List<RouteGroup> _buildRoutes() {
     final groups = routeSearch.group(
       // Each journey at its live times: on an earlier bus when that pays.
-      liveJourneys(_journeys, _liveOf,
-          walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen, sureness: _sureness),
+      liveJourneys(
+        _journeys,
+        _liveOf,
+        walks: walkCache,
+        policy: appSettings.walkPolicy,
+        when: _planWhen,
+        sureness: _sureness,
+      ),
       when: _planWhen,
       sureness: _sureness,
     );
@@ -554,7 +576,20 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         await m.setLayerFilter('area-buses-cone', [
           'all',
           ['has', 'heading'],
-          if (ids.isEmpty) ['==', ['get', 'id'], ''] else ['match', ['get', 'id'], ids.toList(), true, false],
+          if (ids.isEmpty)
+            [
+              '==',
+              ['get', 'id'],
+              '',
+            ]
+          else
+            [
+              'match',
+              ['get', 'id'],
+              ids.toList(),
+              true,
+              false,
+            ],
         ]);
       } while (_conesCheckAgain);
     } catch (_) {
@@ -746,31 +781,40 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// Keeps [here] current (and "My location" with it), for the center
   /// button and to notice you riding a bus.
   void _followLocation() {
-    _positions ??= Geolocator.getPositionStream(locationSettings: const LocationSettings(distanceFilter: 10)).listen(
-      (pos) {
-        if (!mounted) return;
-        setState(() {
-          here = LatLng(pos.latitude, pos.longitude);
-          if (from.isMyLocation) from = _myLocation(here!);
-        });
-        _showWebPuck(pos);
-        if (BoardLog.enabled) BoardLog.write('pos', {'p': [pos.latitude, pos.longitude], 'acc': pos.accuracy, 'speed': pos.speed, 'time': pos.timestamp.toUtc().toIso8601String()});
-        _boardDetector.addPosition(LatLng(pos.latitude, pos.longitude), pos.timestamp, accuracy: pos.accuracy, speed: pos.speed);
-        _followNear();
-        _checkBoarding();
-        appSettings.observeWalking(
-          WalkFix(
-            position: LatLng(pos.latitude, pos.longitude),
-            time: pos.timestamp,
+    _positions ??= Geolocator.getPositionStream(locationSettings: const LocationSettings(distanceFilter: 10))
+        .listen((pos) {
+          if (!mounted) return;
+          setState(() {
+            here = LatLng(pos.latitude, pos.longitude);
+            if (from.isMyLocation) from = _myLocation(here!);
+          });
+          _showWebPuck(pos);
+          if (BoardLog.enabled)
+            BoardLog.write('pos', {
+              'p': [pos.latitude, pos.longitude],
+              'acc': pos.accuracy,
+              'speed': pos.speed,
+              'time': pos.timestamp.toUtc().toIso8601String(),
+            });
+          _boardDetector.addPosition(
+            LatLng(pos.latitude, pos.longitude),
+            pos.timestamp,
             accuracy: pos.accuracy,
-            // Android/iOS report 0 (or less) when they don't know the speed.
-            speed: pos.speed > 0 ? pos.speed : null,
-          ),
-          riding: from.onBoard != null,
-        );
-      },
-      onError: (Object _) {},
-    );
+            speed: pos.speed,
+          );
+          _followNear();
+          _checkBoarding();
+          appSettings.observeWalking(
+            WalkFix(
+              position: LatLng(pos.latitude, pos.longitude),
+              time: pos.timestamp,
+              accuracy: pos.accuracy,
+              // Android/iOS report 0 (or less) when they don't know the speed.
+              speed: pos.speed > 0 ? pos.speed : null,
+            ),
+            riding: from.onBoard != null,
+          );
+        }, onError: (Object _) {});
   }
 
   /// You seem to ride a bus: ask whether you're on it, or board you when
@@ -778,7 +822,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// while a ride is loading.
   void _checkBoarding() {
     if (here == null || from.onBoard != null || _boarding != null) {
-      if (BoardLog.enabled) BoardLog.write('skip', {'here': here != null, 'onBoard': from.onBoard != null, 'loading': _boarding != null});
+      if (BoardLog.enabled)
+        BoardLog.write('skip', {'here': here != null, 'onBoard': from.onBoard != null, 'loading': _boarding != null});
       return;
     }
     // Every bus around you, whatever the map shows, by vehicle id (one bus
@@ -790,7 +835,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         b.vehicle.id: (vehicle: b.vehicle, drawn: b.drawn),
     }..removeWhere((_, b) => _leftRuns.contains(b.vehicle.backendTripId)); // got off: not offered again
     final it = selected;
-    final legTrips = {if (it != null) for (final l in it.transitLegs) ?l.tripId};
+    final legTrips = {
+      if (it != null)
+        for (final l in it.transitLegs) ?l.tripId,
+    };
     final guess = _boardDetector.update(
       {
         for (final MapEntry(:key, value: b) in all.entries)
@@ -1015,7 +1063,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               next.add(d);
             }
           }
-          if (next.isNotEmpty) rows.add(BoardRow(stop: r.stop, line: r.line, mode: r.mode, headsign: r.headsign, next: next));
+          if (next.isNotEmpty)
+            rows.add(BoardRow(stop: r.stop, line: r.line, mode: r.mode, headsign: r.headsign, next: next));
         }
       }
       for (final s in pins) {
@@ -1088,10 +1137,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   _View get _view => line != null
       ? _View.line
       : to != null
-          ? _View.journeys
-          : filterStop != null
-              ? _View.stop
-              : _View.browse;
+      ? _View.journeys
+      : filterStop != null
+      ? _View.stop
+      : _View.browse;
 
   /// About to open a [next] view: remember how to bring back the one on
   /// screen, for [_goBack]. From the plain map there's nothing to remember
@@ -1114,8 +1163,17 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         final name = l.name, mode = l.mode, tripId = l.tripId, lineId = l.lineId, dest = l.destinationId;
         final picked = l.info == null ? null : {...l.selected};
         final hint = tripId == null ? null : l.runHints[tripId];
-        _backStack.add(() => _openLine(
-            name: name, mode: mode, tripId: tripId, lineId: lineId, destinationId: dest, destinations: picked, hint: hint));
+        _backStack.add(
+          () => _openLine(
+            name: name,
+            mode: mode,
+            tripId: tripId,
+            lineId: lineId,
+            destinationId: dest,
+            destinations: picked,
+            hint: hint,
+          ),
+        );
     }
   }
 
@@ -1269,12 +1327,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     for (final leg in it.transitLegs) {
       final id = leg.tripId;
       if (id == null || tripPaths.containsKey(id) || !_loadingPaths.add(id)) continue;
-      ridePath(leg, tramite: tramiteRides, planner: paths).then((p) {
-        if (!mounted || p.isEmpty) return;
-        tripPaths[id] = p;
-        tracker.refreshHeadings();
-        _drawApproach();
-      }, onError: (Object _) {}).whenComplete(() => _loadingPaths.remove(id));
+      ridePath(leg, tramite: tramiteRides, planner: paths)
+          .then((p) {
+            if (!mounted || p.isEmpty) return;
+            tripPaths[id] = p;
+            tracker.refreshHeadings();
+            _drawApproach();
+          }, onError: (Object _) {})
+          .whenComplete(() => _loadingPaths.remove(id));
     }
   }
 
@@ -1296,7 +1356,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           'type': 'Feature',
           'geometry': {
             'type': 'LineString',
-            'coordinates': [for (final p in seg) [p.longitude, p.latitude]],
+            'coordinates': [
+              for (final p in seg) [p.longitude, p.latitude],
+            ],
           },
           'properties': {'color': _colorHexFor(it, leg)},
         });
@@ -1306,7 +1368,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   // ---------- line view ----------
-
 
   /// Opens the line view for [name]. [tripId] (a tapped departure or bus,
   /// in Transitous form) is the trip to show; otherwise a bus going to the
@@ -1474,7 +1535,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final info = state.info;
     final main = state.way?.main;
     if (info == null || main == null) return; // its destinations not known yet
-    final tapped = state.tripId != null &&
+    final tapped =
+        state.tripId != null &&
         state.usualId == null &&
         state.error == null &&
         (state.destinationId == null || state.destinationId == main.id);
@@ -1572,15 +1634,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         DestinationSwitch.none => null,
         DestinationSwitch.toggle => () => _selectDestinations(toggledWay(info, state.selected)),
         DestinationSwitch.panel => () => showDestinationsPanel(
-              context,
-              line: info,
-              selected: state.selected,
-              buses: busesByDestination([for (final b in state.buses) b.vehicle]),
-              color: hexColor(state.colors.color),
-              onChanged: (picked) {
-                if (line == state) _selectDestinations(picked);
-              },
-            ),
+          context,
+          line: info,
+          selected: state.selected,
+          buses: busesByDestination([for (final b in state.buses) b.vehicle]),
+          color: hexColor(state.colors.color),
+          onChanged: (picked) {
+            if (line == state) _selectDestinations(picked);
+          },
+        ),
       };
     }
     if (!state.byDirection) return null;
@@ -1673,9 +1735,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       try {
         // A finger is bigger than a bus dot: a box around the press.
         final hits = await m.queryRenderedFeaturesInRect(
-            Rect.fromCenter(center: Offset(point.x, point.y), width: 36, height: 36),
-            ['area-buses-badge', 'area-buses-dot', 'buses-circle'],
-            null);
+          Rect.fromCenter(center: Offset(point.x, point.y), width: 36, height: 36),
+          ['area-buses-badge', 'area-buses-dot', 'buses-circle'],
+          null,
+        );
         for (final f in hits) {
           final id = '${(f as Map)['properties']?['id'] ?? f['id']}';
           final v = areaBuses.tracker.buses[id]?.vehicle ?? tracker.buses[id]?.vehicle;
@@ -1714,15 +1777,28 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       info = await trips.trip(id);
       if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch?.elapsedMilliseconds, 'ok': true});
     } catch (e) {
-      if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch?.elapsedMilliseconds, 'ok': false, 'error': '$e'});
+      if (BoardLog.enabled)
+        BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch?.elapsedMilliseconds, 'ok': false, 'error': '$e'});
       try {
         final stop = v.stopId;
         plannerId = stop == null ? null : await trips.sameRun(id, stopId: stop, at: DateTime.now(), line: name);
-        if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch?.elapsedMilliseconds, 'found': plannerId != null});
+        if (BoardLog.enabled)
+          BoardLog.write('boardLoad', {
+            'step': 'sameRun',
+            'ms': watch?.elapsedMilliseconds,
+            'found': plannerId != null,
+          });
         if (plannerId != null) info = await trips.trip(plannerId);
-        if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'trip2', 'ms': watch?.elapsedMilliseconds, 'ok': info != null});
+        if (BoardLog.enabled)
+          BoardLog.write('boardLoad', {'step': 'trip2', 'ms': watch?.elapsedMilliseconds, 'ok': info != null});
       } catch (e) {
-        if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'sameRun', 'ms': watch?.elapsedMilliseconds, 'ok': false, 'error': '$e'});
+        if (BoardLog.enabled)
+          BoardLog.write('boardLoad', {
+            'step': 'sameRun',
+            'ms': watch?.elapsedMilliseconds,
+            'ok': false,
+            'error': '$e',
+          });
       }
     }
     if (!mounted || !current()) return; // cancelled
@@ -1770,7 +1846,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void _showLineBuses() {
     final state = line;
     if (state == null) return;
-    final dir = state.trip?.directionId ??
+    final dir =
+        state.trip?.directionId ??
         state.buses.where((b) => b.vehicle.backendTripId == state.tripId).firstOrNull?.vehicle.directionId;
     bool shows(Vehicle v) => state.info != null
         ? showsLineBus(v, state.selected, state.tripId)
@@ -1812,29 +1889,36 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final t = l?.trip;
     final color = l?.colors.color;
     Map<String, dynamic> path(List<LatLng> points, {required bool shown}) => {
-          'type': 'Feature',
-          'geometry': {
-            'type': 'LineString',
-            'coordinates': [for (final p in points) [p.longitude, p.latitude]],
-          },
-          'properties': {'color': color, 'width': shown ? 5 : 4, 'opacity': shown ? 1 : 0.4},
-        };
+      'type': 'Feature',
+      'geometry': {
+        'type': 'LineString',
+        'coordinates': [
+          for (final p in points) [p.longitude, p.latitude],
+        ],
+      },
+      'properties': {'color': color, 'width': shown ? 5 : 4, 'opacity': shown ? 1 : 0.4},
+    };
     await map!.setGeoJsonSource(
-        'line',
-        _collection([
-          if (l != null)
-            for (final d in l.info?.destinations ?? const <DestinationInfo>[])
-              if (l.selected.contains(d.id) && (t == null || d.id != l.destinationId))
-                if (l.paths[d.id] case final p? when p.length >= 2) path(p, shown: false),
-          if (t != null) path(t.points, shown: true),
-        ]));
+      'line',
+      _collection([
+        if (l != null)
+          for (final d in l.info?.destinations ?? const <DestinationInfo>[])
+            if (l.selected.contains(d.id) && (t == null || d.id != l.destinationId))
+              if (l.paths[d.id] case final p? when p.length >= 2) path(p, shown: false),
+        if (t != null) path(t.points, shown: true),
+      ]),
+    );
     await map!.setGeoJsonSource(
-        'line-stops',
-        _collection([
-          if (t != null)
-            for (final (i, st) in t.stops.indexed)
-              {..._point(st.position, {'color': color, 'name': titleCase(st.name)}), 'id': '$i'},
-        ]));
+      'line-stops',
+      _collection([
+        if (t != null)
+          for (final (i, st) in t.stops.indexed)
+            {
+              ..._point(st.position, {'color': color, 'name': titleCase(st.name)}),
+              'id': '$i',
+            },
+      ]),
+    );
   }
 
   /// A stop of the line on screen, tapped on the map or in the sheet: its
@@ -1903,14 +1987,27 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     await m.addSource('area-buses', const GeojsonSourceProperties(data: empty, promoteId: 'id'));
     // Stop pins: tappable (filters departures to that stop); the selected one
     // is bigger.
-    await m.addCircleLayer('nearby', 'nearby-circle',
-        CircleLayerProperties(
-          circleRadius: ['case', ['get', 'selected'], 10, 6],
-          circleColor: primary,
-          circleStrokeColor: '#FFFFFF',
-          circleStrokeWidth: ['case', ['get', 'selected'], 3, 2],
-        ),
-        minzoom: kMinStopsZoom);
+    await m.addCircleLayer(
+      'nearby',
+      'nearby-circle',
+      CircleLayerProperties(
+        circleRadius: [
+          'case',
+          ['get', 'selected'],
+          10,
+          6,
+        ],
+        circleColor: primary,
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: [
+          'case',
+          ['get', 'selected'],
+          3,
+          2,
+        ],
+      ),
+      minzoom: kMinStopsZoom,
+    );
     m.onFeatureTapped.add((_, latLng, id, layerId, _) {
       if (layerId == 'area-buses-badge' || layerId == 'area-buses-dot') {
         _openBus(id);
@@ -1926,156 +2023,259 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       final stop = stopById[id];
       if (stop != null) _openStop(stop);
     });
-    await m.addLineLayer('route', 'route-casing',
-        const LineLayerProperties(lineColor: '#FFFFFF', lineWidth: 10, lineCap: 'round', lineJoin: 'round'),
-        filter: ['==', ['get', 'walk'], false], enableInteraction: false);
-    await m.addLineLayer('route', 'route-line',
-        const LineLayerProperties(lineColor: ['get', 'color'], lineWidth: 6, lineCap: 'round', lineJoin: 'round'),
-        filter: ['==', ['get', 'walk'], false], enableInteraction: false);
-    await m.addLineLayer('route', 'route-walk',
-        const LineLayerProperties(lineColor: kWalkColor, lineWidth: 4, lineDasharray: [0.5, 2], lineCap: 'round'),
-        filter: ['==', ['get', 'walk'], true], enableInteraction: false);
+    await m.addLineLayer(
+      'route',
+      'route-casing',
+      const LineLayerProperties(lineColor: '#FFFFFF', lineWidth: 10, lineCap: 'round', lineJoin: 'round'),
+      filter: [
+        '==',
+        ['get', 'walk'],
+        false,
+      ],
+      enableInteraction: false,
+    );
+    await m.addLineLayer(
+      'route',
+      'route-line',
+      const LineLayerProperties(lineColor: ['get', 'color'], lineWidth: 6, lineCap: 'round', lineJoin: 'round'),
+      filter: [
+        '==',
+        ['get', 'walk'],
+        false,
+      ],
+      enableInteraction: false,
+    );
+    await m.addLineLayer(
+      'route',
+      'route-walk',
+      const LineLayerProperties(lineColor: kWalkColor, lineWidth: 4, lineDasharray: [0.5, 2], lineCap: 'round'),
+      filter: [
+        '==',
+        ['get', 'walk'],
+        true,
+      ],
+      enableInteraction: false,
+    );
     // Where a live vehicle still has to travel before reaching your stop:
     // dotted, in the leg's color, under the route itself.
-    await m.addLineLayer('approach', 'approach-line',
-        const LineLayerProperties(
-            lineColor: ['get', 'color'], lineWidth: 4, lineOpacity: 0.85, lineDasharray: [0.1, 2], lineCap: 'round'),
-        belowLayerId: 'route-casing', enableInteraction: false);
+    await m.addLineLayer(
+      'approach',
+      'approach-line',
+      const LineLayerProperties(
+        lineColor: ['get', 'color'],
+        lineWidth: 4,
+        lineOpacity: 0.85,
+        lineDasharray: [0.1, 2],
+        lineCap: 'round',
+      ),
+      belowLayerId: 'route-casing',
+      enableInteraction: false,
+    );
     // Line view: the whole route and its stops (names when zoomed in).
-    await m.addLineLayer('line', 'line-path',
-        const LineLayerProperties(
-            lineColor: ['get', 'color'],
-            lineWidth: ['get', 'width'],
-            lineOpacity: ['get', 'opacity'],
-            lineCap: 'round',
-            lineJoin: 'round'),
-        belowLayerId: 'approach-line', enableInteraction: false);
-    await m.addCircleLayer('line-stops', 'line-stops-circle',
-        const CircleLayerProperties(
-            circleRadius: 4, circleColor: '#FFFFFF', circleStrokeColor: ['get', 'color'], circleStrokeWidth: 2.5));
-    await m.addSymbolLayer('line-stops', 'line-stops-label',
-        SymbolLayerProperties(
-          textField: ['get', 'name'],
-          textFont: ['Noto Sans Regular'],
-          textSize: 11,
-          textColor: labelColor,
-          textHaloColor: haloColor,
-          textHaloWidth: 1.5,
-          textAnchor: 'left',
-          textOffset: [0.8, 0],
-          textOptional: true,
-        ),
-        minzoom: 15);
+    await m.addLineLayer(
+      'line',
+      'line-path',
+      const LineLayerProperties(
+        lineColor: ['get', 'color'],
+        lineWidth: ['get', 'width'],
+        lineOpacity: ['get', 'opacity'],
+        lineCap: 'round',
+        lineJoin: 'round',
+      ),
+      belowLayerId: 'approach-line',
+      enableInteraction: false,
+    );
+    await m.addCircleLayer(
+      'line-stops',
+      'line-stops-circle',
+      const CircleLayerProperties(
+        circleRadius: 4,
+        circleColor: '#FFFFFF',
+        circleStrokeColor: ['get', 'color'],
+        circleStrokeWidth: 2.5,
+      ),
+    );
+    await m.addSymbolLayer(
+      'line-stops',
+      'line-stops-label',
+      SymbolLayerProperties(
+        textField: ['get', 'name'],
+        textFont: ['Noto Sans Regular'],
+        textSize: 11,
+        textColor: labelColor,
+        textHaloColor: haloColor,
+        textHaloWidth: 1.5,
+        textAnchor: 'left',
+        textOffset: [0.8, 0],
+        textOptional: true,
+      ),
+      minzoom: 15,
+    );
     // A route's rides: the stops they pass on the way (names when zoomed in),
     // smaller than where you get on and off.
-    await m.addCircleLayer('via', 'via-circle',
-        const CircleLayerProperties(
-            circleRadius: 3.5, circleColor: '#FFFFFF', circleStrokeColor: ['get', 'color'], circleStrokeWidth: 2),
-        minzoom: 12,
-        enableInteraction: false);
-    await m.addSymbolLayer('via', 'via-label',
-        SymbolLayerProperties(
-          textField: ['get', 'name'],
-          textFont: ['Noto Sans Regular'],
-          textSize: 11,
-          textColor: labelColor,
-          textHaloColor: haloColor,
-          textHaloWidth: 1.5,
-          textAnchor: 'left',
-          textOffset: [0.8, 0],
-          textOptional: true,
-        ),
-        minzoom: 15,
-        enableInteraction: false);
-    await m.addCircleLayer('stops', 'stops-circle',
-        const CircleLayerProperties(
-            circleRadius: 6, circleColor: '#FFFFFF', circleStrokeColor: ['get', 'color'], circleStrokeWidth: 3),
-        enableInteraction: false);
-    await m.addCircleLayer('endpoints', 'endpoints-circle',
-        const CircleLayerProperties(
-            circleRadius: 9, circleColor: ['get', 'color'], circleStrokeColor: '#FFFFFF', circleStrokeWidth: 3),
-        enableInteraction: false);
+    await m.addCircleLayer(
+      'via',
+      'via-circle',
+      const CircleLayerProperties(
+        circleRadius: 3.5,
+        circleColor: '#FFFFFF',
+        circleStrokeColor: ['get', 'color'],
+        circleStrokeWidth: 2,
+      ),
+      minzoom: 12,
+      enableInteraction: false,
+    );
+    await m.addSymbolLayer(
+      'via',
+      'via-label',
+      SymbolLayerProperties(
+        textField: ['get', 'name'],
+        textFont: ['Noto Sans Regular'],
+        textSize: 11,
+        textColor: labelColor,
+        textHaloColor: haloColor,
+        textHaloWidth: 1.5,
+        textAnchor: 'left',
+        textOffset: [0.8, 0],
+        textOptional: true,
+      ),
+      minzoom: 15,
+      enableInteraction: false,
+    );
+    await m.addCircleLayer(
+      'stops',
+      'stops-circle',
+      const CircleLayerProperties(
+        circleRadius: 6,
+        circleColor: '#FFFFFF',
+        circleStrokeColor: ['get', 'color'],
+        circleStrokeWidth: 3,
+      ),
+      enableInteraction: false,
+    );
+    await m.addCircleLayer(
+      'endpoints',
+      'endpoints-circle',
+      const CircleLayerProperties(
+        circleRadius: 9,
+        circleColor: ['get', 'color'],
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3,
+      ),
+      enableInteraction: false,
+    );
     // Heading cones, under the bus circles: see-through wedges in the bus
     // color fading towards the tip, with soft sides, turned with the map. Only buses whose heading
     // is known have one.
     for (final (source, size) in [('area-buses', 0.9), ('buses', 1.2)]) {
-      await m.addSymbolLayer(source, '$source-cone',
-          SymbolLayerProperties(
-            iconImage: kBusConeImage,
-            // Only the halo is drawn: with this width and blur it turns
-            // the image into the fade (see busConeSdf). The fill would
-            // be a solid wedge on top.
-            iconColor: 'rgba(0, 0, 0, 0)',
-            iconHaloColor: ['get', 'color'],
-            iconHaloWidth: coneHaloWidth(size),
-            iconHaloBlur: coneHaloBlur(size),
-            iconOpacity: kConeOpacity,
-            iconRotate: ['get', 'heading'],
-            iconRotationAlignment: 'map',
-            iconPitchAlignment: 'map',
-            iconSize: size,
-            iconAllowOverlap: true,
-            iconIgnorePlacement: true,
-          ),
-          filter: ['has', 'heading'],
-          minzoom: source == 'area-buses' ? AreaBuses.minZoom : null,
-          enableInteraction: false);
+      await m.addSymbolLayer(
+        source,
+        '$source-cone',
+        SymbolLayerProperties(
+          iconImage: kBusConeImage,
+          // Only the halo is drawn: with this width and blur it turns
+          // the image into the fade (see busConeSdf). The fill would
+          // be a solid wedge on top.
+          iconColor: 'rgba(0, 0, 0, 0)',
+          iconHaloColor: ['get', 'color'],
+          iconHaloWidth: coneHaloWidth(size),
+          iconHaloBlur: coneHaloBlur(size),
+          iconOpacity: kConeOpacity,
+          iconRotate: ['get', 'heading'],
+          iconRotationAlignment: 'map',
+          iconPitchAlignment: 'map',
+          iconSize: size,
+          iconAllowOverlap: true,
+          iconIgnorePlacement: true,
+        ),
+        filter: ['has', 'heading'],
+        minzoom: source == 'area-buses' ? AreaBuses.minZoom : null,
+        enableInteraction: false,
+      );
     }
     // Browsing: every bus around, smaller than a route's or line's own.
     // Each is a small dot in its color, and on it a badge with its line
     // where there's room: a badge that would overlap one already shown is
     // hidden (moving buses go first), leaving just the dot.
-    await m.addCircleLayer('area-buses', 'area-buses-dot',
-        const CircleLayerProperties(
-            circleRadius: 3.5, circleColor: ['get', 'color'], circleStrokeColor: '#FFFFFF', circleStrokeWidth: 1),
-        minzoom: AreaBuses.minZoom);
-    await m.addSymbolLayer('area-buses', 'area-buses-badge',
-        const SymbolLayerProperties(
-          iconImage: kBusBadgeImage,
-          iconColor: ['get', 'color'],
-          // The white ring.
-          iconHaloColor: '#FFFFFF',
-          iconHaloWidth: kBusBadgeRing,
-          iconPadding: 0,
-          symbolSortKey: ['case', ['get', 'moving'], 0, 1],
-          textField: ['get', 'line'],
-          textFont: ['Noto Sans Bold'],
-          textSize: 9,
-          textColor: ['get', 'text'],
-          // The badge decides: the line on it goes wherever it goes.
-          textAllowOverlap: true,
-          textIgnorePlacement: true,
-        ),
-        minzoom: AreaBuses.minZoom);
+    await m.addCircleLayer(
+      'area-buses',
+      'area-buses-dot',
+      const CircleLayerProperties(
+        circleRadius: 3.5,
+        circleColor: ['get', 'color'],
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 1,
+      ),
+      minzoom: AreaBuses.minZoom,
+    );
+    await m.addSymbolLayer(
+      'area-buses',
+      'area-buses-badge',
+      const SymbolLayerProperties(
+        iconImage: kBusBadgeImage,
+        iconColor: ['get', 'color'],
+        // The white ring.
+        iconHaloColor: '#FFFFFF',
+        iconHaloWidth: kBusBadgeRing,
+        iconPadding: 0,
+        symbolSortKey: [
+          'case',
+          ['get', 'moving'],
+          0,
+          1,
+        ],
+        textField: ['get', 'line'],
+        textFont: ['Noto Sans Bold'],
+        textSize: 9,
+        textColor: ['get', 'text'],
+        // The badge decides: the line on it goes wherever it goes.
+        textAllowOverlap: true,
+        textIgnorePlacement: true,
+      ),
+      minzoom: AreaBuses.minZoom,
+    );
     // Stop names once zoomed in enough. Above the browsed buses: placed
     // first, so a bus badge that would cover a name is left as its dot.
-    await m.addSymbolLayer('nearby', 'nearby-label',
-        SymbolLayerProperties(
-          textField: ['get', 'name'],
-          textFont: ['Noto Sans Regular'],
-          textSize: 12,
-          textColor: labelColor,
-          textHaloColor: haloColor,
-          textHaloWidth: 1.5,
-          textAnchor: 'top',
-          textOffset: [0, 0.9],
-          textOptional: true,
-        ),
-        minzoom: kStopNamesZoom);
-    await m.addCircleLayer('buses', 'buses-circle',
-        const CircleLayerProperties(
-            circleRadius: 15, circleColor: ['get', 'color'], circleStrokeColor: '#FFFFFF', circleStrokeWidth: 3),
-        enableInteraction: false);
-    await m.addSymbolLayer('buses', 'buses-label',
-        const SymbolLayerProperties(
-          textField: ['get', 'line'],
-          textFont: ['Noto Sans Bold'],
-          textSize: 11,
-          textColor: ['get', 'text'],
-          textAllowOverlap: true,
-          textIgnorePlacement: true,
-        ),
-        enableInteraction: false);
+    await m.addSymbolLayer(
+      'nearby',
+      'nearby-label',
+      SymbolLayerProperties(
+        textField: ['get', 'name'],
+        textFont: ['Noto Sans Regular'],
+        textSize: 12,
+        textColor: labelColor,
+        textHaloColor: haloColor,
+        textHaloWidth: 1.5,
+        textAnchor: 'top',
+        textOffset: [0, 0.9],
+        textOptional: true,
+      ),
+      minzoom: kStopNamesZoom,
+    );
+    await m.addCircleLayer(
+      'buses',
+      'buses-circle',
+      const CircleLayerProperties(
+        circleRadius: 15,
+        circleColor: ['get', 'color'],
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3,
+      ),
+      enableInteraction: false,
+    );
+    await m.addSymbolLayer(
+      'buses',
+      'buses-label',
+      const SymbolLayerProperties(
+        textField: ['get', 'line'],
+        textFont: ['Noto Sans Bold'],
+        textSize: 11,
+        textColor: ['get', 'text'],
+        textAllowOverlap: true,
+        textIgnorePlacement: true,
+      ),
+      enableInteraction: false,
+    );
     styleReady = true;
     await m.updateContentInsets(_mapInsets());
     _drawNearbyStops();
@@ -2087,36 +2287,42 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   static String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   Map<String, dynamic> _point(LatLng p, Map<String, dynamic> props) => {
-        'type': 'Feature',
-        'geometry': {'type': 'Point', 'coordinates': [p.longitude, p.latitude]},
-        'properties': props,
-      };
+    'type': 'Feature',
+    'geometry': {
+      'type': 'Point',
+      'coordinates': [p.longitude, p.latitude],
+    },
+    'properties': props,
+  };
 
   Map<String, dynamic> _collection(List<Map<String, dynamic>> f) => {'type': 'FeatureCollection', 'features': f};
 
   Future<void> _drawNearbyStops() async {
     if (!styleReady) return;
     await map!.setGeoJsonSource(
-        'nearby',
-        _collection([
-          if (to == null && line == null)
-            for (final s in nearbyStops)
-              {
-                ..._point(s.position, {'id': s.id, 'name': titleCase(s.name), 'selected': s.id == filterStop?.id}),
-                'id': s.id,
-              },
-        ]));
+      'nearby',
+      _collection([
+        if (to == null && line == null)
+          for (final s in nearbyStops)
+            {
+              ..._point(s.position, {'id': s.id, 'name': titleCase(s.name), 'selected': s.id == filterStop?.id}),
+              'id': s.id,
+            },
+      ]),
+    );
   }
 
   Future<void> _drawEndpoints() async {
     if (!styleReady) return;
     await map!.setGeoJsonSource(
-        'endpoints',
-        _collection([
-          // (On board the origin moves with the bus: no fixed dot.)
-          if (to != null && !from.isMyLocation && !_originMissing && from.onBoard == null) _point(from.position, {'color': '#43A047'}),
-          if (to != null) _point(to!.position, {'color': '#E53935'}),
-        ]));
+      'endpoints',
+      _collection([
+        // (On board the origin moves with the bus: no fixed dot.)
+        if (to != null && !from.isMyLocation && !_originMissing && from.onBoard == null)
+          _point(from.position, {'color': '#43A047'}),
+        if (to != null) _point(to!.position, {'color': '#E53935'}),
+      ]),
+    );
   }
 
   /// A leg's color: its line's (see line_style.dart), grey for walking.
@@ -2139,7 +2345,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final bus = l.onBoard ? _legTrips[l.tripId]?.bus : null;
     if (bus == null) return l.via;
     final path = tripPaths[l.tripId] ?? l.points;
-    return [for (final s in l.via) if (approachPath(path, bus.position, s.position).isNotEmpty) s];
+    return [
+      for (final s in l.via)
+        if (approachPath(path, bus.position, s.position).isNotEmpty) s,
+    ];
   }
 
   Future<void> _drawSelected({bool fit = true}) async {
@@ -2152,32 +2361,38 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       return;
     }
     await map!.setGeoJsonSource(
-        'route',
-        _collection([
-          for (final l in it.legs)
-            {
-              'type': 'Feature',
-              'geometry': {
-                'type': 'LineString',
-                'coordinates': [for (final p in _legPoints(l)) [p.longitude, p.latitude]],
-              },
-              'properties': {'walk': !l.transit, 'color': _colorHexFor(it, l)},
+      'route',
+      _collection([
+        for (final l in it.legs)
+          {
+            'type': 'Feature',
+            'geometry': {
+              'type': 'LineString',
+              'coordinates': [
+                for (final p in _legPoints(l)) [p.longitude, p.latitude],
+              ],
             },
-        ]));
+            'properties': {'walk': !l.transit, 'color': _colorHexFor(it, l)},
+          },
+      ]),
+    );
     await map!.setGeoJsonSource(
-        'via',
-        _collection([
-          for (final l in it.transitLegs)
-            for (final st in _viaStops(l)) _point(st.position, {'color': _colorHexFor(it, l), 'name': titleCase(st.name)}),
-        ]));
+      'via',
+      _collection([
+        for (final l in it.transitLegs)
+          for (final st in _viaStops(l))
+            _point(st.position, {'color': _colorHexFor(it, l), 'name': titleCase(st.name)}),
+      ]),
+    );
     await map!.setGeoJsonSource(
-        'stops',
-        _collection([
-          for (final l in it.transitLegs) ...[
-            if (!l.onBoard) _point(l.from, {'color': _colorHexFor(it, l)}), // on board: the bus itself
-            _point(l.to, {'color': _colorHexFor(it, l)}),
-          ],
-        ]));
+      'stops',
+      _collection([
+        for (final l in it.transitLegs) ...[
+          if (!l.onBoard) _point(l.from, {'color': _colorHexFor(it, l)}), // on board: the bus itself
+          _point(l.to, {'color': _colorHexFor(it, l)}),
+        ],
+      ]),
+    );
     if (fit) _fitTo([for (final l in it.legs) ...l.points]);
   }
 
@@ -2344,9 +2559,17 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// what is followed; again with each new list.
   void _followStretches() {
     final now = DateTime.now();
-    final queries = stretchQueries(_routeItineraries, covers: tramite.covers, now: now, leave: _planWhen.leaveFrom(now));
+    final queries = stretchQueries(
+      _routeItineraries,
+      covers: tramite.covers,
+      now: now,
+      leave: _planWhen.leaveFrom(now),
+    );
     final keys = {for (final q in queries) q.key};
-    _tramiteRides = {for (final e in _tramiteRides.entries) if (keys.contains(e.key)) e.key: e.value};
+    _tramiteRides = {
+      for (final e in _tramiteRides.entries)
+        if (keys.contains(e.key)) e.key: e.value,
+    };
     _stretchTopics.sync({
       for (final q in queries)
         q.topic: (data) {
@@ -2389,16 +2612,22 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final extra = tramiteRidesOf(v.current, {key: rides});
     if (extra.isEmpty) return;
     final more = openJourneyLive(
-        () {
-          final more = withAllRides(v.current, const [], extraOf: (_) => extra);
-          return withoutGhosts(more, ghostRides([more], _isLive),
-              walks: walkCache, policy: appSettings.walkPolicy, when: _planWhen);
-        }(),
-        _liveOf,
-        walks: walkCache,
-        policy: appSettings.walkPolicy,
-        when: _planWhen,
-        pinned: _pinnedSlots);
+      () {
+        final more = withAllRides(v.current, const [], extraOf: (_) => extra);
+        return withoutGhosts(
+          more,
+          ghostRides([more], _isLive),
+          walks: walkCache,
+          policy: appSettings.walkPolicy,
+          when: _planWhen,
+        );
+      }(),
+      _liveOf,
+      walks: walkCache,
+      policy: appSettings.walkPolicy,
+      when: _planWhen,
+      pinned: _pinnedSlots,
+    );
     setState(() {
       variants = more;
       selected = more.feasible ? more.current : more.current.withMissedConnection();
@@ -2540,27 +2769,32 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// few bus/tram stop results, look up same-name stops within ~150 m (one
   /// small area request each, in parallel) and list each right after it.
   Future<List<Place>> _withTwinStops(List<Place> results) async {
-    final candidates = results.where((p) => p.kind == PlaceKind.stop && !p.station && p.stopId != null).take(5).toList();
+    final candidates = results
+        .where((p) => p.kind == PlaceKind.stop && !p.station && p.stopId != null)
+        .take(5)
+        .toList();
     final twins = <String, List<Place>>{};
-    await Future.wait(candidates.map((p) async {
-      try {
-        const dLat = 0.0014, dLon = 0.0019; // ~150 m
-        final near = await backend.stops.stopsInArea(
-          LatLngBounds(
-            southwest: LatLng(p.position.latitude - dLat, p.position.longitude - dLon),
-            northeast: LatLng(p.position.latitude + dLat, p.position.longitude + dLon),
-          ),
-          from: p.position,
-        );
-        twins[p.stopId!] = [
-          for (final s in near)
-            if (s.id != p.stopId && s.name.toUpperCase() == p.name.toUpperCase())
-              Place(name: s.name, subtitle: p.subtitle, position: s.position, kind: PlaceKind.stop, stopId: s.id),
-        ];
-      } catch (_) {
-        // no twins: the single result stays
-      }
-    }));
+    await Future.wait(
+      candidates.map((p) async {
+        try {
+          const dLat = 0.0014, dLon = 0.0019; // ~150 m
+          final near = await backend.stops.stopsInArea(
+            LatLngBounds(
+              southwest: LatLng(p.position.latitude - dLat, p.position.longitude - dLon),
+              northeast: LatLng(p.position.latitude + dLat, p.position.longitude + dLon),
+            ),
+            from: p.position,
+          );
+          twins[p.stopId!] = [
+            for (final s in near)
+              if (s.id != p.stopId && s.name.toUpperCase() == p.name.toUpperCase())
+                Place(name: s.name, subtitle: p.subtitle, position: s.position, kind: PlaceKind.stop, stopId: s.id),
+          ];
+        } catch (_) {
+          // no twins: the single result stays
+        }
+      }),
+    );
     return [
       for (final p in results) ...[p, ...?twins[p.stopId]],
     ];
@@ -2570,14 +2804,21 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// numbered [q] with buses running right now, one per source of
   /// [sources], nearest to [center] first.
   Future<void> _searchLinesByNumber(
-      M3ESearchController c, String q, LatLng center, List<String> sources, List<Widget> items) async {
+    M3ESearchController c,
+    String q,
+    LatLng center,
+    List<String> sources,
+    List<Widget> items,
+  ) async {
     final l = context.l10n;
     final found = await Future.wait([
       for (final p in sources)
         // A friendly name ("MA") finds its line ("MEA").
         if (TramiteClient.lineId(p, lineOverrides.lineOfFriendlyName(p, q) ?? q) case final id)
-          tramite.lineVehicles(id).then((buses) => (id: id, buses: buses))
-            .catchError((Object _) => (id: '', buses: <({Vehicle vehicle, String? color})>[])),
+          tramite
+              .lineVehicles(id)
+              .then((buses) => (id: id, buses: buses))
+              .catchError((Object _) => (id: '', buses: <({Vehicle vehicle, String? color})>[])),
     ]);
     if (c.text.trim() != q) return;
     double nearest(List<({Vehicle vehicle, String? color})> buses) =>
@@ -2588,21 +2829,31 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       final first = buses.first.vehicle;
       final name = first.routeShortName ?? q;
       final colors = lineColors(mode: first.mode, line: name, id: id, color: buses.first.color);
-      items.add(ListTile(
-        leading: LinePill.of(line: lineName(name, id: id), mode: first.mode, colors: colors),
-        title: Text(l.lineName(lineName(name, id: id))),
-        subtitle: Text(l.busesLive(buses.length)),
-        onTap: () {
-          c.closeView('');
-          _openLine(name: name, mode: first.mode, lineId: id);
-        },
-      ));
+      items.add(
+        ListTile(
+          leading: LinePill.of(
+            line: lineName(name, id: id),
+            mode: first.mode,
+            colors: colors,
+          ),
+          title: Text(l.lineName(lineName(name, id: id))),
+          subtitle: Text(l.busesLive(buses.length)),
+          onTap: () {
+            c.closeView('');
+            _openLine(name: name, mode: first.mode, lineId: id);
+          },
+        ),
+      );
     }
   }
 
   /// [fromSearchBar]: the destination field while it is the single search
   /// bar (see [_placeTile]).
-  Future<Iterable<Widget>> _suggestions(M3ESearchController c, {required bool isFrom, bool fromSearchBar = false}) async {
+  Future<Iterable<Widget>> _suggestions(
+    M3ESearchController c, {
+    required bool isFrom,
+    bool fromSearchBar = false,
+  }) async {
     final q = c.text.trim();
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n; // also after the awaits below
@@ -2670,21 +2921,23 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         if (c.text.trim() != q) return items;
         for (final (line: info, :destination, buses: count) in lineSearchRows(near, buses)) {
           final name = lineName(info.number, id: info.lineId);
-          items.add(ListTile(
-            leading: LinePill.of(line: name, mode: info.mode, colors: info.colors),
-            title: Text(l.lineToward(name, titleCase(destination.name))),
-            subtitle: Text(count > 0 ? l.busesLive(count) : l.noBusLive),
-            onTap: () {
-              c.closeView('');
-              _openLine(
-                name: info.number,
-                mode: info.mode,
-                lineId: info.lineId,
-                destinationId: destination.id,
-                destinations: info.withAlong(destination.id),
-              );
-            },
-          ));
+          items.add(
+            ListTile(
+              leading: LinePill.of(line: name, mode: info.mode, colors: info.colors),
+              title: Text(l.lineToward(name, titleCase(destination.name))),
+              subtitle: Text(count > 0 ? l.busesLive(count) : l.noBusLive),
+              onTap: () {
+                c.closeView('');
+                _openLine(
+                  name: info.number,
+                  mode: info.mode,
+                  lineId: info.lineId,
+                  destinationId: destination.id,
+                  destinations: info.withAlong(destination.id),
+                );
+              },
+            ),
+          );
         }
       } else {
         await _searchLinesByNumber(c, q, center, sources, items);
@@ -2695,23 +2948,28 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       if (c.text.trim() != q) return items;
       for (final t in rides) {
         final first = t.stops.first, last = t.stops.last;
-        items.add(ListTile(
-          leading: LinePill.of(
+        items.add(
+          ListTile(
+            leading: LinePill.of(
               line: t.line.split(' ').first,
               mode: t.mode,
-              colors: lineColors(mode: t.mode, line: t.line, id: t.backendTripId, color: t.color)),
-          title: Text(t.line),
-          subtitle: Text('${titleCase(first.name)} ${hm(first.scheduledDeparture)} → ${titleCase(last.name)} ${hm(last.scheduledArrival)}'),
-          onTap: () {
-            c.closeView('');
-            _openLine(
-              name: t.line,
-              mode: t.mode,
-              tripId: t.backendTripId,
-              hint: (stopId: first.stopId, at: first.scheduledDeparture),
-            );
-          },
-        ));
+              colors: lineColors(mode: t.mode, line: t.line, id: t.backendTripId, color: t.color),
+            ),
+            title: Text(t.line),
+            subtitle: Text(
+              '${titleCase(first.name)} ${hm(first.scheduledDeparture)} → ${titleCase(last.name)} ${hm(last.scheduledArrival)}',
+            ),
+            onTap: () {
+              c.closeView('');
+              _openLine(
+                name: t.line,
+                mode: t.mode,
+                tripId: t.backendTripId,
+                hint: (stopId: first.stopId, at: first.scheduledDeparture),
+              );
+            },
+          ),
+        );
       }
     }
     if (q.length < 2) return items;
@@ -2727,7 +2985,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       // A list: walked twice (tiles, credits), and the filter adds to [seen].
       final unique = results.where((p) => seen.add(p.stopId ?? '${p.name}|${p.subtitle}')).toList();
       // Stop names come in capitals; addresses and places as written.
-      items.addAll(unique.map((p) => _placeTile(
+      items.addAll(
+        unique.map(
+          (p) => _placeTile(
             c,
             p.kind != PlaceKind.stop
                 ? p
@@ -2741,7 +3001,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   ),
             isFrom: isFrom,
             fromSearchBar: fromSearchBar,
-          )));
+          ),
+        ),
+      );
       // Credit the place search where its data is shown, as it requires.
       for (final credit in {for (final p in unique) ?p.credit}) {
         items.add(_SearchCredit(credit));
@@ -2757,13 +3019,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// while it is still rising, instead of once it has settled; it closes
   /// on the way down past the same point.
   Widget _searchArea() => ValueListenableBuilder<double>(
-        valueListenable: _sheetTop,
-        builder: (context, top, _) {
-          final h = MediaQuery.sizeOf(context).height;
-          final highest = h - math.max(72.0, MediaQuery.paddingOf(context).top); // the sheet's top margin
-          return _routePicker(expanded: top > (h * 0.5 + highest) / 2);
-        },
-      );
+    valueListenable: _sheetTop,
+    builder: (context, top, _) {
+      final h = MediaQuery.sizeOf(context).height;
+      final highest = h - math.max(72.0, MediaQuery.paddingOf(context).top); // the sheet's top margin
+      return _routePicker(expanded: top > (h * 0.5 + highest) / 2);
+    },
+  );
 
   Widget _routePicker({required bool expanded}) {
     return RoutePicker(
@@ -2827,198 +3089,222 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         if (!didPop) _goBack();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-            .copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent),
+        value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+        ),
         child: Scaffold(
           backgroundColor: cs.surface,
-          body: Stack(children: [
-            MapLibreMap(
-              key: ValueKey(isDark),
-              styleString: isDark ? kMapStyleDark : kMapStyleLight,
-              initialCameraPosition: CameraPosition(target: here ?? _fallback.position, zoom: 15.5),
-              onMapCreated: (c) {
-                map = c;
-                if (_lastFix case final f?) _showWebPuck(f); // a new map (e.g. dark mode)
-                styleReady = false;
-                _badged = null; // nor a cone filter
-              },
-              onStyleLoadedCallback: _onStyleLoaded,
-              onCameraIdle: _onCameraIdle,
-              // Zooming changes which buses are dots: their cones follow.
-              onCameraMove: (_) => _checkCones(),
-              // Keeps controller.cameraPosition (centre, zoom) current; the
-              // area logic reads it after every move.
-              trackCameraPosition: true,
-              onMapLongClick: _onMapLongClick,
-              myLocationEnabled: locationGranted,
-              // Which way the phone faces: MapLibre's own heading marker on
-              // the location dot (Android, iOS; nothing on web).
-              myLocationRenderMode: locationGranted && !kIsWeb ? MyLocationRenderMode.compass : MyLocationRenderMode.normal,
-              // On web the platform source is MapLibre's GeolocateControl, which
-              // brings its own button; feed it Geolocator's fixes instead.
-              locationSource: kIsWeb ? const ManualLocationSource() : const PlatformLocationSource(),
-              compassEnabled: false,
-              attributionEnabled: false, // replaced by MapCredit
-            ),
-            // Credit and center button: in the bottom corners when the sheet
-            // leaves room beside it (wide screens), else right above it.
-            ValueListenableBuilder<double>(
-              valueListenable: _sheetTop,
-              builder: (context, top, child) {
-                final size = MediaQuery.sizeOf(context);
-                if ((size.width - math.min(size.width, kSheetMaxWidth)) / 2 >= _kCornerSpace) {
-                  return Positioned(left: 0, right: 0, bottom: MediaQuery.paddingOf(context).bottom, child: child!);
-                }
-                return top > size.height * 0.6
-                    ? const SizedBox.shrink() // sheet up: nothing to sit on
-                    : Positioned(left: 0, right: 0, bottom: top, child: child!);
-              },
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 12, 8),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  const MapCredit(),
-                  const Spacer(),
-                  if (here != null)
-                    AnimatedScale(
-                      scale: _centeredOnMe ? 0 : 1,
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOutBack,
-                      child: _PointerShield(
-                        child: M3EIconButton(
-                          icon: const Icon(Icons.my_location_rounded),
-                          tooltip: context.l10n.myLocation,
-                          variant: M3EIconButtonVariant.tonal,
-                          size: M3EIconButtonSize.md,
-                          onPressed: _centeredOnMe ? null : _recenter,
-                        ),
-                      ),
-                    ),
-                ]),
+          body: Stack(
+            children: [
+              MapLibreMap(
+                key: ValueKey(isDark),
+                styleString: isDark ? kMapStyleDark : kMapStyleLight,
+                initialCameraPosition: CameraPosition(target: here ?? _fallback.position, zoom: 15.5),
+                onMapCreated: (c) {
+                  map = c;
+                  if (_lastFix case final f?) _showWebPuck(f); // a new map (e.g. dark mode)
+                  styleReady = false;
+                  _badged = null; // nor a cone filter
+                },
+                onStyleLoadedCallback: _onStyleLoaded,
+                onCameraIdle: _onCameraIdle,
+                // Zooming changes which buses are dots: their cones follow.
+                onCameraMove: (_) => _checkCones(),
+                // Keeps controller.cameraPosition (centre, zoom) current; the
+                // area logic reads it after every move.
+                trackCameraPosition: true,
+                onMapLongClick: _onMapLongClick,
+                myLocationEnabled: locationGranted,
+                // Which way the phone faces: MapLibre's own heading marker on
+                // the location dot (Android, iOS; nothing on web).
+                myLocationRenderMode: locationGranted && !kIsWeb
+                    ? MyLocationRenderMode.compass
+                    : MyLocationRenderMode.normal,
+                // On web the platform source is MapLibre's GeolocateControl, which
+                // brings its own button; feed it Geolocator's fixes instead.
+                locationSource: kIsWeb ? const ManualLocationSource() : const PlatformLocationSource(),
+                compassEnabled: false,
+                attributionEnabled: false, // replaced by MapCredit
               ),
-            ),
-            // Settings, top left; not while the on-board toolbar is up there.
-            if (from.onBoard == null && _boardQuestion == null && _boarding == null)
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 0, 0),
-                  child: _PointerShield(
-                    child: M3EIconButton(
-                      icon: const Icon(Icons.person_rounded),
-                      tooltip: context.l10n.settingsTitle,
-                      variant: M3EIconButtonVariant.tonal,
-                      size: M3EIconButtonSize.md,
-                      onPressed: _openSettings,
-                    ),
-                  ),
-                ),
-              ),
-            // On board (or asked whether you are): floating toolbar on top.
-            if (from.onBoard case final ride?)
-              Positioned.fill(
-                // (The toolbar's own safeArea flag leaves it under the status bar.)
-                child: SafeArea(
-                  child: OnBoardBar(line: lineName(ride.line), mode: ride.mode, headsign: ride.headsign, onLeave: _leaveBoard),
-                ),
-              )
-            else if (_boarding case final b?)
-              Positioned.fill(
-                child: SafeArea(
-                  child: BoardLoadingBar(mode: b.vehicle.mode, onCancel: _cancelBoarding),
-                ),
-              )
-            else if (_boardQuestion case final q?)
-              Positioned.fill(
-                child: SafeArea(
-                  child: BoardQuestionBar(
-                  line: lineName(q.vehicle.routeShortName ?? '', id: q.vehicle.backendTripId),
-                  mode: q.vehicle.mode,
-                  onYes: () => _answerBoarding(true),
-                  onNo: () => _answerBoarding(false),
-                  ),
-                ),
-              ),
-            // Web: the map is a DOM element under Flutter's canvas and would
-            // also get the pointer events meant for the sheet (dragging it
-            // panned the map). An empty element over the map, where the sheet
-            // is, takes them instead; they still reach Flutter.
-            if (kIsWeb)
+              // Credit and center button: in the bottom corners when the sheet
+              // leaves room beside it (wide screens), else right above it.
               ValueListenableBuilder<double>(
                 valueListenable: _sheetTop,
-                builder: (context, top, _) {
-                  final w = MediaQuery.sizeOf(context).width;
-                  return Positioned(
-                    left: (w - math.min(w, kSheetMaxWidth)) / 2,
-                    width: math.min(w, kSheetMaxWidth),
-                    bottom: 0,
-                    height: top,
-                    child: const _PointerShield(),
-                  );
+                builder: (context, top, child) {
+                  final size = MediaQuery.sizeOf(context);
+                  if ((size.width - math.min(size.width, kSheetMaxWidth)) / 2 >= _kCornerSpace) {
+                    return Positioned(left: 0, right: 0, bottom: MediaQuery.paddingOf(context).bottom, child: child!);
+                  }
+                  return top > size.height * 0.6
+                      ? const SizedBox.shrink() // sheet up: nothing to sit on
+                      : Positioned(left: 0, right: 0, bottom: top, child: child!);
                 },
-              ),
-            Positioned.fill(
-              // Touching the sheet may drag it: follow its height meanwhile.
-              child: Listener(
-                onPointerDown: (_) {
-                  _sheetTouched = true;
-                  _followSheet();
-                },
-                onPointerUp: (_) => _sheetTouched = false,
-                onPointerCancel: (_) => _sheetTouched = false,
-                child: M3EBottomSheet.standard(
-                  controller: sheet,
-                  // Nothing to reveal when only the search bar is shown.
-                  enableDrag: !_onlySearchBar,
-                  previewHeight: kSheetPeek + MediaQuery.paddingOf(context).bottom,
-                  initialValue: M3EBottomSheetValue.collapsed,
-                  onValueChanged: (v) {
-                    setState(() => sheetValue = v);
-                    _onSheetSettled();
-                  },
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (n) {
-                      if (n.depth != 0) return false;
-                      _directionsFab.handleScrollNotification(n);
-                      if (n is ScrollEndNotification && n.metrics.pixels <= n.metrics.minScrollExtent) {
-                        _directionsFab.expand(); // back at the top: label again
-                      }
-                      return false;
-                    },
-                    child: CustomScrollView(key: _sheetScrollKey, slivers: [
-                      if (selected == null && line == null && filterStop == null) SliverToBoxAdapter(child: _searchArea()),
-                      ..._content(),
-                      // The floating Directions button must not hide the last row.
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                            height: 24 + MediaQuery.paddingOf(context).bottom + (_stopDirections != null ? kFabRoom : 0)),
-                      ),
-                      // The sheet keeps its full height and slides down below
-                      // the screen when lower: room for the part out of sight,
-                      // so the last rows can still be scrolled up into view.
-                      ValueListenableBuilder<double>(
-                        valueListenable: _sheetTop,
-                        builder: (context, _, _) => SliverToBoxAdapter(child: SizedBox(height: _sheetBelowScreen())),
-                      ),
-                    ]),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 12, 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const MapCredit(),
+                      const Spacer(),
+                      if (here != null)
+                        AnimatedScale(
+                          scale: _centeredOnMe ? 0 : 1,
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOutBack,
+                          child: _PointerShield(
+                            child: M3EIconButton(
+                              icon: const Icon(Icons.my_location_rounded),
+                              tooltip: context.l10n.myLocation,
+                              variant: M3EIconButtonVariant.tonal,
+                              size: M3EIconButtonSize.md,
+                              onPressed: _centeredOnMe ? null : _recenter,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            ),
-            // Stop view: Directions to the stop, floating at the bottom
-            // right of the sheet. Not at the sheet's lowest height, where
-            // it would sit on the stop's name.
-            if (_stopDirections case final dest? when sheetValue != M3EBottomSheetValue.preview)
-              Positioned(
-                right: (MediaQuery.sizeOf(context).width - math.min(MediaQuery.sizeOf(context).width, kSheetMaxWidth)) / 2 + 16,
-                bottom: MediaQuery.paddingOf(context).bottom + 16,
-                child: M3EExtendedFab(
-                  label: context.l10n.directions,
-                  icon: const Icon(Icons.directions_rounded),
-                  controller: _directionsFab,
-                  appear: true,
-                  onPressed: () => _setDestination(dest),
+              // Settings, top left; not while the on-board toolbar is up there.
+              if (from.onBoard == null && _boardQuestion == null && _boarding == null)
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 0, 0),
+                    child: _PointerShield(
+                      child: M3EIconButton(
+                        icon: const Icon(Icons.person_rounded),
+                        tooltip: context.l10n.settingsTitle,
+                        variant: M3EIconButtonVariant.tonal,
+                        size: M3EIconButtonSize.md,
+                        onPressed: _openSettings,
+                      ),
+                    ),
+                  ),
+                ),
+              // On board (or asked whether you are): floating toolbar on top.
+              if (from.onBoard case final ride?)
+                Positioned.fill(
+                  // (The toolbar's own safeArea flag leaves it under the status bar.)
+                  child: SafeArea(
+                    child: OnBoardBar(
+                      line: lineName(ride.line),
+                      mode: ride.mode,
+                      headsign: ride.headsign,
+                      onLeave: _leaveBoard,
+                    ),
+                  ),
+                )
+              else if (_boarding case final b?)
+                Positioned.fill(
+                  child: SafeArea(
+                    child: BoardLoadingBar(mode: b.vehicle.mode, onCancel: _cancelBoarding),
+                  ),
+                )
+              else if (_boardQuestion case final q?)
+                Positioned.fill(
+                  child: SafeArea(
+                    child: BoardQuestionBar(
+                      line: lineName(q.vehicle.routeShortName ?? '', id: q.vehicle.backendTripId),
+                      mode: q.vehicle.mode,
+                      onYes: () => _answerBoarding(true),
+                      onNo: () => _answerBoarding(false),
+                    ),
+                  ),
+                ),
+              // Web: the map is a DOM element under Flutter's canvas and would
+              // also get the pointer events meant for the sheet (dragging it
+              // panned the map). An empty element over the map, where the sheet
+              // is, takes them instead; they still reach Flutter.
+              if (kIsWeb)
+                ValueListenableBuilder<double>(
+                  valueListenable: _sheetTop,
+                  builder: (context, top, _) {
+                    final w = MediaQuery.sizeOf(context).width;
+                    return Positioned(
+                      left: (w - math.min(w, kSheetMaxWidth)) / 2,
+                      width: math.min(w, kSheetMaxWidth),
+                      bottom: 0,
+                      height: top,
+                      child: const _PointerShield(),
+                    );
+                  },
+                ),
+              Positioned.fill(
+                // Touching the sheet may drag it: follow its height meanwhile.
+                child: Listener(
+                  onPointerDown: (_) {
+                    _sheetTouched = true;
+                    _followSheet();
+                  },
+                  onPointerUp: (_) => _sheetTouched = false,
+                  onPointerCancel: (_) => _sheetTouched = false,
+                  child: M3EBottomSheet.standard(
+                    controller: sheet,
+                    // Nothing to reveal when only the search bar is shown.
+                    enableDrag: !_onlySearchBar,
+                    previewHeight: kSheetPeek + MediaQuery.paddingOf(context).bottom,
+                    initialValue: M3EBottomSheetValue.collapsed,
+                    onValueChanged: (v) {
+                      setState(() => sheetValue = v);
+                      _onSheetSettled();
+                    },
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (n.depth != 0) return false;
+                        _directionsFab.handleScrollNotification(n);
+                        if (n is ScrollEndNotification && n.metrics.pixels <= n.metrics.minScrollExtent) {
+                          _directionsFab.expand(); // back at the top: label again
+                        }
+                        return false;
+                      },
+                      child: CustomScrollView(
+                        key: _sheetScrollKey,
+                        slivers: [
+                          if (selected == null && line == null && filterStop == null)
+                            SliverToBoxAdapter(child: _searchArea()),
+                          ..._content(),
+                          // The floating Directions button must not hide the last row.
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height:
+                                  24 + MediaQuery.paddingOf(context).bottom + (_stopDirections != null ? kFabRoom : 0),
+                            ),
+                          ),
+                          // The sheet keeps its full height and slides down below
+                          // the screen when lower: room for the part out of sight,
+                          // so the last rows can still be scrolled up into view.
+                          ValueListenableBuilder<double>(
+                            valueListenable: _sheetTop,
+                            builder: (context, _, _) =>
+                                SliverToBoxAdapter(child: SizedBox(height: _sheetBelowScreen())),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-          ]),
+              // Stop view: Directions to the stop, floating at the bottom
+              // right of the sheet. Not at the sheet's lowest height, where
+              // it would sit on the stop's name.
+              if (_stopDirections case final dest? when sheetValue != M3EBottomSheetValue.preview)
+                Positioned(
+                  right:
+                      (MediaQuery.sizeOf(context).width - math.min(MediaQuery.sizeOf(context).width, kSheetMaxWidth)) /
+                          2 +
+                      16,
+                  bottom: MediaQuery.paddingOf(context).bottom + 16,
+                  child: M3EExtendedFab(
+                    label: context.l10n.directions,
+                    icon: const Icon(Icons.directions_rounded),
+                    controller: _directionsFab,
+                    appear: true,
+                    onPressed: () => _setDestination(dest),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -3076,11 +3362,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   Widget _errorBox(String e) => SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+    ),
+  );
 
   /// Top of the stop view: back to the view it was opened from, the stop's
   /// name, number and distance, and its star. Directions float at the
@@ -3092,51 +3378,61 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final place = Place(name: titleCase(stop.name), position: stop.position, kind: PlaceKind.stop, stopId: stop.id);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          M3EIconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
-            tooltip: context.l10n.back,
-            variant: M3EIconButtonVariant.standard,
-            onPressed: _goBack,
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titleCase(stop.name),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: emphasized(context).titleMedium.copyWith(color: cs.onSurface)),
-              Text(
-                [context.l10n.stopNumber(stop.code), if (away != null) _distanceLabel(away)].join(' · '),
-                style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-            ]),
-          ),
-          if (nearbyLoading && nearby.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
-              child: SizedBox(width: 24, height: 24, child: M3ELoadingIndicator(size: 24)),
-            ),
-          const CertaintyLegendButton(),
-          // Favourite this exact stop (same store as the stars in search).
-          ListenableBuilder(
-            listenable: favorites,
-            builder: (context, _) {
-              final fav = favorites.isFavorite(place);
-              return M3EIconButton(
-                icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: fav ? cs.primary : null),
-                tooltip: fav ? context.l10n.removeFavourite : context.l10n.addFavourite,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              M3EIconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                tooltip: context.l10n.back,
                 variant: M3EIconButtonVariant.standard,
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  favorites.toggle(place);
+                onPressed: _goBack,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titleCase(stop.name),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: emphasized(context).titleMedium.copyWith(color: cs.onSurface),
+                    ),
+                    Text(
+                      [context.l10n.stopNumber(stop.code), if (away != null) _distanceLabel(away)].join(' · '),
+                      style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              if (nearbyLoading && nearby.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: SizedBox(width: 24, height: 24, child: M3ELoadingIndicator(size: 24)),
+                ),
+              const CertaintyLegendButton(),
+              // Favourite this exact stop (same store as the stars in search).
+              ListenableBuilder(
+                listenable: favorites,
+                builder: (context, _) {
+                  final fav = favorites.isFavorite(place);
+                  return M3EIconButton(
+                    icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: fav ? cs.primary : null),
+                    tooltip: fav ? context.l10n.removeFavourite : context.l10n.addFavourite,
+                    variant: M3EIconButtonVariant.standard,
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      favorites.toggle(place);
+                    },
+                  );
                 },
-              );
-            },
+              ),
+            ],
           ),
-        ]),
-      ]),
+        ],
+      ),
     );
   }
 
@@ -3164,30 +3460,37 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             areaMode
                 ? context.l10n.departuresInArea
                 : here == null
-                    ? context.l10n.departuresNearTermini
-                    : context.l10n.departuresNearYou,
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (nearbyLoading && nearby.isNotEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: SizedBox(width: 24, height: 24, child: M3ELoadingIndicator(size: 24)),
-                ),
-              const CertaintyLegendButton(),
-            ]),
+                ? context.l10n.departuresNearTermini
+                : context.l10n.departuresNearYou,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (nearbyLoading && nearby.isNotEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(width: 24, height: 24, child: M3ELoadingIndicator(size: 24)),
+                  ),
+                const CertaintyLegendButton(),
+              ],
+            ),
           ),
         ),
       if (error != null) _errorBox(error!),
       if (nearbyLoading && nearby.isEmpty)
-        SliverToBoxAdapter(child: SheetLoading(label: filterStop != null ? context.l10n.loadingDepartures : context.l10n.findingStops))
+        SliverToBoxAdapter(
+          child: SheetLoading(label: filterStop != null ? context.l10n.loadingDepartures : context.l10n.findingStops),
+        )
       else if (nearby.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(filterStop != null
-                ? context.l10n.noDeparturesFromStop
-                : nearbyStops.isEmpty
-                    ? context.l10n.noStopsInArea
-                    : context.l10n.noDeparturesHere),
+            child: Text(
+              filterStop != null
+                  ? context.l10n.noDeparturesFromStop
+                  : nearbyStops.isEmpty
+                  ? context.l10n.noStopsInArea
+                  : context.l10n.noDeparturesHere,
+            ),
           ),
         )
       else ...[
@@ -3199,16 +3502,17 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           (false, nearby.where((r) => _depCertainty(r.next.first).timetable).toList()),
         ])
           if (list.isNotEmpty) ...[
-            SliverToBoxAdapter(child: RouteSectionLabel(live: live, count: list.length)),
+            SliverToBoxAdapter(
+              child: RouteSectionLabel(live: live, count: list.length),
+            ),
             M3EList.sliver(
               margin: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: list.length,
-              itemBuilder: (_, i) =>
-                  NearbyDepartureRow(
-                    row: list[i],
-                    certainty: _depCertainty(list[i].next.first),
-                    showStop: filterStop == null,
-                  ),
+              itemBuilder: (_, i) => NearbyDepartureRow(
+                row: list[i],
+                certainty: _depCertainty(list[i].next.first),
+                showStop: filterStop == null,
+              ),
               onTap: (i) {
                 final d = list[i].next.first;
                 _openLine(
@@ -3290,12 +3594,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// each saying why.
   Widget _routeList(List<RouteGroup> list, List<RouteGroup> hidden) {
     Widget row(RouteGroup g) => RouteGroupRow(
-          group: g,
-          colorFor: _colorFor,
-          certaintyFor: (l) => _certainty(l.realtime, l.tripId),
-          // The lines its swipe offers (other journeys' buses included).
-          lines: g.isWalk ? null : swipeLines(g.best),
-        );
+      group: g,
+      colorFor: _colorFor,
+      certaintyFor: (l) => _certainty(l.realtime, l.tripId),
+      // The lines its swipe offers (other journeys' buses included).
+      lines: g.isWalk ? null : swipeLines(g.best),
+    );
     return M3EList.sliver(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       itemCount: list.length + (hidden.isEmpty ? 0 : 1),
@@ -3309,36 +3613,51 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             M3EList(
               embedded: true,
               itemCount: hidden.length,
-              itemBuilder: (context, j) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: Row(children: [
-                    Icon(
-                        switch (hidden[j].hiddenBecause) {
-                          LittleWalkSaved() => Icons.directions_walk_rounded,
-                          FarFromBestArrival() => Icons.schedule_rounded,
-                          _ => Icons.event_seat_rounded,
-                        },
-                        size: 16,
-                        color: cs.onSurfaceVariant),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        switch (hidden[j].hiddenBecause!) {
-                          StayOnReason r => context.l10n.hiddenJourneyReason(lineName(r.line), hm(r.arrival), r.changesSaved),
-                          LittleWalkSaved r => context.l10n.littleWalkSavedReason(r.walk.inMinutes, r.saved.inMinutes), // as the list shows minutes
-                          MoreChangesThanLive r => context.l10n.moreChangesThanLiveReason(r.lines, hm(r.arrival), r.changesSaved),
-                          FarFromBestArrival r => r.arriveBy
-                              ? context.l10n.arrivesTooEarlyReason(hm(r.best))
-                              : context.l10n.arrivesTooLateReason(hm(r.best)),
-                        },
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-                      ),
+              itemBuilder: (context, j) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: Row(
+                      children: [
+                        Icon(
+                          switch (hidden[j].hiddenBecause) {
+                            LittleWalkSaved() => Icons.directions_walk_rounded,
+                            FarFromBestArrival() => Icons.schedule_rounded,
+                            _ => Icons.event_seat_rounded,
+                          },
+                          size: 16,
+                          color: cs.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(switch (hidden[j].hiddenBecause!) {
+                            StayOnReason r => context.l10n.hiddenJourneyReason(
+                              lineName(r.line),
+                              hm(r.arrival),
+                              r.changesSaved,
+                            ),
+                            LittleWalkSaved r => context.l10n.littleWalkSavedReason(
+                              r.walk.inMinutes,
+                              r.saved.inMinutes,
+                            ), // as the list shows minutes
+                            MoreChangesThanLive r => context.l10n.moreChangesThanLiveReason(
+                              r.lines,
+                              hm(r.arrival),
+                              r.changesSaved,
+                            ),
+                            FarFromBestArrival r =>
+                              r.arriveBy
+                                  ? context.l10n.arrivesTooEarlyReason(hm(r.best))
+                                  : context.l10n.arrivesTooLateReason(hm(r.best)),
+                          }, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                        ),
+                      ],
                     ),
-                  ]),
-                ),
-                row(hidden[j]),
-              ]),
+                  ),
+                  row(hidden[j]),
+                ],
+              ),
               onTap: (j) => _select(hidden[j].best),
             ),
           ),
@@ -3358,7 +3677,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final covered = it.transitLegs.where((leg) => tramite.covers(leg.backendTripId)).length;
     if (covered == 0) return l.tripNoLivePositions;
     if (!live.connected.value) return l.tripLivePositionsUnavailable;
-    return [l.tripTracking(tracker.buses.length, covered), if (feedAge != null) l.tripPositionsAge(feedAge)].join(' · ');
+    return [
+      l.tripTracking(tracker.buses.length, covered),
+      if (feedAge != null) l.tripPositionsAge(feedAge),
+    ].join(' · ');
   }
 
   /// On the bus you're on: how many stops before the one you get off at,
@@ -3380,67 +3702,76 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 24, 8),
-          child: Row(children: [
-            M3EIconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
-              tooltip: context.l10n.backToRoutes,
-              variant: M3EIconButtonVariant.standard,
-              onPressed: _deselect,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Semantics(
-                  label: context.l10n.fromToSemantics(hm(it.start), hm(it.end)),
-                  excludeSemantics: true,
-                  child: Row(children: [
-                    Text(hm(it.start), style: emphasized(context).headlineSmall.copyWith(color: cs.onSurface)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(Icons.arrow_forward_rounded, size: 22, color: cs.onSurfaceVariant),
+          child: Row(
+            children: [
+              M3EIconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                tooltip: context.l10n.backToRoutes,
+                variant: M3EIconButtonVariant.standard,
+                onPressed: _deselect,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      label: context.l10n.fromToSemantics(hm(it.start), hm(it.end)),
+                      excludeSemantics: true,
+                      child: Row(
+                        children: [
+                          Text(hm(it.start), style: emphasized(context).headlineSmall.copyWith(color: cs.onSurface)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Icon(Icons.arrow_forward_rounded, size: 22, color: cs.onSurfaceVariant),
+                          ),
+                          Text(hm(it.end), style: emphasized(context).headlineSmall.copyWith(color: cs.onSurface)),
+                        ],
+                      ),
                     ),
-                    Text(hm(it.end), style: emphasized(context).headlineSmall.copyWith(color: cs.onSurface)),
-                  ]),
+                    Text(
+                      context.l10n.tripSummary(it.duration.inMinutes, it.transfers, to?.name ?? ''),
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                  ],
                 ),
-                Text(
-                  context.l10n.tripSummary(it.duration.inMinutes, it.transfers, to?.name ?? ''),
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                ),
-              ]),
-            ),
-          ]),
+              ),
+            ],
+          ),
         ),
       ),
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-              _tripStatus(it, feedAge),
-              style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            // Its times can't be made any more (a missed connection, or the
-            // first stop out of reach): the next bus is a swipe away.
-            if (it.missedConnection || it.lateForFirstRide(DateTime.now())) ...[
-              const SizedBox(height: 4),
-              MissedWarning(it, live: _journeyKind(it) == 'live', next: nextFirstBus(it, DateTime.now())),
-            ],
-                      // A bus swiped to that leaves before the time chosen: say so.
-            if (_leavesEarly(it) case final minutes?) ...[
-              const SizedBox(height: 4),
-              Row(children: [
-                Icon(Icons.schedule_rounded, size: 16, color: cs.tertiary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    context.l10n.leaveEarlierNote(hm(it.start), minutes),
-                    style: tt.labelLarge?.copyWith(color: cs.tertiary),
-                  ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_tripStatus(it, feedAge), style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+              // Its times can't be made any more (a missed connection, or the
+              // first stop out of reach): the next bus is a swipe away.
+              if (it.missedConnection || it.lateForFirstRide(DateTime.now())) ...[
+                const SizedBox(height: 4),
+                MissedWarning(it, live: _journeyKind(it) == 'live', next: nextFirstBus(it, DateTime.now())),
+              ],
+              // A bus swiped to that leaves before the time chosen: say so.
+              if (_leavesEarly(it) case final minutes?) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(Icons.schedule_rounded, size: 16, color: cs.tertiary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        context.l10n.leaveEarlierNote(hm(it.start), minutes),
+                        style: tt.labelLarge?.copyWith(color: cs.tertiary),
+                      ),
+                    ),
+                  ],
                 ),
-              ]),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
       M3EList.sliver(
@@ -3519,9 +3850,9 @@ class _SuggestionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-        child: Text(title, style: emphasized(context).labelLarge.copyWith(color: Theme.of(context).colorScheme.primary)),
-      );
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+    child: Text(title, style: emphasized(context).labelLarge.copyWith(color: Theme.of(context).colorScheme.primary)),
+  );
 }
 
 /// Web only: an invisible DOM element, behind [child] (or alone, filling its
@@ -3539,7 +3870,12 @@ class _PointerShield extends StatelessWidget {
     final shield = HtmlElementView.fromTagName(tagName: 'div', isVisible: false);
     final c = child;
     if (c == null) return shield;
-    return Stack(children: [Positioned.fill(child: shield), c]);
+    return Stack(
+      children: [
+        Positioned.fill(child: shield),
+        c,
+      ],
+    );
   }
 }
 

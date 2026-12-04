@@ -16,12 +16,7 @@ import 'backend/backend.dart';
 /// rides (test/board_sim_test.dart) did as well with 300 m as with 1.2 km.
 /// 1.2 km sent ~31 KB of buses per push.
 class NearBuses {
-  NearBuses({
-    required this.subscribe,
-    required this.covered,
-    this.radiusMeters = 500,
-    this.moveMeters = 200,
-  });
+  NearBuses({required this.subscribe, required this.covered, this.radiusMeters = 500, this.moveMeters = 200});
 
   /// Follows a Tramite topic; returns how to stop.
   final void Function() Function(String topic, void Function(Object? data) onData) subscribe;

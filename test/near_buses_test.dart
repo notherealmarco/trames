@@ -5,21 +5,26 @@ import 'package:roma_transit/near_buses.dart';
 // ~111 m per 0.001° of latitude.
 LatLng _at(double m) => LatLng(41.9 + m / 111000, 12.5);
 
-Map<String, Object?> _bus(String id) =>
-    {'id': id, 'lat': 41.9, 'lon': 12.5, 'timestamp': '2026-12-02T10:00:00Z', 'routeShortName': '3'};
+Map<String, Object?> _bus(String id) => {
+  'id': id,
+  'lat': 41.9,
+  'lon': 12.5,
+  'timestamp': '2026-12-02T10:00:00Z',
+  'routeShortName': '3',
+};
 
 void main() {
   late List<String> topics, cancelled;
   late Map<String, void Function(Object?)> feeds;
   var covered = true;
   NearBuses make() => NearBuses(
-        covered: () => covered,
-        subscribe: (topic, onData) {
-          topics.add(topic);
-          feeds[topic] = onData;
-          return () => cancelled.add(topic);
-        },
-      );
+    covered: () => covered,
+    subscribe: (topic, onData) {
+      topics.add(topic);
+      feeds[topic] = onData;
+      return () => cancelled.add(topic);
+    },
+  );
   setUp(() {
     topics = [];
     cancelled = [];

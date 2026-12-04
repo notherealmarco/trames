@@ -35,8 +35,12 @@ const kMaxStretchBoards = 45;
 /// live times moving don't change what is asked). None for
 /// journeys whose first bus leaves more than [kStretchesWithin] after
 /// [now]. At most [kMaxStretchBoards], those of the journeys listed first.
-List<StretchQuery> stretchQueries(Iterable<Itinerary> journeys,
-    {required bool Function(String stopId) covers, required DateTime now, DateTime? leave}) {
+List<StretchQuery> stretchQueries(
+  Iterable<Itinerary> journeys, {
+  required bool Function(String stopId) covers,
+  required DateTime now,
+  DateTime? leave,
+}) {
   final lines = <String, Set<String>>{};
   final from = <String, DateTime>{}, until = <String, DateTime>{};
   final stops = <String, (String, String)>{};
@@ -71,7 +75,13 @@ List<StretchQuery> stretchQueries(Iterable<Itinerary> journeys,
   return [
     for (final MapEntry(:key, value: (a, b)) in stops.entries.take(kMaxStretchBoards))
       StretchQuery(
-          stop: a, to: b, lines: lines[key]!, start: from[key]!, window: until[key]!.difference(from[key]!), perLine: kStretchPerLine),
+        stop: a,
+        to: b,
+        lines: lines[key]!,
+        start: from[key]!,
+        window: until[key]!.difference(from[key]!),
+        perLine: kStretchPerLine,
+      ),
   ];
 }
 
@@ -84,13 +94,18 @@ List<StretchQuery> stretchQueries(Iterable<Itinerary> journeys,
 /// 30 s: the two sources' timetables differ, as the app joins them),
 /// cancelled ones, and lines with no such ride.
 List<Leg> stretchRides(StretchQuery q, List<TramiteRow> rows, Iterable<Leg> known) {
-  final same = [for (final l in known) if (l.fromStopId == q.stop && l.toStopId == q.to) l];
+  final same = [
+    for (final l in known)
+      if (l.fromStopId == q.stop && l.toStopId == q.to) l,
+  ];
   final trips = {for (final l in known) l.tripId};
-  bool near(TramiteRow r) => same.any((l) =>
-      l.routeShortName == r.item.line && l.start.difference(r.departure.time).abs() <= const Duration(seconds: 30));
+  bool near(TramiteRow r) => same.any(
+    (l) => l.routeShortName == r.item.line && l.start.difference(r.departure.time).abs() <= const Duration(seconds: 30),
+  );
   return [
     for (final r in rows)
-      if (r.to case final to? when !r.cancelled && r.departure.tripId != null && !trips.contains(r.departure.tripId) && !near(r))
+      if (r.to case final to?
+          when !r.cancelled && r.departure.tripId != null && !trips.contains(r.departure.tripId) && !near(r))
         if (same.where((l) => l.routeShortName == r.item.line).firstOrNull case final like?) _ride(like, r, to),
   ];
 }
@@ -133,7 +148,9 @@ Map<int, List<Leg>> tramiteRidesOf(Itinerary it, Map<String, List<Leg>> rides) {
   if (rides.isEmpty) return const {};
   final out = <int, List<Leg>>{};
   for (final (k, ride) in (it.base ?? it).transitLegs.indexed) {
-    final keys = {for (final bus in [ride, for (final a in ride.alternatives) a.ride]) '${bus.fromStopId}>${bus.toStopId}'};
+    final keys = {
+      for (final bus in [ride, for (final a in ride.alternatives) a.ride]) '${bus.fromStopId}>${bus.toStopId}',
+    };
     final buses = [for (final key in keys) ...?rides[key]];
     if (buses.isNotEmpty) out[k] = buses;
   }

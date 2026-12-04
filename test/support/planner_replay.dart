@@ -35,7 +35,8 @@ class RecordingClient extends http.BaseClient {
     // Asked again (e.g. by another walking setting): the same answer, so
     // every run sees one moment and the replay gives each what it saw.
     final seen = callKey(request.method, request.url, body);
-    if (calls[seen] case final hit?) return http.StreamedResponse(Stream.value(utf8.encode(hit)), 200, request: request);
+    if (calls[seen] case final hit?)
+      return http.StreamedResponse(Stream.value(utf8.encode(hit)), 200, request: request);
     if (failed[seen] case final status?) {
       return http.StreamedResponse(Stream.value(utf8.encode('failed when recorded')), status, request: request);
     }
@@ -80,8 +81,14 @@ String callKey(String method, Uri url, String body) {
 
 /// One recorded search.
 class PlannerCase {
-  PlannerCase(
-      {required this.name, required this.from, required this.to, required this.at, required this.calls, this.failed = const {}});
+  PlannerCase({
+    required this.name,
+    required this.from,
+    required this.to,
+    required this.at,
+    required this.calls,
+    this.failed = const {},
+  });
   final String name;
   final LatLng from;
   final LatLng to;
@@ -92,25 +99,26 @@ class PlannerCase {
   final Map<String, int> failed;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'from': [from.latitude, from.longitude],
-        'to': [to.latitude, to.longitude],
-        'at': at.toUtc().toIso8601String(),
-        'calls': calls,
-        'failed': failed,
-      };
+    'name': name,
+    'from': [from.latitude, from.longitude],
+    'to': [to.latitude, to.longitude],
+    'at': at.toUtc().toIso8601String(),
+    'calls': calls,
+    'failed': failed,
+  };
 
   static PlannerCase fromJson(Map<String, dynamic> j) => PlannerCase(
-        name: j['name'] as String,
-        from: LatLng((j['from'] as List)[0] as double, (j['from'] as List)[1] as double),
-        to: LatLng((j['to'] as List)[0] as double, (j['to'] as List)[1] as double),
-        at: DateTime.parse(j['at'] as String),
-        calls: (j['calls'] as Map).cast<String, String>(),
-        failed: ((j['failed'] as Map?) ?? const {}).cast<String, int>(),
-      );
+    name: j['name'] as String,
+    from: LatLng((j['from'] as List)[0] as double, (j['from'] as List)[1] as double),
+    to: LatLng((j['to'] as List)[0] as double, (j['to'] as List)[1] as double),
+    at: DateTime.parse(j['at'] as String),
+    calls: (j['calls'] as Map).cast<String, String>(),
+    failed: ((j['failed'] as Map?) ?? const {}).cast<String, int>(),
+  );
 
   void save(File f) => f.writeAsBytesSync(gzip.encode(utf8.encode(jsonEncode(toJson()))));
-  static PlannerCase load(File f) => fromJson(jsonDecode(utf8.decode(gzip.decode(f.readAsBytesSync()))) as Map<String, dynamic>);
+  static PlannerCase load(File f) =>
+      fromJson(jsonDecode(utf8.decode(gzip.decode(f.readAsBytesSync()))) as Map<String, dynamic>);
 }
 
 /// What the last [runPipeline] built, for simulations on top of it, and
@@ -124,7 +132,8 @@ late ({
   WalkCache walks,
   DateTime Function() clock,
   List<(Itinerary, LeftOut)> leftOut,
-}) lastContext;
+})
+lastContext;
 
 String _hm(DateTime t) => t.toUtc().toIso8601String().substring(11, 16);
 String _ride(Leg l) => '${l.routeShortName ?? l.mode}@${_hm(l.start)}[${l.tripId}] ${l.fromStopId}>${l.toStopId}';
@@ -133,21 +142,29 @@ String _ride(Leg l) => '${l.routeShortName ?? l.mode}@${_hm(l.start)}[${l.tripId
 /// each journey offers when opened. Deterministic for the same answers.
 /// [liking] and [prefer] are the settings "how much you like walking" and
 /// "route preference": the app's defaults unless given.
-Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng to, DateTime at,
-    {WalkLiking liking = WalkLiking.aBit, RoutePreference prefer = RoutePreference.balanced}) async {
+Future<Map<String, dynamic>> runPipeline(
+  http.Client client,
+  LatLng from,
+  LatLng to,
+  DateTime at, {
+  WalkLiking liking = WalkLiking.aBit,
+  RoutePreference prefer = RoutePreference.balanced,
+}) async {
   final policy = liking.policy;
   DateTime clock() => at;
   final motis = MotisClient(baseUrl: kMotisUrl, client: client)..walkingSpeedKmh = walkingSpeedKmh;
   final walks = WalkCache(motis);
   final leftOut = <(Itinerary, LeftOut)>[];
-  final search = RouteSearch(motis,
-      walks: walks,
-      policy: policy,
-      rank: prefer.rank,
-      stayOn: prefer.stayOn,
-      trips: motis,
-      clock: clock,
-      onLeftOut: (it, why) => leftOut.add((it, why)));
+  final search = RouteSearch(
+    motis,
+    walks: walks,
+    policy: policy,
+    rank: prefer.rank,
+    stayOn: prefer.stayOn,
+    trips: motis,
+    clock: clock,
+    onLeftOut: (it, why) => leftOut.add((it, why)),
+  );
   final groups = await search.search(from, to, toName: 'dest');
   final its = [for (final g in groups) ...g.options];
 
@@ -196,10 +213,10 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
   Certainty certainty(Leg l) =>
       (l.tripId == null ? null : trips[l.tripId])?.certainty ?? certaintyOf(realtime: l.realtime, tripId: l.tripId);
   int sureness(Leg l) => switch (l.mode == 'SUBWAY' ? Certainty.moving : certainty(l)) {
-        Certainty.moving || Certainty.waiting => 2,
-        Certainty.estimated || Certainty.returning => 1,
-        Certainty.scheduled || Certainty.noBus => 0,
-      };
+    Certainty.moving || Certainty.waiting => 2,
+    Certainty.estimated || Certainty.returning => 1,
+    Certainty.scheduled || Certainty.noBus => 0,
+  };
   bool isLive(Leg l) =>
       l.mode == 'SUBWAY' ||
       switch (boardCertainty[l.tripId] ?? certainty(l)) {
@@ -216,8 +233,10 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return 'scheduled';
   }
 
-  final listed = search.group(liveJourneys(journeys, liveOf, walks: walks, policy: policy, clock: clock, sureness: sureness),
-      sureness: sureness);
+  final listed = search.group(
+    liveJourneys(journeys, liveOf, walks: walks, policy: policy, clock: clock, sureness: sureness),
+    sureness: sureness,
+  );
   final rows = [...listed.where((g) => !g.best.missedConnection), ...listed.where((g) => g.best.missedConnection)];
 
   Map<String, dynamic> journey(Itinerary it) {
@@ -254,6 +273,7 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
           final r = t.rideOf(slot, i);
           return '${r.routeShortName}[${r.tripId}@${r.planned.toUtc().toIso8601String()}]';
         }
+
         final asked = name(w, s, k);
         w.choose(s, k);
         final after = applyLiveTimes(w.current, liveOf, walks: walks, policy: policy, clock: clock, pinned: {s});
@@ -272,7 +292,15 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     return out;
   }
 
-  lastContext = (rows: rows, searched: its, planned: journeys, liveOf: liveOf, walks: walks, clock: clock, leftOut: leftOut);
+  lastContext = (
+    rows: rows,
+    searched: its,
+    planned: journeys,
+    liveOf: liveOf,
+    walks: walks,
+    clock: clock,
+    leftOut: leftOut,
+  );
   return {
     // Buses only Tramite's boards have, by stretch (when the boards were recorded).
     if (tramiteRides.isNotEmpty)
@@ -292,7 +320,8 @@ Future<Map<String, dynamic>> runPipeline(http.Client client, LatLng from, LatLng
     // Left out as not worth taking (each once, the first time).
     'leftOut': [
       ...{
-        for (final (it, why) in leftOut) '${why.name}: ${it.transitLegs.map(_ride).join(' + ')} ${_hm(it.start)}-${_hm(it.end)}',
+        for (final (it, why) in leftOut)
+          '${why.name}: ${it.transitLegs.map(_ride).join(' + ')} ${_hm(it.start)}-${_hm(it.end)}',
       },
     ],
   };

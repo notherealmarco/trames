@@ -10,42 +10,101 @@ DateTime _m(int min) => _t0.add(Duration(minutes: min));
 const _p = LatLng(41.9, 12.5);
 
 Leg _walk(int a, int b) => Leg(
-    mode: 'WALK', transit: false, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: _p, to: _p, points: const [], distanceMeters: 100);
+  mode: 'WALK',
+  transit: false,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: _p,
+  to: _p,
+  points: const [],
+  distanceMeters: 100,
+);
 Leg _ride(String line, String trip, int a, int b, {List<LegAlternative> alts = const []}) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '',
-    from: _p, to: _p, points: const [], distanceMeters: 0, routeShortName: line, tripId: trip, alternatives: alts);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: _p,
+  to: _p,
+  points: const [],
+  distanceMeters: 0,
+  routeShortName: line,
+  tripId: trip,
+  alternatives: alts,
+);
 
 // walk 0-4, 88 4-10, walk 10-12, 60 15-40, walk 40-43
 Itinerary _trip({List<LegAlternative> second = const []}) => Itinerary(
-      start: _m(0),
-      end: _m(43),
-      transfers: 1,
-      legs: [_walk(0, 4), _ride('88', 'a', 4, 10), _walk(10, 12), _ride('60', 'b', 15, 40, alts: second), _walk(40, 43)],
-    );
+  start: _m(0),
+  end: _m(43),
+  transfers: 1,
+  legs: [
+    _walk(0, 4),
+    _ride('88', 'a', 4, 10),
+    _walk(10, 12),
+    _ride('60', 'b', 15, 40, alts: second),
+    _walk(40, 43),
+  ],
+);
 
 /// Live times by trip: minutes after [_t0], or null for a bus that is gone.
-LiveRide? Function(Leg) _live(Map<String, int?> at) => (l) => !at.containsKey(l.tripId)
+LiveRide? Function(Leg) _live(Map<String, int?> at) =>
+    (l) => !at.containsKey(l.tripId)
     ? null
-    : switch (at[l.tripId]) { final int m => LiveRide(start: _m(m)), null => const LiveRide(gone: true) };
+    : switch (at[l.tripId]) {
+        final int m => LiveRide(start: _m(m)),
+        null => const LiveRide(gone: true),
+      };
 
 /// A trip A -> B -> A -> C (it calls at A twice), by minutes after [_t0]:
 /// timetable 4, 10, 30, 40, running [late] minutes behind.
 TramiteTrip _tripOf({int late = 0, bool realtime = true, bool inferred = false, int? busSeq, bool cancelled = false}) {
   TramiteTripStop stop(String id, int seq, int min) => TramiteTripStop(
-      stopId: id, name: id, position: _p, sequence: seq,
-      scheduledArrival: _m(min), arrival: _m(min + late),
-      scheduledDeparture: _m(min), departure: _m(min + late),
-      realtime: realtime, inferred: inferred, cancelled: false);
+    stopId: id,
+    name: id,
+    position: _p,
+    sequence: seq,
+    scheduledArrival: _m(min),
+    arrival: _m(min + late),
+    scheduledDeparture: _m(min),
+    departure: _m(min + late),
+    realtime: realtime,
+    inferred: inferred,
+    cancelled: false,
+  );
   return TramiteTrip(
-      tripId: 'a', backendTripId: 'a', line: '88', cancelled: cancelled, busSequence: busSeq, started: busSeq != null,
-      stops: [stop('A', 1, 4), stop('B', 2, 10), stop('A', 3, 30), stop('C', 4, 40)]);
+    tripId: 'a',
+    backendTripId: 'a',
+    line: '88',
+    cancelled: cancelled,
+    busSequence: busSeq,
+    started: busSeq != null,
+    stops: [stop('A', 1, 4), stop('B', 2, 10), stop('A', 3, 30), stop('C', 4, 40)],
+  );
 }
 
 Leg _from(String from, String to, int a, int b, {bool realtime = false, int? delay}) => Leg(
-    mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '', from: _p, to: _p,
-    points: const [], distanceMeters: 0, tripId: 'a', fromStopId: from, toStopId: to,
-    realtime: realtime, delaySeconds: delay, arrivalDelaySeconds: delay);
+  mode: 'BUS',
+  transit: true,
+  start: _m(a),
+  end: _m(b),
+  fromName: '',
+  toName: '',
+  from: _p,
+  to: _p,
+  points: const [],
+  distanceMeters: 0,
+  tripId: 'a',
+  fromStopId: from,
+  toStopId: to,
+  realtime: realtime,
+  delaySeconds: delay,
+  arrivalDelaySeconds: delay,
+);
 
 class _Walk20 implements WalkRouter {
   @override
@@ -55,7 +114,8 @@ class _Walk20 implements WalkRouter {
 
 void main() {
   Itinerary apply(Itinerary it, Map<String, int?> at) => applyLiveTimes(it, _live(at), clock: () => _t0);
-  String rides(Itinerary it) => it.transitLegs.map((l) => '${l.routeShortName}@${l.start.difference(_t0).inMinutes}').join(' ');
+  String rides(Itinerary it) =>
+      it.transitLegs.map((l) => '${l.routeShortName}@${l.start.difference(_t0).inMinutes}').join(' ');
 
   test('no live time, or the planner\'s own: unchanged', () {
     final it = _trip();
@@ -91,8 +151,13 @@ void main() {
   test('no bus makes it and the walk is longer than the user accepts: flagged, not walked', () async {
     final walks = WalkCache(_Walk20());
     await walks.fetch([(_p, _p)]);
-    Itinerary at(Duration? cap) => applyLiveTimes(_trip(), _live({'a': 12}),
-        walks: walks, clock: () => _t0, policy: WalkPolicy(maxRideWalk: cap));
+    Itinerary at(Duration? cap) => applyLiveTimes(
+      _trip(),
+      _live({'a': 12}),
+      walks: walks,
+      clock: () => _t0,
+      policy: WalkPolicy(maxRideWalk: cap),
+    );
     final free = at(null); // any walk: the 60 is walked, 20 minutes
     expect(rides(free), '88@12');
     expect(free.missedConnection, isFalse);
@@ -125,13 +190,18 @@ void main() {
 
   group('a ride the user swiped to', () {
     final later88 = LegAlternative([_walk(4, 8), _ride('88', 'd', 8, 13), _walk(13, 15)]);
-    Itinerary trip() => Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
-          _walk(0, 4),
-          _ride('88', 'a', 4, 10, alts: [later88]),
-          _walk(10, 12),
-          _ride('60', 'b', 15, 40),
-          _walk(40, 43),
-        ]);
+    Itinerary trip() => Itinerary(
+      start: _m(0),
+      end: _m(43),
+      transfers: 1,
+      legs: [
+        _walk(0, 4),
+        _ride('88', 'a', 4, 10, alts: [later88]),
+        _walk(10, 12),
+        _ride('60', 'b', 15, 40),
+        _walk(40, 43),
+      ],
+    );
     Itinerary picked() {
       final tv = TripVariants(trip(), clock: () => _t0)..choose(0, 1);
       return tv.current;
@@ -142,8 +212,12 @@ void main() {
       expect(rides(r), '88@8 60@15');
       expect(r.missedConnection, isFalse);
       // Still offered (it's the one in use), where it was.
-      final tv = TripVariants(r.base!, choices: r.rideChoices, clock: () => _t0,
-          alwaysOffer: {for (final l in r.transitLegs) rideKey(l)});
+      final tv = TripVariants(
+        r.base!,
+        choices: r.rideChoices,
+        clock: () => _t0,
+        alwaysOffer: {for (final l in r.transitLegs) rideKey(l)},
+      );
       expect(tv.variantCount(0), 2);
       expect(rides(tv.current), '88@8 60@15');
     });
@@ -157,15 +231,20 @@ void main() {
   test('a gone alternative is no longer offered, even with nothing else moving', () {
     final later88 = LegAlternative([_walk(4, 8), _ride('88', 'd', 8, 13), _walk(13, 15)]);
     final it = TripVariants(
-            Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
-              _walk(0, 4),
-              _ride('88', 'a', 4, 10, alts: [later88]),
-              _walk(10, 12),
-              _ride('60', 'b', 15, 40),
-              _walk(40, 43),
-            ]),
-            clock: () => _t0)
-        .current;
+      Itinerary(
+        start: _m(0),
+        end: _m(43),
+        transfers: 1,
+        legs: [
+          _walk(0, 4),
+          _ride('88', 'a', 4, 10, alts: [later88]),
+          _walk(10, 12),
+          _ride('60', 'b', 15, 40),
+          _walk(40, 43),
+        ],
+      ),
+      clock: () => _t0,
+    ).current;
     final r = applyLiveTimes(it, _live({'d': null}), clock: () => _t0);
     expect(identical(r, it), isFalse);
     expect(TripVariants(r.base!, choices: r.rideChoices, clock: () => _t0).variantCount(0), 1);
@@ -174,13 +253,18 @@ void main() {
 
   test('first bus gone: its next bus, else flagged and dropped from the list', () {
     final later88 = LegAlternative([_walk(4, 8), _ride('88', 'd', 8, 13), _walk(13, 15)]);
-    final it = Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
-      _walk(0, 4),
-      _ride('88', 'a', 4, 10, alts: [later88]),
-      _walk(10, 12),
-      _ride('60', 'b', 15, 40),
-      _walk(40, 43),
-    ]);
+    final it = Itinerary(
+      start: _m(0),
+      end: _m(43),
+      transfers: 1,
+      legs: [
+        _walk(0, 4),
+        _ride('88', 'a', 4, 10, alts: [later88]),
+        _walk(10, 12),
+        _ride('60', 'b', 15, 40),
+        _walk(40, 43),
+      ],
+    );
     final r = apply(it, {'a': null});
     expect(rides(r), '88@8 60@15');
     expect(firstRideGone(r, _live({'a': null})), isFalse);
@@ -197,20 +281,21 @@ void main() {
     LegAlternative early66() => LegAlternative([_walk(8, 9), _ride('66', 'e', 9, 32), _walk(32, 34)]);
     LegAlternative later66() => LegAlternative([_walk(39, 40), _ride('66', 'l', 40, 63), _walk(63, 65)]);
     Itinerary trip({List<LegAlternative> first = const [], List<LegAlternative> second = const []}) => Itinerary(
-          start: _m(36),
-          end: _m(74),
-          transfers: 1,
-          legs: [
-            _walk(36, 37),
-            _ride('66', 'n', 37, 60, alts: first),
-            _walk(60, 62),
-            _ride('3NAV', 'x', 66, 73, alts: second),
-            _walk(73, 74),
-          ],
-        );
+      start: _m(36),
+      end: _m(74),
+      transfers: 1,
+      legs: [
+        _walk(36, 37),
+        _ride('66', 'n', 37, 60, alts: first),
+        _walk(60, 62),
+        _ride('3NAV', 'x', 66, 73, alts: second),
+        _walk(73, 74),
+      ],
+    );
     Itinerary list(Itinerary it, Map<String, int?> at) =>
         applyLiveTimes(it, _live(at), clock: () => now, earlier: true);
-    LegAlternative bus19(int a) => LegAlternative([_walk(a - 4, a - 2), _ride('19BUS', 'y', a, a + 8), _walk(a + 8, a + 9)]);
+    LegAlternative bus19(int a) =>
+        LegAlternative([_walk(a - 4, a - 2), _ride('19BUS', 'y', a, a + 8), _walk(a + 8, a + 9)]);
 
     test('no live time for it: gone, the journey stands', () {
       final it = trip(first: [early66()]);
@@ -230,8 +315,13 @@ void main() {
 
     test('same arrival: taken when you leave up to the policy\'s wait sooner', () {
       expect(rides(list(trip(first: [early66()]), {'e': 21})), '66@21 3NAV@66'); // leaves 20, 16 sooner
-      Itinerary strict(Map<String, int?> at) => applyLiveTimes(trip(first: [early66()]), _live(at),
-          clock: () => now, earlier: true, policy: const WalkPolicy(earlierRideWait: Duration(minutes: 10)));
+      Itinerary strict(Map<String, int?> at) => applyLiveTimes(
+        trip(first: [early66()]),
+        _live(at),
+        clock: () => now,
+        earlier: true,
+        policy: const WalkPolicy(earlierRideWait: Duration(minutes: 10)),
+      );
       expect(rides(strict({'e': 29})), '66@29 3NAV@66'); // 8 sooner
       expect(rides(strict({'e': 21})), '66@37 3NAV@66'); // 16 sooner: leave later
     });
@@ -241,10 +331,20 @@ void main() {
       // same: leaving now it would be taken, but it means leaving before 36.
       final onTime = LegAlternative([_walk(24, 25), _ride('66', 'e', 25, 48), _walk(48, 50)]);
       final it = trip(first: [onTime]);
-      final r = applyLiveTimes(it, _live({}), clock: () => now, earlier: true, when: PlanTime(time: _m(36)));
+      final r = applyLiveTimes(
+        it,
+        _live({}),
+        clock: () => now,
+        earlier: true,
+        when: PlanTime(time: _m(36)),
+      );
       expect(rides(r), '66@37 3NAV@66');
       // Still there to swipe to.
-      final v = TripVariants(it, clock: () => now, when: PlanTime(time: _m(36)));
+      final v = TripVariants(
+        it,
+        clock: () => now,
+        when: PlanTime(time: _m(36)),
+      );
       expect(v.variantCount(0), 2);
     });
 
@@ -287,11 +387,17 @@ void main() {
     LegAlternative alt(String line, String trip, int a) =>
         LegAlternative([_walk(a - 1, a), _ride(line, trip, a, a + 20), _walk(a + 20, a + 22)]);
     Itinerary trip(List<LegAlternative> first) => Itinerary(
-          start: _m(9),
-          end: _m(51),
-          transfers: 1,
-          legs: [_walk(9, 10), _ride('66', 'g', 10, 30, alts: first), _walk(30, 32), _ride('88', 'h', 40, 50), _walk(50, 51)],
-        );
+      start: _m(9),
+      end: _m(51),
+      transfers: 1,
+      legs: [
+        _walk(9, 10),
+        _ride('66', 'g', 10, 30, alts: first),
+        _walk(30, 32),
+        _ride('88', 'h', 40, 50),
+        _walk(50, 51),
+      ],
+    );
     // Sureness by trip: 2 live, 1 estimated, else timetable.
     Itinerary pick(Itinerary it, Map<String, int> sure) =>
         applyLiveTimes(it, (_) => null, clock: () => _t0, earlier: true, sureness: (l) => sure[l.tripId] ?? 0);
@@ -310,21 +416,22 @@ void main() {
     // Journey B: 60 'a2' 30-50, walk, 19 'b2' 55-65; the 60 'a1' is an
     // alternative of its first ride.
     Itinerary two(String t1, int a, String t2, int b, {List<LegAlternative> first = const []}) => Itinerary(
-          start: _m(a - 1),
-          end: _m(b + 11),
-          transfers: 1,
-          legs: [
-            _walk(a - 1, a),
-            _ride('60', t1, a, a + 20, alts: first),
-            _walk(a + 20, a + 22),
-            _ride('19', t2, b, b + 10),
-            _walk(b + 10, b + 11),
-          ],
-        );
+      start: _m(a - 1),
+      end: _m(b + 11),
+      transfers: 1,
+      legs: [
+        _walk(a - 1, a),
+        _ride('60', t1, a, a + 20, alts: first),
+        _walk(a + 20, a + 22),
+        _ride('19', t2, b, b + 10),
+        _walk(b + 10, b + 11),
+      ],
+    );
     final early60 = LegAlternative([_walk(9, 10), _ride('60', 'a1', 10, 30), _walk(30, 32)]);
     List<String> list(List<Itinerary> its) => [
-          for (final it in liveJourneys(its, (_) => null, clock: () => _t0)) '${rides(it)} ${it.end.difference(_t0).inMinutes}',
-        ];
+      for (final it in liveJourneys(its, (_) => null, clock: () => _t0))
+        '${rides(it)} ${it.end.difference(_t0).inMinutes}',
+    ];
 
     test('leaving earlier for the same arrival: only when no journey from then arrives sooner', () {
       final b = two('a2', 30, 'b2', 55, first: [early60]);
@@ -351,12 +458,29 @@ void main() {
     });
     test('timetable only, trip should have left with no bus: no times, but it says so', () {
       final t = _tripOf(realtime: false);
-      final noBus = TramiteTrip(tripId: 'a', backendTripId: 'a', line: '88', cancelled: false, stops: [
-        for (final s in t.stops)
-          TramiteTripStop(stopId: s.stopId, name: s.name, position: _p, sequence: s.sequence,
-              scheduledArrival: s.scheduledArrival, arrival: s.arrival, scheduledDeparture: s.scheduledDeparture,
-              departure: s.departure, realtime: false, inferred: false, cancelled: false, noBus: true),
-      ]);
+      final noBus = TramiteTrip(
+        tripId: 'a',
+        backendTripId: 'a',
+        line: '88',
+        cancelled: false,
+        stops: [
+          for (final s in t.stops)
+            TramiteTripStop(
+              stopId: s.stopId,
+              name: s.name,
+              position: _p,
+              sequence: s.sequence,
+              scheduledArrival: s.scheduledArrival,
+              arrival: s.arrival,
+              scheduledDeparture: s.scheduledDeparture,
+              departure: s.departure,
+              realtime: false,
+              inferred: false,
+              cancelled: false,
+              noBus: true,
+            ),
+        ],
+      );
       final r = liveRideFor(_from('A', 'B', 4, 10), noBus);
       expect(r?.certainty, Certainty.noBus);
       expect(r?.start, isNull);
@@ -398,26 +522,62 @@ void main() {
     // 88 4-10 from A, then the 60 from S: the planner's ride b at 15, and as
     // alternatives c at 17 and d at 30, all from S.
     Leg at(String trip, int a, int b, {String line = '60', String stop = 'S'}) => Leg(
-        mode: 'BUS', transit: true, start: _m(a), end: _m(b), fromName: '', toName: '', from: _p, to: _p,
-        points: const [], distanceMeters: 0, routeShortName: line, tripId: trip, fromStopId: stop);
-    LegAlternative alt(Leg ride) => LegAlternative([_walk(10, 12), ride, _walk(ride.end.difference(_t0).inMinutes, 43)]);
-    Itinerary trip({int c = 17}) => Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
-          _walk(0, 4), at('a', 4, 10, line: '88', stop: 'A'), _walk(10, 12),
-          Leg(mode: 'BUS', transit: true, start: _m(15), end: _m(40), fromName: '', toName: '', from: _p, to: _p,
-              points: const [], distanceMeters: 0, routeShortName: '60', tripId: 'b', fromStopId: 'S',
-              alternatives: [alt(at('c', c, c + 25)), alt(at('d', 30, 55))]),
-          _walk(40, 43),
-        ]);
+      mode: 'BUS',
+      transit: true,
+      start: _m(a),
+      end: _m(b),
+      fromName: '',
+      toName: '',
+      from: _p,
+      to: _p,
+      points: const [],
+      distanceMeters: 0,
+      routeShortName: line,
+      tripId: trip,
+      fromStopId: stop,
+    );
+    LegAlternative alt(Leg ride) =>
+        LegAlternative([_walk(10, 12), ride, _walk(ride.end.difference(_t0).inMinutes, 43)]);
+    Itinerary trip({int c = 17}) => Itinerary(
+      start: _m(0),
+      end: _m(43),
+      transfers: 1,
+      legs: [
+        _walk(0, 4),
+        at('a', 4, 10, line: '88', stop: 'A'),
+        _walk(10, 12),
+        Leg(
+          mode: 'BUS',
+          transit: true,
+          start: _m(15),
+          end: _m(40),
+          fromName: '',
+          toName: '',
+          from: _p,
+          to: _p,
+          points: const [],
+          distanceMeters: 0,
+          routeShortName: '60',
+          tripId: 'b',
+          fromStopId: 'S',
+          alternatives: [alt(at('c', c, c + 25)), alt(at('d', 30, 55))],
+        ),
+        _walk(40, 43),
+      ],
+    );
     // b: should have left, no bus; c: live (at its timetable time).
     LiveRide? Function(Leg) live({Certainty b = Certainty.noBus, Certainty c = Certainty.moving}) =>
         (l) => switch (l.tripId) {
-              'b' => LiveRide(certainty: b),
-              'c' => LiveRide(start: l.planned, certainty: c),
-              _ => null,
-            };
+          'b' => LiveRide(certainty: b),
+          'c' => LiveRide(start: l.planned, certainty: c),
+          _ => null,
+        };
     List<String> offered(Itinerary r) {
       final tv = TripVariants(r.base ?? r, choices: r.rideChoices, clock: () => _t0, hide: r.hiddenRides);
-      return [for (var v = 0; v < tv.variantCount(1); v++) if (!tv.isWalk(1, v)) tv.rideOf(1, v).tripId!];
+      return [
+        for (var v = 0; v < tv.variantCount(1); v++)
+          if (!tv.isWalk(1, v)) tv.rideOf(1, v).tripId!,
+      ];
     }
 
     test('a live 60 within 5 minutes: the journey takes it, the timetable one is not offered', () {
@@ -447,8 +607,11 @@ void main() {
 
     test('it comes back as soon as it gets a bus, even at the same time', () {
       final hidden = applyLiveTimes(trip(), live(), clock: () => _t0);
-      final back = applyLiveTimes(hidden, (l) => l.tripId == 'b' ? LiveRide(start: l.planned, certainty: Certainty.moving) : live()(l),
-          clock: () => _t0);
+      final back = applyLiveTimes(
+        hidden,
+        (l) => l.tripId == 'b' ? LiveRide(start: l.planned, certainty: Certainty.moving) : live()(l),
+        clock: () => _t0,
+      );
       expect(back.hiddenRides, isEmpty);
       expect(offered(back), ['b', 'c', 'd']);
     });
@@ -475,7 +638,8 @@ void main() {
     test('once hidden it stays hidden until the live bus is over 7 minutes away', () {
       // The live 60 at 17 hides b (15); its time then moves to 21, 6 minutes
       // from b: still hidden; at 23, 8 minutes away: b comes back.
-      LiveRide? Function(Leg) liveAt(int c) => (l) => switch (l.tripId) {
+      LiveRide? Function(Leg) liveAt(int c) =>
+          (l) => switch (l.tripId) {
             'b' => const LiveRide(certainty: Certainty.noBus),
             'c' => LiveRide(start: _m(c), certainty: Certainty.moving),
             _ => null,
@@ -493,21 +657,44 @@ void main() {
     test('the live bus can\'t be caught: the ride in use stays, shown', () {
       // First ride: the planner's 88 (a, NO_BUS) at 4, a live 88 (e) at 1
       // that is 6 minutes' walk away.
-      final it = Itinerary(start: _m(0), end: _m(43), transfers: 1, legs: [
-        _walk(0, 4),
-        Leg(mode: 'BUS', transit: true, start: _m(4), end: _m(10), fromName: '', toName: '', from: _p, to: _p,
-            points: const [], distanceMeters: 0, routeShortName: '88', tripId: 'a', fromStopId: 'A',
-            alternatives: [LegAlternative([_walk(-5, 1), at('e', 1, 7, line: '88', stop: 'A'), _walk(7, 12)])]),
-        _walk(10, 12), at('b', 15, 40), _walk(40, 43),
-      ]);
+      final it = Itinerary(
+        start: _m(0),
+        end: _m(43),
+        transfers: 1,
+        legs: [
+          _walk(0, 4),
+          Leg(
+            mode: 'BUS',
+            transit: true,
+            start: _m(4),
+            end: _m(10),
+            fromName: '',
+            toName: '',
+            from: _p,
+            to: _p,
+            points: const [],
+            distanceMeters: 0,
+            routeShortName: '88',
+            tripId: 'a',
+            fromStopId: 'A',
+            alternatives: [
+              LegAlternative([_walk(-5, 1), at('e', 1, 7, line: '88', stop: 'A'), _walk(7, 12)]),
+            ],
+          ),
+          _walk(10, 12),
+          at('b', 15, 40),
+          _walk(40, 43),
+        ],
+      );
       final r = applyLiveTimes(
-          it,
-          (l) => switch (l.tripId) {
-                'a' => const LiveRide(certainty: Certainty.noBus),
-                'e' => LiveRide(start: l.planned, certainty: Certainty.moving),
-                _ => null,
-              },
-          clock: () => _t0);
+        it,
+        (l) => switch (l.tripId) {
+          'a' => const LiveRide(certainty: Certainty.noBus),
+          'e' => LiveRide(start: l.planned, certainty: Certainty.moving),
+          _ => null,
+        },
+        clock: () => _t0,
+      );
       expect(rides(r), '88@4 60@15');
       expect(r.hiddenRides, isEmpty);
     });

@@ -320,10 +320,10 @@ class LittleWalkSaved extends HiddenReason {
   final Duration saved;
 }
 
-/// A journey all live ([lines], every bus on its way or waiting to leave,
-/// green or yellow) gets you there at [arrival] with [changesSaved] fewer
-/// changes, and this one doesn't walk enough less to make up for them (see
-/// RouteSearch.group).
+/// Another journey listed ([lines], live or not) gets you there at
+/// [arrival] with [changesSaved] fewer changes, and this one, not all live,
+/// doesn't arrive enough sooner or walk enough less than it to make up for
+/// them (see RouteSearch.group).
 class MoreChangesThanLive extends HiddenReason {
   const MoreChangesThanLive({required this.lines, required this.arrival, required this.changesSaved});
   final String lines;

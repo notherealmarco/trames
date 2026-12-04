@@ -256,10 +256,46 @@ void _moreChangesThanLiveTests() {
     expect(why(search.group([live, change(first: 1, there: 35)], sureness: onlyLive), 'a'), isNull);
   });
 
-  test('listed when no journey is all live, when it is all live itself, or without knowing what is live', () {
-    expect(why(search.group([live, change()], sureness: (_) => 0), 'a'), isNull);
+  test('judged next to journeys not live too', () {
+    final r = why(search.group([live, change()], sureness: (_) => 0), 'a');
+    expect(r, isA<MoreChangesThanLive>());
+    expect(((r as MoreChangesThanLive).lines, r.arrival, r.changesSaved), ('60', _m(40), 1));
+  });
+
+  test('listed when it is all live itself, or without knowing what is live', () {
     expect(why(search.group([live, change()], sureness: (_) => 2), 'a'), isNull);
     expect(why(search.group([live, change()]), 'a'), isNull);
+  });
+
+  test('judged from the fewest changes up, next to the journeys still listed only', () {
+    // Two changes, there at 38, on foot 5 min: 3 less than A > B (under
+    // "show more" next to the 60), 5 less than the 60 ("a bit" asks 5).
+    final two = _it([
+      _walk(0, 1), _ride('X', 'x', 1, 12), _walk(12, 13), _ride('Y', 'y', 14, 24), //
+      _walk(24, 25), _ride('Z', 'z', 26, 36), _walk(36, 38),
+    ]);
+    final groups = search.group([live, change(), two], sureness: (_) => 0);
+    expect(why(groups, 'a'), isA<MoreChangesThanLive>());
+    expect(why(groups, 'x'), isNull, reason: 'A > B is under "show more": only the 60 judges it');
+  });
+
+  test('judged only next to journeys at least as sure', () {
+    // A then B predicted, the 60 timetable only: the 60 may not come.
+    int predicted(Leg l) => l.tripId == 'f' ? 0 : 1;
+    expect(why(search.group([live, change()], sureness: predicted), 'a'), isNull);
+    // The 60 predicted too, A then B timetable only: under "show more".
+    int surer(Leg l) => l.tripId == 'f' ? 1 : 0;
+    expect(why(search.group([live, change()], sureness: surer), 'a'), isA<MoreChangesThanLive>());
+  });
+
+  test('walking compared with the journey it loses to', () {
+    // One change, there at 35 (the change costs 9), on foot 4 min.
+    final one = _it([_walk(0, 1), _ride('A', 'a', 1, 15), _walk(15, 16), _ride('B', 'b', 18, 33), _walk(33, 35)]);
+    // The 60 there at 37, on foot 13 min: 9 more. The 70 there at 60, on
+    // foot 2 min: too late to matter.
+    final far = _it([_walk(0, 8), _ride('60', 'f', 8, 32), _walk(32, 37)]);
+    final late = _it([_walk(0, 1), _ride('70', 'd', 1, 59), _walk(59, 60)]);
+    expect(why(search.group([one, far, late], sureness: (_) => 0), 'a'), isNull);
   });
 }
 

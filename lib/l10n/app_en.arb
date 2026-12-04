@@ -260,7 +260,7 @@
   "arrivesTooEarlyReason": "Arrives over 30 min before the journey closest to your time ({time})",
   "@arrivesTooEarlyReason": {"description": "Why a journey is under 'more journeys': arriving by a time, not all live, it arrives more than 30 min before the arrival closest to that time.", "placeholders": {"time": {"type": "String"}}},
   "moreChangesThanLiveReason": "{changes, plural, =1{With {lines}, you arrive at {time} with 1 change fewer} other{With {lines}: you arrive at {time} with {changes} fewer changes}}",
-  "@moreChangesThanLiveReason": {"description": "Why a journey is under 'more journeys': a journey with every bus live has fewer changes and this one isn't worth them.", "placeholders": {"lines": {"type": "String"}, "time": {"type": "String"}, "changes": {"type": "int"}}},
+  "@moreChangesThanLiveReason": {"description": "Why a journey is under 'more journeys': another journey listed has fewer changes and this one isn't worth them.", "placeholders": {"lines": {"type": "String"}, "time": {"type": "String"}, "changes": {"type": "int"}}},
   "stopNumber": "Stop {code}",
   "@stopNumber": {"placeholders": {"code": {"type": "String"}}},
   "directions": "Directions",

@@ -426,7 +426,7 @@ Future<List<Itinerary>> checkStayingOn(
   List<Itinerary> all, {
   required LatLng to,
   String toName = '',
-  required Future<TripInfo> Function(String backendTripId) runOf,
+  required Future<TripInfo> Function(Leg ride) runOf,
   required WalkCache walks,
   required StayOnPolicy policy,
   required Duration maxWalk,
@@ -449,26 +449,28 @@ Future<List<Itinerary>> checkStayingOn(
   }
 
   final sorted = [...all]..sort((a, b) => a.end.compareTo(b.end));
-  final runIds = <String>[];
-  void want(String? id) {
-    if (id != null && !runIds.contains(id) && runIds.length < maxRuns) runIds.add(id);
+  final runIds = <String, Leg>{};
+  void want(Leg ride) {
+    final id = ride.backendTripId;
+    if (id != null && !runIds.containsKey(id) && runIds.length < maxRuns) runIds[id] = ride;
   }
 
   for (final it in sorted) {
     final rides = it.transitLegs.toList();
     for (var r = 0; r < rides.length - 1; r++) {
-      want(rides[r].backendTripId);
+      want(rides[r]);
     }
   }
   for (final it in sorted) {
     for (final (_, ride) in walkedRides(it)) {
-      want(ride.backendTripId);
+      want(ride);
     }
   }
   final runs = <String, TripInfo>{};
-  await Future.wait(runIds.map((id) async {
+  await Future.wait(runIds.entries.map((e) async {
+    final id = e.key;
     try {
-      final t = await runOf(id);
+      final t = await runOf(e.value);
       if (t.stops.isNotEmpty) runs[id] = t;
     } catch (_) {}
   }));

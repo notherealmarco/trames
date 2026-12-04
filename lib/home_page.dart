@@ -400,6 +400,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         rank: appSettings.rankPolicy,
         stayOn: appSettings.routePreference.stayOn,
         trips: backend.trips,
+        tramite: tramiteRides,
       );
   List<RouteGroup> routes = [];
 
@@ -1265,7 +1266,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     for (final leg in it.transitLegs) {
       final id = leg.tripId;
       if (id == null || tripPaths.containsKey(id) || !_loadingPaths.add(id)) continue;
-      ridePath(leg, tramite: tramite, planner: paths).then((p) {
+      ridePath(leg, tramite: tramiteRides, planner: paths).then((p) {
         if (!mounted || p.isEmpty) return;
         tripPaths[id] = p;
         tracker.refreshHeadings();

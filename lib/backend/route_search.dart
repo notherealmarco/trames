@@ -118,6 +118,7 @@ class RouteSearch {
     this.rank = kRankPolicy,
     this.stayOn = kStayOnPolicy,
     this.trips,
+    this.tramite,
     this.onLeftOut,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
@@ -136,6 +137,10 @@ class RouteSearch {
 
   /// Where runs go, for rule 2; without it nothing is put under "show more".
   final TripDetails? trips;
+
+  /// Runs as Tramite knows them, asked before [trips] for rule 2 (see
+  /// [rideRun]); without it, [trips] only.
+  final TramiteRides? tramite;
 
   /// Told of each journey [group] leaves out as not worth taking, and why
   /// (for tests and logs).
@@ -213,7 +218,7 @@ class RouteSearch {
         riding: riding,
         to: to,
         toName: toName,
-        runOf: details.trip,
+        runOf: (ride) => rideRun(ride, tramite: tramite, planner: details),
         walks: cache,
         policy: stayOn,
         maxWalk: policy.maxStayOnWalk,

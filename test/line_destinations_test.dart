@@ -375,8 +375,9 @@ void main() {
   group('lineTrip', () {
     const id = '20261204_16:16_${_p}_15514-29';
     final shape = <String, int>{};
+    var tripsAsked = 0;
 
-    Future<TramiteClient> tramite({bool knowsTrip = true, bool shape6603 = true}) async {
+    Future<TramiteClient> tramite({bool knowsTrip = true, bool shape6603 = true, bool down = false}) async {
       final t = TramiteClient(
         baseUrl: 'https://tramite.test',
         client: MockClient((req) async {
@@ -384,6 +385,8 @@ void main() {
           if (path == '/v1/sources') {
             return http.Response(jsonEncode([{'id': 'toscana', 'idPrefix': _p}]), 200);
           }
+          if (path.startsWith('/v1/trips/')) tripsAsked++;
+          if (path.startsWith('/v1/trips/') && down) return http.Response('busy', 503);
           if (path.startsWith('/v1/trips/') && knowsTrip) {
             return http.Response(jsonEncode(_trip(id, shapeId: '${_p}_6603')), 200);
           }
@@ -458,7 +461,7 @@ void main() {
 
     test('ridePath: Tramite\'s shape; the planner not asked', () async {
       final planner = _Paths();
-      final p = await ridePath(ride(id), tramite: await tramite(), planner: planner);
+      final p = await ridePath(ride(id), tramite: TramiteRides(await tramite()), planner: planner);
       expect(p, hasLength(3));
       expect(p.last.longitude, closeTo(10.4, 1e-6));
       expect(planner.asked, isEmpty);
@@ -466,17 +469,62 @@ void main() {
 
     test('ridePath: no shape, straight through the stops', () async {
       final t = await tramite(shape6603: false);
-      final p = await ridePath(ride(id), tramite: t, planner: _Paths());
+      final p = await ridePath(ride(id), tramite: TramiteRides(t), planner: _Paths());
       final stops = (await lineTrip(id, tramite: t, planner: _Planner({}), line: '5')).info.stops;
       expect(p, [for (final s in stops) s.position]);
     });
 
     test('ridePath: not known to or covered by Tramite: the planner', () async {
       final planner = _Paths();
-      expect(await ridePath(ride(id), tramite: await tramite(knowsTrip: false), planner: planner), _Paths.path);
-      expect(await ridePath(ride('20261204_16:16_it-Other_1'), tramite: await tramite(), planner: planner), _Paths.path);
+      expect(await ridePath(ride(id), tramite: TramiteRides(await tramite(knowsTrip: false)), planner: planner), _Paths.path);
+      final t = TramiteRides(await tramite());
+      expect(await ridePath(ride('20261204_16:16_it-Other_1'), tramite: t, planner: planner), _Paths.path);
       expect(planner.asked, hasLength(2));
-      expect(await ridePath(ride('20261204_16:16_it-Other_1'), tramite: await tramite()), isEmpty);
+      expect(await ridePath(ride('20261204_16:16_it-Other_1'), tramite: t), isEmpty);
+    });
+
+    // The stay-on check's runs: Tramite's where it knows the ride, as
+    // Transitous's "run" may be the vehicle's whole day.
+    test('rideRun: Tramite\'s stops and shape; the planner not asked', () async {
+      final planner = _Planner({id: _plannerTrip('Whole day')});
+      final r = await rideRun(ride(id), tramite: TramiteRides(await tramite()), planner: planner);
+      expect(r.headsign, 'PISA stazione');
+      expect(r.stops.map((s) => s.stopId), ['${_p}_137929', '${_p}_138968', '${_p}_134649']);
+      expect(r.points, hasLength(3));
+      expect(planner.asked, isEmpty);
+    });
+
+    test('rideRun: not known, not covered or no Tramite: the planner', () async {
+      final planner = _Planner({id: _plannerTrip('T'), '20261204_16:16_it-Other_1': _plannerTrip('O')});
+      expect((await rideRun(ride(id), tramite: TramiteRides(await tramite(knowsTrip: false)), planner: planner)).headsign, 'T');
+      expect((await rideRun(ride(id), tramite: TramiteRides(await tramite(down: true)), planner: planner)).headsign, 'T');
+      expect((await rideRun(ride('20261204_16:16_it-Other_1'), tramite: TramiteRides(await tramite()), planner: planner)).headsign, 'O');
+      expect((await rideRun(ride(id), planner: planner)).headsign, 'T');
+    });
+
+    test('a ride is asked to Tramite once while kept, for the check and the path', () async {
+      var now = DateTime(2026, 12, 4, 16);
+      final rides = TramiteRides(await tramite(), clock: () => now);
+      tripsAsked = 0;
+      await rideRun(ride(id), tramite: rides, planner: _Planner({}));
+      await ridePath(ride(id), tramite: rides);
+      expect(tripsAsked, 1);
+      now = now.add(const Duration(minutes: 2));
+      await ridePath(ride(id), tramite: rides);
+      expect(tripsAsked, 2, reason: 'its live times: asked again after 2 min');
+    });
+
+    test('unknown to Tramite: kept as unknown; Tramite not answering: asked again', () async {
+      final unknown = TramiteRides(await tramite(knowsTrip: false));
+      tripsAsked = 0;
+      await unknown.of(ride(id));
+      await unknown.of(ride(id));
+      expect(tripsAsked, 1);
+      final down = TramiteRides(await tramite(down: true));
+      tripsAsked = 0;
+      expect(await down.of(ride(id)), isNull);
+      expect(await down.of(ride(id)), isNull);
+      expect(tripsAsked, 2);
     });
   });
 }

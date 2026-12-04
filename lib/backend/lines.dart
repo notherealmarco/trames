@@ -347,7 +347,7 @@ Future<({TripInfo info, TramiteTrip? tramite})> lineTrip(
   required String line,
   RunHint? hint,
 }) async {
-  if (await _fromTramite(tripId, tramite: tramite, line: line, stopId: hint?.stopId) case final r?) {
+  if (await _fromTramite(tripId, tramite: tramite, line: line, stopId: hint?.stopId, lenient: true) case final r?) {
     return (info: tripInfoFromTramite(r.trip, r.path), tramite: r.trip);
   }
   try {
@@ -360,48 +360,93 @@ Future<({TripInfo info, TramiteTrip? tramite})> lineTrip(
   }
 }
 
+/// Planned rides as Tramite knows them, each kept [keep] after it was asked:
+/// the stay-on check and the journey's map ask Tramite once for a ride (its
+/// times are live, so not for long). A ride Tramite answered it doesn't
+/// know is kept as unknown as long; one it couldn't answer is asked again.
+class TramiteRides {
+  TramiteRides(this.tramite, {this.keep = const Duration(minutes: 2), DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
+
+  final TramiteClient tramite;
+  final Duration keep;
+  final DateTime Function() _clock;
+  final _rides = <String, ({DateTime at, Future<({TramiteTrip trip, List<LatLng>? path})?> ride})>{};
+
+  /// [leg]'s ride with its shape (null: none, drawn straight between the
+  /// stops); null when Tramite doesn't cover or know it.
+  Future<({TramiteTrip trip, List<LatLng>? path})?> of(Leg leg) {
+    final id = leg.backendTripId, line = leg.routeShortName;
+    if (id == null || line == null || !tramite.covers(id)) return Future.value();
+    final now = _clock();
+    if (_rides[id] case final kept? when now.difference(kept.at) < keep) return kept.ride;
+    final ride = _fromTramite(id, tramite: tramite, line: line, stopId: leg.fromStopId).catchError((Object _) {
+      _rides.remove(id); // couldn't ask: asked again next time
+      return null;
+    });
+    _rides[id] = (at: now, ride: ride);
+    return ride;
+  }
+
+  /// [leg]'s whole run, first stop to last, as the line view shows it;
+  /// null when Tramite doesn't cover or know it.
+  Future<TripInfo?> run(Leg leg) async => switch (await of(leg)) {
+        final r? => tripInfoFromTramite(r.trip, r.path),
+        null => null,
+      };
+}
+
 /// The whole path of [leg]'s ride (first stop to last), from the best
 /// source: Tramite when it covers and knows the trip (its shape, else
 /// straight between its stops), else [planner]. Transitous answers some
 /// feeds' trips (Naples, Turin, Parma, Verona, Bari, Romagna on 2026-12-04)
 /// with the vehicle's whole day as one ride: its path would be that day's.
-Future<List<LatLng>> ridePath(Leg leg, {required TramiteClient tramite, TripPaths? planner}) async {
-  final id = leg.backendTripId;
-  if (id != null && leg.routeShortName != null) {
-    if (await _fromTramite(id, tramite: tramite, line: leg.routeShortName!, stopId: leg.fromStopId) case final r?) {
-      return tripInfoFromTramite(r.trip, r.path).points;
-    }
-  }
+Future<List<LatLng>> ridePath(Leg leg, {required TramiteRides tramite, TripPaths? planner}) async {
+  if (await tramite.run(leg) case final t?) return t.points;
   return planner?.tripPath(leg) ?? const [];
 }
 
+/// [leg]'s whole run (its stops and times, its path), from the best source
+/// as [ridePath]: Tramite when it covers and knows it, else [planner]. For
+/// the stay-on check: Transitous's "run" may be the vehicle's whole day.
+Future<TripInfo> rideRun(Leg leg, {TramiteRides? tramite, required TripDetails planner}) async {
+  if (await tramite?.run(leg) case final t?) return t;
+  return planner.trip(leg.backendTripId!);
+}
+
 /// [tripId] as Tramite knows it, with its shape (null: none, drawn straight
-/// between the stops); null when Tramite doesn't cover or know it. [line]
-/// (its number) and [stopId] (a stop it calls at) let Tramite match an id
-/// of another timetable version.
+/// between the stops); null when Tramite doesn't cover or know it (or
+/// [lenient] and it can't be asked). [line] (its number) and [stopId] (a
+/// stop it calls at) let Tramite match an id of another timetable version.
 Future<({TramiteTrip trip, List<LatLng>? path})?> _fromTramite(
   String tripId, {
   required TramiteClient tramite,
   required String line,
   String? stopId,
+  bool lenient = false,
 }) async {
   final prefix = tramite.prefixOf(tripId);
   if (prefix == null) return null;
+  final TramiteTrip? t;
   try {
     final single = showsTripNumber(tripId);
-    final t = await tramite.trip(tripId,
+    t = await tramite.trip(tripId,
         lineId: single ? null : TramiteClient.lineId(prefix, line), stopId: tramite.covers(stopId) ? stopId : null);
-    if (t == null || t.stops.length < 2) return null;
-    List<LatLng>? path;
-    if (t.shapeId case final s?) {
-      try {
-        path = await tramite.shape(s);
-      } catch (_) {
-        // no path: straight between the stops
-      }
-    }
-    return (trip: t, path: path);
+  } on TramiteException catch (e) {
+    if (e.status == 404 || lenient) return null; // not known to Tramite
+    rethrow;
   } catch (_) {
-    return null; // not known to Tramite
+    if (lenient) return null;
+    rethrow;
   }
+  if (t == null || t.stops.length < 2) return null;
+  List<LatLng>? path;
+  if (t.shapeId case final s?) {
+    try {
+      path = await tramite.shape(s);
+    } catch (_) {
+      // no path: straight between the stops
+    }
+  }
+  return (trip: t, path: path);
 }

@@ -159,7 +159,7 @@ void main() {
     Future<List<Itinerary>> check(List<Itinerary> all) => checkStayingOn(
           all,
           to: dest,
-          runOf: (id) async => id == 'run64' ? _info() : throw Exception('unknown run'),
+          runOf: (ride) async => ride.backendTripId == 'run64' ? _info() : throw Exception('unknown run'),
           walks: WalkCache(_MeterWalks()),
           policy: kStayOnPolicy,
           maxWalk: const Duration(minutes: 12),

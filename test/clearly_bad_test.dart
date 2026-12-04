@@ -83,7 +83,7 @@ void main() {
     Future<List<Itinerary>> check(List<Itinerary> all, {StayOnPolicy policy = const StayOnPolicy(share: 0.25)}) =>
         checkStayingOn(all,
             to: _dest,
-            runOf: _Runs().trip,
+            runOf: (ride) => _Runs().trip(ride.backendTripId!),
             walks: WalkCache(_MeterWalks()),
             policy: policy,
             maxWalk: const Duration(minutes: 12),

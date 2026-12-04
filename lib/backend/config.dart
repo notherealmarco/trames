@@ -49,6 +49,10 @@ Future<bool> checkTramite(String url) => tramite.checkServer(url);
 /// stops, trips and lines it covers. The settings page can point it elsewhere ([useServers]).
 final TramiteClient tramite = TramiteClient(baseUrl: kTramiteUrl);
 
+/// Planned rides as [tramite] knows them, kept a short while: the stay-on
+/// check and the journey's map share them.
+final TramiteRides tramiteRides = TramiteRides(tramite);
+
 /// The app's one subscription stream to Tramite.
 final LiveConnection live = LiveConnection(tramite);
 

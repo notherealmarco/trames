@@ -636,8 +636,15 @@ class Departure {
     this.routeColor,
     this.routeTextColor,
     this.occupancy,
+    this.lineId,
+    this.destinationId,
   });
   final DateTime time;
+
+  /// Its line and where its trip ends, as Tramite groups them (see
+  /// [LineInfo]); null from other sources or an older Tramite.
+  final String? lineId;
+  final String? destinationId;
 
   /// How crowded its bus is now, when the feed says (live buses only).
   final Occupancy? occupancy;
@@ -669,7 +676,9 @@ class Departure {
       stopId: stopId,
       routeColor: routeColor,
       routeTextColor: routeTextColor,
-      occupancy: occupancy);
+      occupancy: occupancy,
+      lineId: lineId,
+      destinationId: destinationId);
   final bool realtime;
   final int? delaySeconds;
   final String? tripId;
@@ -711,9 +720,16 @@ class Vehicle {
     this.mode = 'BUS',
     this.occupancy,
     this.gpsPosition,
+    this.lineId,
+    this.destinationId,
   });
 
   final String id;
+
+  /// Its line and where its trip ends, as Tramite groups them (see
+  /// [LineInfo]); null from other sources or an older Tramite.
+  final String? lineId;
+  final String? destinationId;
 
   /// How crowded it is now, when the feed says.
   final Occupancy? occupancy;

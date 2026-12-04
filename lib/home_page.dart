@@ -202,6 +202,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// The trip shown in the line view, for its times at each stop.
   late final LiveTopics _lineTripTopics = LiveTopics(live);
 
+  /// The trips of the buses going the open line's way (see
+  /// [_followWayBuses]).
+  late final LiveTopics _lineBusTopics = LiveTopics(live);
+
   /// Follows the line view's trip [id] through Tramite, when it covers it:
   /// the stop list shows Tramite's times. An id the planner gave (a tapped
   /// departure) is found by its line and the stop it was seen at.
@@ -1100,9 +1104,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         _backStack.add(() => _setDestination(dest));
       case _View.line:
         final l = line!;
-        final name = l.name, mode = l.mode, tripId = l.tripId, lineId = l.lineId;
+        final name = l.name, mode = l.mode, tripId = l.tripId, lineId = l.lineId, dest = l.destinationId;
+        final picked = l.info == null ? null : {...l.selected};
         final hint = tripId == null ? null : l.runHints[tripId];
-        _backStack.add(() => _openLine(name: name, mode: mode, tripId: tripId, lineId: lineId, hint: hint));
+        _backStack.add(() => _openLine(
+            name: name, mode: mode, tripId: tripId, lineId: lineId, destinationId: dest, destinations: picked, hint: hint));
     }
   }
 
@@ -1295,19 +1301,33 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   // ---------- line view ----------
 
 
-  /// Opens the line view for [name]. [tripId] (a tapped departure, in
-  /// Transitous form) picks the direction to show; otherwise the first
-  /// direction with a live bus. [lineId] is the line in Tramite (e.g.
-  /// "it-Lazio-Rome_85"), known from line search; else derived from [tripId].
-  /// Without Tramite for the line: its route only, no live buses.
-  Future<void> _openLine({required String name, required String mode, String? tripId, String? lineId, RunHint? hint}) async {
+  /// Opens the line view for [name]. [tripId] (a tapped departure or bus,
+  /// in Transitous form) is the trip to show; otherwise a bus going to the
+  /// destinations picked. [lineId] is the line in Tramite (e.g.
+  /// "it-Toscana-AT_5@1324"), from the bus, departure or search tapped;
+  /// else the one Tramite's view of [tripId] names. [destinationId] is
+  /// where the tapped one goes: with its limitate, what the map shows,
+  /// unless [destinations] says. Without Tramite for the line: its route only,
+  /// no live buses.
+  Future<void> _openLine({
+    required String name,
+    required String mode,
+    String? tripId,
+    String? lineId,
+    String? destinationId,
+    Set<String>? destinations,
+    RunHint? hint,
+  }) async {
     final trips = backend.trips;
     if (trips == null) return;
     _leaving(_View.line);
     HapticFeedback.selectionClick();
     if (selected != null) _deselect();
     if (to != null) _clearDestination();
-    final state = LineState(name, mode)..tripId = tripId;
+    final state = LineState(name, mode)
+      ..tripId = tripId
+      ..lineId = lineId
+      ..destinationId = destinationId;
     if (tripId != null && hint != null) state.runHints[tripId] = hint;
     setState(() {
       line = state;
@@ -1321,15 +1341,33 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // Rides told apart by number (trains): that one ride, not every vehicle
     // of a "line" like REG (see kTripNumberFeeds).
     if (showsTripNumber(tripId)) return;
-
-    final prefix = lineId == null ? tramite.prefixOf(tripId) : null;
-    final id = state.lineId = lineId ?? (prefix == null ? null : TramiteClient.lineId(prefix, name));
-    if (id == null) {
-      if (tripId == null) setState(() => state.error = context.l10n.errorNoLiveBusesForLine);
-      return;
+    if (lineId != null) {
+      _startLine(state, selected: destinations);
+    } else if (tripId == null) {
+      setState(() => state.error = context.l10n.errorNoLiveBusesForLine);
     }
-    // The line's buses, pushed: drawn, and one trip per direction for the
-    // direction switch (the first one shown if no departure picked one).
+    // Else the line is the one Tramite's view of the trip names, when it
+    // has it (see [_lineFromTrip]).
+  }
+
+  /// The line of the trip shown first, when the view was opened without
+  /// one: the one Tramite names ([seen]), else (an older Tramite, or a
+  /// trip it doesn't know) every route with that number, as before.
+  void _lineFromTrip(LineState state, TramiteTrip? seen) {
+    if (state.lineId != null || showsTripNumber(state.tripId)) return;
+    final prefix = tramite.prefixOf(state.tripId);
+    if (prefix == null) return;
+    state.lineId = seen?.lineId ?? TramiteClient.lineId(prefix, state.name);
+    state.destinationId ??= seen?.destinationId;
+    _startLine(state);
+  }
+
+  /// Follows the open line's buses (pushed) and asks Tramite for its
+  /// destinations: the view shows one way of the line, [selected] (else
+  /// the tapped trip's, or the busiest). Without destinations (a Tramite
+  /// that doesn't group lines), the line goes by GTFS direction as before.
+  void _startLine(LineState state, {Set<String>? selected}) {
+    final id = state.lineId!;
     _lineTopics.sync({
       TramiteClient.lineTopic(id): (data) {
         if (!mounted || line != state) return;
@@ -1342,21 +1380,210 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           if (stop != null) state.runHints[t] = (stopId: stop, at: DateTime.now());
         }
         _showLineBuses();
-        if (state.tripId == null) {
-          final first = state.directions.values.firstOrNull;
-          if (first != null) {
-            _loadLineTrip(first);
-          } else {
-            setState(() => state.error = context.l10n.errorNoBusRunning(name));
-          }
-        } else {
-          setState(() {});
-        }
+        _followWayBuses(state);
+        _settleLineTrip(state, busesHeard: true);
+        setState(() {});
         _drawApproach();
       },
     });
+    () async {
+      LineInfo? info;
+      try {
+        info = await tramite.line(id);
+      } catch (_) {
+        // not grouped by this Tramite: by direction
+      }
+      if (!mounted || line != state) return;
+      if (info == null || info.destinations.isEmpty) {
+        setState(() => state.byDirection = true);
+      } else {
+        final known = {...?selected?.where((d) => info!.destination(d) != null)};
+        setState(() {
+          state.info = info;
+          // A trip the planner gave: where it goes, by its last stop.
+          if (state.trip case final t? when state.destinationId == null) {
+            state.destinationId = destinationOfTrip(info!, t)?.id;
+          }
+          state.selected = known.isNotEmpty ? known : initialSelection(info!, state.destinationId);
+        });
+        _loadLinePaths(state);
+        _followWayBuses(state);
+      }
+      _showLineBuses();
+      _settleLineTrip(state);
+      _drawLine();
+    }();
   }
 
+  /// Follows, through Tramite, the trip of every bus going the way shown:
+  /// each stop's time is when the first of them gets there (see
+  /// [earliestArrivals]).
+  void _followWayBuses(LineState state) {
+    if (state.info == null) {
+      _lineBusTopics.clear();
+      return;
+    }
+    final ids = {
+      for (final b in state.buses)
+        if (b.vehicle.destinationId case final d? when state.selected.contains(d)) ?b.vehicle.backendTripId,
+    }.take(_maxWayBuses).toSet();
+    state.busTrips.removeWhere((id, _) => !ids.contains(id));
+    _lineBusTopics.sync({
+      for (final id in ids)
+        TramiteClient.tripTopic(id): (data) {
+          if (!mounted || line != state) return;
+          final t = TramiteClient.parseTrip(data);
+          setState(() {
+            if (t == null) {
+              state.busTrips.remove(id);
+            } else {
+              state.busTrips[id] = t;
+            }
+          });
+        },
+    });
+  }
+
+  /// Buses of the shown way followed at most (a Tramite stream takes 200
+  /// topics).
+  static const _maxWayBuses = 40;
+
+  /// The stop list of the line view. Of a way: the tapped trip's stops
+  /// when it goes to the way's main destination (and could be loaded),
+  /// else the main destination's usual trip. By direction: the first
+  /// direction's bus ([busesHeard]: none running is an error).
+  void _settleLineTrip(LineState state, {bool busesHeard = false}) {
+    if (line != state) return;
+    if (state.byDirection) {
+      if (state.tripId != null || state.trip != null) return;
+      final first = state.directions.values.firstOrNull;
+      if (first != null) {
+        _loadLineTrip(first);
+      } else if (busesHeard) {
+        setState(() => state.error = context.l10n.errorNoBusRunning(state.label));
+      }
+      return;
+    }
+    final info = state.info;
+    final main = state.way?.main;
+    if (info == null || main == null) return; // its destinations not known yet
+    final tapped = state.tripId != null &&
+        state.usualId == null &&
+        state.error == null &&
+        (state.destinationId == null || state.destinationId == main.id);
+    if (tapped || state.usualId == main.id) return;
+    _showUsualTrip(state, info, main);
+  }
+
+  /// [d]'s usual trip as the line view's stop list: its stops and path; the
+  /// times are its buses' (see [LineState.stops]).
+  Future<void> _showUsualTrip(LineState state, LineInfo info, DestinationInfo d) async {
+    setState(() {
+      state.usualId = d.id;
+      state.trip = null;
+      state.error = null;
+    });
+    if (d.stops.length < 2) {
+      setState(() => state.error = context.l10n.errorNoBusRunning(state.label));
+      return;
+    }
+    final path = await _destinationPath(d);
+    if (!mounted || line != state || state.usualId != d.id) return;
+    final t = usualTrip(info, d, path);
+    setState(() => state.trip = t);
+    _showLineBuses();
+    _drawLine();
+    _fitTo(t.points);
+  }
+
+  /// The path of [d]'s usual trip, null when Tramite has none.
+  Future<List<LatLng>?> _destinationPath(DestinationInfo d) async {
+    final id = d.shapeId;
+    if (id == null) return null;
+    try {
+      return await tramite.shape(id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The paths of the open line's picked destinations, drawn as they come.
+  void _loadLinePaths(LineState state) {
+    for (final d in state.info?.destinations ?? const <DestinationInfo>[]) {
+      if (!state.selected.contains(d.id) || state.paths.containsKey(d.id)) continue;
+      _destinationPath(d).then((p) {
+        if (p == null || !mounted || line != state) return;
+        state.paths[d.id] = p;
+        _drawLine();
+      });
+    }
+  }
+
+  /// The open line shows [picked]: a way's main destination and the
+  /// limitate kept of it. Another way: its main destination's usual trip,
+  /// and its buses; the tapped trip, on the way left, is let go. The same
+  /// way: the limitate left out (or taken back) only change the buses
+  /// shown and the times.
+  void _selectDestinations(Set<String> picked) {
+    final state = line;
+    final info = state?.info;
+    if (state == null || info == null || picked.isEmpty || setEquals(picked, state.selected)) return;
+    HapticFeedback.selectionClick();
+    if (selectedWay(info, picked)?.main.id == state.way?.main.id) {
+      setState(() => state.selected = picked);
+      _loadLinePaths(state);
+      _followWayBuses(state);
+      _showLineBuses();
+      _drawLine();
+      return;
+    }
+    setState(() {
+      state.selected = picked;
+      state.tripId = null;
+      state.live = null;
+      state.destinationId = null;
+      state.trip = null;
+      state.usualId = null;
+      state.error = null;
+      state.busTrips.clear();
+    });
+    _lineTripTopics.clear();
+    _loadLinePaths(state);
+    _followWayBuses(state);
+    _settleLineTrip(state);
+    _showLineBuses();
+    _drawLine();
+  }
+
+  /// What the open line's switch button does: with two ways, from one to
+  /// the other; with more, the panel to pick one; by direction, to the
+  /// other one's bus. Null: no button.
+  VoidCallback? _lineSwitch(LineState state) {
+    final info = state.info;
+    if (info != null) {
+      return switch (destinationSwitch(info)) {
+        DestinationSwitch.none => null,
+        DestinationSwitch.toggle => () => _selectDestinations(toggledWay(info, state.selected)),
+        DestinationSwitch.panel => () => showDestinationsPanel(
+              context,
+              line: info,
+              selected: state.selected,
+              buses: busesByDestination([for (final b in state.buses) b.vehicle]),
+              color: hexColor(state.colors.color),
+              onChanged: (picked) {
+                if (line == state) _selectDestinations(picked);
+              },
+            ),
+      };
+    }
+    if (!state.byDirection) return null;
+    final other = _otherDirection();
+    return other == null ? null : () => _loadLineTrip(other);
+  }
+
+  /// Loads the trip [id] (tapped, or by direction a bus's) as the line
+  /// view's stop list; of a way, the main destination's usual trip takes
+  /// its place when it goes elsewhere (see [_settleLineTrip]).
   Future<void> _loadLineTrip(String id) async {
     final state = line;
     final trips = backend.trips;
@@ -1366,33 +1593,28 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       state.trip = null;
       state.live = null;
       state.error = null;
+      state.usualId = null;
     });
     _followLineTrip(state, id);
     _showLineBuses();
     try {
-      final t = await _tripOrSameRun(trips, id, state);
-      if (line != state) return;
-      setState(() => state.trip = t);
+      final r = await lineTrip(id, tramite: tramite, planner: trips, line: state.name, hint: state.runHints[id]);
+      if (line != state || state.tripId != id) return;
+      setState(() {
+        state.live ??= r.tramite;
+        if (r.tramite?.destinationId case final d?) state.destinationId = d;
+        if (state.usualId == null) state.trip = r.info;
+      });
+      _lineFromTrip(state, r.tramite);
+      _settleLineTrip(state);
       _showLineBuses();
       _drawLine();
-      _fitTo(t.points);
+      if (state.usualId == null) _fitTo(r.info.points);
     } catch (e) {
-      if (line == state) setState(() => state.error = context.l10n.errorLoadLine('$e'));
-    }
-  }
-
-  /// The trip from the planner; if it doesn't know the id (it came from
-  /// Tramite, whose timetable can be a newer version), the same run under
-  /// the planner's id, found where the hint says it passes.
-  Future<TripInfo> _tripOrSameRun(TripDetails trips, String id, LineState state) async {
-    try {
-      return await trips.trip(id);
-    } catch (_) {
-      final hint = state.runHints[id];
-      if (hint == null) rethrow;
-      final same = await trips.sameRun(id, stopId: hint.stopId, at: hint.at, line: state.name);
-      if (same == null || same == id) rethrow;
-      return trips.trip(same);
+      if (line != state || state.tripId != id) return;
+      _lineFromTrip(state, null);
+      if (state.usualId == null) setState(() => state.error = context.l10n.errorLoadLine('$e'));
+      _settleLineTrip(state);
     }
   }
 
@@ -1408,6 +1630,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       name: name,
       mode: v.mode,
       tripId: v.backendTripId,
+      lineId: v.lineId,
+      destinationId: v.destinationId,
       hint: stop == null ? null : (stopId: stop, at: DateTime.now()),
     );
   }
@@ -1509,24 +1733,29 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _setOrigin(here != null ? _myLocation(here!) : _noOrigin);
   }
 
-  /// The open line's buses going the shown trip's way (the direction
-  /// switch shows the others). Its direction: the loaded trip's, else that
-  /// of the bus running it; unknown, every bus.
+  /// The open line's buses on the map: those going to the destinations
+  /// picked (see [showsLineBus]). Until its destinations are known, and for
+  /// a line by direction, those going the shown trip's way: its direction
+  /// is the loaded trip's, else that of the bus running it; unknown, every
+  /// bus.
   void _showLineBuses() {
     final state = line;
     if (state == null) return;
     final dir = state.trip?.directionId ??
         state.buses.where((b) => b.vehicle.backendTripId == state.tripId).firstOrNull?.vehicle.directionId;
+    bool shows(Vehicle v) => state.info != null
+        ? showsLineBus(v, state.selected, state.tripId)
+        : dir == null || v.directionId == null || v.directionId == dir || v.backendTripId == state.tripId;
     tracker.show({
       for (final b in state.buses)
-        if (dir == null || b.vehicle.directionId == null || b.vehicle.directionId == dir || b.vehicle.backendTripId == state.tripId)
-          b.vehicle.tripId ?? b.vehicle.id: (vehicle: b.vehicle, color: state.colors.color),
+        if (shows(b.vehicle)) b.vehicle.tripId ?? b.vehicle.id: (vehicle: b.vehicle, color: state.colors.color),
     });
     tracker.refreshHeadings(); // the shown trip's path may be new
     _drawApproach();
   }
 
-  /// Trip id of the other direction, if a live bus is running it.
+  /// Trip id of the other direction, if a live bus is running it (a line
+  /// by direction).
   String? _otherDirection() {
     final state = line;
     final dir = state?.trip?.directionId;
@@ -1539,28 +1768,36 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     setState(() => line = null);
     _lineTopics.clear();
     _lineTripTopics.clear();
+    _lineBusTopics.clear();
     tracker.clear();
     _drawLine();
     _drawNearbyStops();
     _refreshArea();
   }
 
+  /// The line view's map: the shown trip's path and stops, over the paths
+  /// of the other destinations picked (lighter).
   Future<void> _drawLine() async {
     if (!styleReady) return;
-    final t = line?.trip;
-    final color = line?.colors.color;
+    final l = line;
+    final t = l?.trip;
+    final color = l?.colors.color;
+    Map<String, dynamic> path(List<LatLng> points, {required bool shown}) => {
+          'type': 'Feature',
+          'geometry': {
+            'type': 'LineString',
+            'coordinates': [for (final p in points) [p.longitude, p.latitude]],
+          },
+          'properties': {'color': color, 'width': shown ? 5 : 4, 'opacity': shown ? 1 : 0.4},
+        };
     await map!.setGeoJsonSource(
         'line',
         _collection([
-          if (t != null)
-            {
-              'type': 'Feature',
-              'geometry': {
-                'type': 'LineString',
-                'coordinates': [for (final p in t.points) [p.longitude, p.latitude]],
-              },
-              'properties': {'color': color},
-            },
+          if (l != null)
+            for (final d in l.info?.destinations ?? const <DestinationInfo>[])
+              if (l.selected.contains(d.id) && (t == null || d.id != l.destinationId))
+                if (l.paths[d.id] case final p? when p.length >= 2) path(p, shown: false),
+          if (t != null) path(t.points, shown: true),
         ]));
     await map!.setGeoJsonSource(
         'line-stops',
@@ -1677,7 +1914,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         belowLayerId: 'route-casing', enableInteraction: false);
     // Line view: the whole route and its stops (names when zoomed in).
     await m.addLineLayer('line', 'line-path',
-        const LineLayerProperties(lineColor: ['get', 'color'], lineWidth: 5, lineCap: 'round', lineJoin: 'round'),
+        const LineLayerProperties(
+            lineColor: ['get', 'color'],
+            lineWidth: ['get', 'width'],
+            lineOpacity: ['get', 'opacity'],
+            lineCap: 'round',
+            lineJoin: 'round'),
         belowLayerId: 'approach-line', enableInteraction: false);
     await m.addCircleLayer('line-stops', 'line-stops-circle',
         const CircleLayerProperties(
@@ -2295,6 +2537,40 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     ];
   }
 
+  /// The line search on a Tramite that doesn't group lines: the lines
+  /// numbered [q] with buses running right now, one per source of
+  /// [sources], nearest to [center] first.
+  Future<void> _searchLinesByNumber(
+      M3ESearchController c, String q, LatLng center, List<String> sources, List<Widget> items) async {
+    final l = context.l10n;
+    final found = await Future.wait([
+      for (final p in sources)
+        // A friendly name ("MA") finds its line ("MEA").
+        if (TramiteClient.lineId(p, lineOverrides.lineOfFriendlyName(p, q) ?? q) case final id)
+          tramite.lineVehicles(id).then((buses) => (id: id, buses: buses))
+            .catchError((Object _) => (id: '', buses: <({Vehicle vehicle, String? color})>[])),
+    ]);
+    if (c.text.trim() != q) return;
+    double nearest(List<({Vehicle vehicle, String? color})> buses) =>
+        buses.map((b) => distanceMeters(b.vehicle.position, center)).reduce(math.min);
+    final lines = found.where((f) => f.buses.isNotEmpty).toList()
+      ..sort((a, b) => nearest(a.buses).compareTo(nearest(b.buses)));
+    for (final (:id, :buses) in lines) {
+      final first = buses.first.vehicle;
+      final name = first.routeShortName ?? q;
+      final colors = lineColors(mode: first.mode, line: name, id: id, color: buses.first.color);
+      items.add(ListTile(
+        leading: LinePill.of(line: lineName(name, id: id), mode: first.mode, colors: colors),
+        title: Text(l.lineName(lineName(name, id: id))),
+        subtitle: Text(l.busesLive(buses.length)),
+        onTap: () {
+          c.closeView('');
+          _openLine(name: name, mode: first.mode, lineId: id);
+        },
+      ));
+    }
+  }
+
   /// [fromSearchBar]: the destination field while it is the single search
   /// bar (see [_placeTile]).
   Future<Iterable<Widget>> _suggestions(M3ESearchController c, {required bool isFrom, bool fromSearchBar = false}) async {
@@ -2327,10 +2603,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
     await Future<void>.delayed(const Duration(milliseconds: 250));
     if (c.text.trim() != q) return items; // a newer query is on its way
-    // A line with buses running right now ("492", "n6"): open the line
-    // view. Asked to Tramite, exact number, for each source whose area
-    // holds the map's centre (the city on screen; others' "11" aren't
-    // shown, nor woken up), nearest first.
+    // A line ("492", "n6", a friendly name like "MA"): one row per
+    // destination of each line with that number with a stop near the map's
+    // centre (the city on screen; others' "11" aren't shown), nearest line
+    // first. A Tramite that doesn't group lines: the lines with buses
+    // running right now, by number, per source whose area holds the centre.
     final center = map?.cameraPosition?.target ?? here ?? _fallback.position;
     // A ride number ("12633"): today's trains with it, wherever the map
     // is (asked alongside the line, shown after it).
@@ -2339,31 +2616,49 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         : null;
     final sources = tramite.prefixesAt(center);
     if (!isFrom && q.length <= 6 && !q.contains(' ') && backend.trips != null && sources.isNotEmpty) {
-      final found = await Future.wait([
-        for (final p in sources)
-          // A friendly name ("MA") finds its line ("MEA").
-          if (TramiteClient.lineId(p, lineOverrides.lineOfFriendlyName(p, q) ?? q) case final id)
-            tramite.lineVehicles(id).then((buses) => (id: id, buses: buses))
-              .catchError((Object _) => (id: '', buses: <({Vehicle vehicle, String? color})>[])),
-      ]);
+      List<LineInfo>? near;
+      try {
+        near = await tramite.linesNear(q, center);
+      } on TramiteException catch (e) {
+        near = e.status == 404 ? null : const [];
+      } catch (_) {
+        near = const [];
+      }
       if (c.text.trim() != q) return items;
-      double nearest(List<({Vehicle vehicle, String? color})> buses) =>
-          buses.map((b) => distanceMeters(b.vehicle.position, center)).reduce(math.min);
-      final lines = found.where((f) => f.buses.isNotEmpty).toList()
-        ..sort((a, b) => nearest(a.buses).compareTo(nearest(b.buses)));
-      for (final (:id, :buses) in lines) {
-        final first = buses.first.vehicle;
-        final name = first.routeShortName ?? q;
-        final colors = lineColors(mode: first.mode, line: name, id: id, color: buses.first.color);
-        items.add(ListTile(
-          leading: LinePill.of(line: lineName(name, id: id), mode: first.mode, colors: colors),
-          title: Text(l.lineName(lineName(name, id: id))),
-          subtitle: Text(l.busesLive(buses.length)),
-          onTap: () {
-            c.closeView('');
-            _openLine(name: name, mode: first.mode, lineId: id);
-          },
-        ));
+      if (near != null) {
+        // Each line's buses, to count them by destination.
+        final buses = {
+          for (final f in await Future.wait([
+            for (final l in near)
+              if (l.vehicles > 0)
+                tramite
+                    .lineVehicles(l.lineId)
+                    .then((b) => (id: l.lineId, buses: [for (final v in b) v.vehicle]))
+                    .catchError((Object _) => (id: l.lineId, buses: <Vehicle>[])),
+          ]))
+            f.id: f.buses,
+        };
+        if (c.text.trim() != q) return items;
+        for (final (line: info, :destination, buses: count) in lineSearchRows(near, buses)) {
+          final name = lineName(info.number, id: info.lineId);
+          items.add(ListTile(
+            leading: LinePill.of(line: name, mode: info.mode, colors: info.colors),
+            title: Text(l.lineToward(name, titleCase(destination.name))),
+            subtitle: Text(count > 0 ? l.busesLive(count) : l.noBusLive),
+            onTap: () {
+              c.closeView('');
+              _openLine(
+                name: info.number,
+                mode: info.mode,
+                lineId: info.lineId,
+                destinationId: destination.id,
+                destinations: info.withAlong(destination.id),
+              );
+            },
+          ));
+        }
+      } else {
+        await _searchLinesByNumber(c, q, center, sources, items);
       }
     }
     if (byNumber != null) {
@@ -2736,9 +3031,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         liveBuses: _lineTopics.topics.isEmpty ? null : tracker.buses.length,
         certainty: l.live?.certainty ?? _trackedCertainty(l.trip?.realtime ?? false, MotisClient.rawTripId(l.tripId)),
         onBack: _goBack,
-        onSwitchDirection: _otherDirection() == null ? null : () => _loadLineTrip(_otherDirection()!),
+        onSwitchDirection: _lineSwitch(l),
+        switchOpensPanel: l.info != null && destinationSwitch(l.info!) == DestinationSwitch.panel,
         onStopTap: _openLineStop,
-        bus: tracker.buses[MotisClient.rawTripId(l.tripId)]?.vehicle,
+        // The tapped trip's bus, placed by its own stop sequence when its
+        // trip is the stop list.
+        bus: l.usualId == null ? tracker.buses[MotisClient.rawTripId(l.tripId)]?.vehicle : null,
         others: [for (final b in tracker.buses.values) b.vehicle],
       );
     }
@@ -2888,6 +3186,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   name: list[i].line,
                   mode: list[i].mode,
                   tripId: d.backendTripId,
+                  lineId: d.lineId,
+                  destinationId: d.destinationId,
                   hint: d.stopId == null ? null : (stopId: d.stopId!, at: d.time),
                 );
               },

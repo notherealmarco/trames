@@ -240,6 +240,40 @@ class TramiteClient {
     return [for (final j in list.cast<Map<String, dynamic>>()) parseVehicle(j)];
   }
 
+  /// The lines numbered (or friendly-named) [number] with a stop within
+  /// [within] m of [near], nearest first, with their destinations (line
+  /// search). Throws [TramiteException] 404 on a Tramite without lines.
+  Future<List<LineInfo>> linesNear(String number, LatLng near, {int within = 5000}) async {
+    final q = Uri(queryParameters: {
+      'number': number,
+      'near': '${near.latitude.toStringAsFixed(5)},${near.longitude.toStringAsFixed(5)}',
+      'within': '$within',
+    }).query;
+    final list = await _get('/v1/lines?$q') as List;
+    return [for (final j in list.cast<Map<String, dynamic>>()) LineInfo.parse(j)];
+  }
+
+  /// A line with its destinations and the stops of each one's usual trip
+  /// (line view). Throws [TramiteException] 404 for a number that is
+  /// several lines, or on a Tramite without lines.
+  Future<LineInfo> line(String lineId) async =>
+      LineInfo.parse(await _get('/v1/lines/${Uri.encodeComponent(lineId)}') as Map<String, dynamic>);
+
+  /// Paths already asked for: a shape stays the same for a timetable
+  /// version, so once is enough.
+  final _shapes = <String, Future<List<LatLng>>>{};
+
+  /// A trip's path ([TramiteTrip.shapeId], [DestinationInfo.shapeId]).
+  Future<List<LatLng>> shape(String shapeId) => _shapes[shapeId] ??= () async {
+        try {
+          final j = await _get('/v1/shapes/${Uri.encodeComponent(shapeId)}') as Map<String, dynamic>;
+          return decodePolyline(j['points'] as String, precision: j['precision'] as int? ?? 6);
+        } catch (_) {
+          _shapes.remove(shapeId); // asked again next time
+          rethrow;
+        }
+      }();
+
   // ---- parsing ----
 
   static DateTime _time(String s) => DateTime.parse(s).toLocal();
@@ -277,6 +311,8 @@ class TramiteClient {
         mode: mode,
         occupancy: Occupancy.parse(j['occupancyStatus']),
         gpsPosition: _gps(j),
+        lineId: j['lineId'] as String?,
+        destinationId: j['destinationId'] as String?,
       ),
       color: lineColors(
               mode: mode,
@@ -353,6 +389,8 @@ class TramiteClient {
       routeColor: s['routeColor'] as String?,
       routeTextColor: s['routeTextColor'] as String?,
       occupancy: Occupancy.parse(v?['occupancyStatus']),
+      lineId: s['lineId'] as String?,
+      destinationId: s['destinationId'] as String?,
     );
     return TramiteRow(
       item: (line: line, mode: modeOfRouteType(s['routeType'] as int?), headsign: s['headsign'] as String? ?? '', departure: departure),
@@ -401,6 +439,8 @@ class TramiteClient {
         stopId: stops.where((s) => s.sequence == seq).firstOrNull?.stopId,
         occupancy: Occupancy.parse(v['occupancyStatus']),
         gpsPosition: _gps(v),
+        lineId: data['lineId'] as String?,
+        destinationId: data['destinationId'] as String?,
       );
     }
     final mode = modeOfRouteType(data['routeType'] as int?);
@@ -421,6 +461,14 @@ class TramiteClient {
       bus: bus,
       busSequence: seq,
       started: v?['started'] as bool?,
+      routeShortName: data['routeShortName'] as String?,
+      headsign: switch (data['headsign']) { final String h when h.isNotEmpty => h, _ => null },
+      directionId: data['directionId'] as int?,
+      routeColor: data['routeColor'] as String?,
+      routeTextColor: data['routeTextColor'] as String?,
+      lineId: data['lineId'] as String?,
+      destinationId: data['destinationId'] as String?,
+      shapeId: data['shapeId'] as String?,
     );
   }
 
@@ -564,7 +612,29 @@ class TramiteTrip {
     this.started,
     this.mode = 'BUS',
     this.color,
+    this.routeShortName,
+    this.headsign,
+    this.directionId,
+    this.routeColor,
+    this.routeTextColor,
+    this.lineId,
+    this.destinationId,
+    this.shapeId,
   });
+
+  /// The line's number as the feed has it ([line] may add a train number),
+  /// where the trip goes, its GTFS direction and colours.
+  final String? routeShortName;
+  final String? headsign;
+  final int? directionId;
+  final String? routeColor;
+  final String? routeTextColor;
+
+  /// Its line and destination as Tramite groups them (see [LineInfo]), and
+  /// its path ([TramiteClient.shape]); null from an older Tramite.
+  final String? lineId;
+  final String? destinationId;
+  final String? shapeId;
 
   /// Raw GTFS trip_id, and the id in Transitous form.
   final String? tripId;

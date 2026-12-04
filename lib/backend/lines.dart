@@ -347,27 +347,8 @@ Future<({TripInfo info, TramiteTrip? tramite})> lineTrip(
   required String line,
   RunHint? hint,
 }) async {
-  final prefix = tramite.prefixOf(tripId);
-  if (prefix != null) {
-    try {
-      final single = showsTripNumber(tripId);
-      final stop = hint?.stopId;
-      final t = await tramite.trip(tripId,
-          lineId: single ? null : TramiteClient.lineId(prefix, line), stopId: tramite.covers(stop) ? stop : null);
-      if (t != null && t.stops.length >= 2) {
-        List<LatLng>? path;
-        if (t.shapeId case final s?) {
-          try {
-            path = await tramite.shape(s);
-          } catch (_) {
-            // no path: straight between the stops
-          }
-        }
-        return (info: tripInfoFromTramite(t, path), tramite: t);
-      }
-    } catch (_) {
-      // not known to Tramite: the planner's
-    }
+  if (await _fromTramite(tripId, tramite: tramite, line: line, stopId: hint?.stopId) case final r?) {
+    return (info: tripInfoFromTramite(r.trip, r.path), tramite: r.trip);
   }
   try {
     return (info: await planner.trip(tripId), tramite: null);
@@ -376,5 +357,51 @@ Future<({TripInfo info, TramiteTrip? tramite})> lineTrip(
     final same = await planner.sameRun(tripId, stopId: hint.stopId, at: hint.at, line: line);
     if (same == null || same == tripId) rethrow;
     return (info: await planner.trip(same), tramite: null);
+  }
+}
+
+/// The whole path of [leg]'s ride (first stop to last), from the best
+/// source: Tramite when it covers and knows the trip (its shape, else
+/// straight between its stops), else [planner]. Transitous answers some
+/// feeds' trips (Naples, Turin, Parma, Verona, Bari, Romagna on 2026-12-04)
+/// with the vehicle's whole day as one ride: its path would be that day's.
+Future<List<LatLng>> ridePath(Leg leg, {required TramiteClient tramite, TripPaths? planner}) async {
+  final id = leg.backendTripId;
+  if (id != null && leg.routeShortName != null) {
+    if (await _fromTramite(id, tramite: tramite, line: leg.routeShortName!, stopId: leg.fromStopId) case final r?) {
+      return tripInfoFromTramite(r.trip, r.path).points;
+    }
+  }
+  return planner?.tripPath(leg) ?? const [];
+}
+
+/// [tripId] as Tramite knows it, with its shape (null: none, drawn straight
+/// between the stops); null when Tramite doesn't cover or know it. [line]
+/// (its number) and [stopId] (a stop it calls at) let Tramite match an id
+/// of another timetable version.
+Future<({TramiteTrip trip, List<LatLng>? path})?> _fromTramite(
+  String tripId, {
+  required TramiteClient tramite,
+  required String line,
+  String? stopId,
+}) async {
+  final prefix = tramite.prefixOf(tripId);
+  if (prefix == null) return null;
+  try {
+    final single = showsTripNumber(tripId);
+    final t = await tramite.trip(tripId,
+        lineId: single ? null : TramiteClient.lineId(prefix, line), stopId: tramite.covers(stopId) ? stopId : null);
+    if (t == null || t.stops.length < 2) return null;
+    List<LatLng>? path;
+    if (t.shapeId case final s?) {
+      try {
+        path = await tramite.shape(s);
+      } catch (_) {
+        // no path: straight between the stops
+      }
+    }
+    return (trip: t, path: path);
+  } catch (_) {
+    return null; // not known to Tramite
   }
 }

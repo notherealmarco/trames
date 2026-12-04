@@ -479,6 +479,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   /// Full vehicle paths of the selected trip's rides, by GTFS trip id.
   final Map<String, List<LatLng>> tripPaths = {};
+
+  /// Rides whose path is being fetched (asked once at a time).
+  final _loadingPaths = <String>{};
   bool planning = false;
   String? error;
 
@@ -1255,19 +1258,19 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   // ---------- map ----------
 
-  /// Fetch the full path of each ride (cached per trip by the backend).
+  /// Fetch the full path of each ride: Tramite's where it knows the ride,
+  /// else the backend's (see ridePath).
   void _loadTripPaths(Itinerary it) {
     final paths = backend.paths;
-    if (paths == null) return;
     for (final leg in it.transitLegs) {
       final id = leg.tripId;
-      if (id == null || tripPaths.containsKey(id)) continue;
-      paths.tripPath(leg).then((p) {
+      if (id == null || tripPaths.containsKey(id) || !_loadingPaths.add(id)) continue;
+      ridePath(leg, tramite: tramite, planner: paths).then((p) {
         if (!mounted || p.isEmpty) return;
         tripPaths[id] = p;
         tracker.refreshHeadings();
         _drawApproach();
-      });
+      }, onError: (Object _) {}).whenComplete(() => _loadingPaths.remove(id));
     }
   }
 

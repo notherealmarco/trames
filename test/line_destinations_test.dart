@@ -129,6 +129,18 @@ class _Planner implements TripDetails {
   Future<String?> sameRun(String tripId, {required String stopId, required DateTime at, String? line}) async => same;
 }
 
+/// The planner's paths (Transitous), counting what it is asked.
+class _Paths implements TripPaths {
+  static const path = [LatLng(1, 1), LatLng(2, 2)];
+  final asked = <String?>[];
+
+  @override
+  Future<List<LatLng>> tripPath(Leg leg) async {
+    asked.add(leg.backendTripId);
+    return path;
+  }
+}
+
 TripInfo _plannerTrip(String headsign) => TripInfo(
       line: '5',
       mode: 'BUS',
@@ -435,6 +447,36 @@ void main() {
       final t = await tramite();
       final r = await lineTrip('20261204_16:16_it-Other_1', tramite: t, planner: _Planner({'20261204_16:16_it-Other_1': _plannerTrip('O')}), line: '5');
       expect(r.info.headsign, 'O');
+    });
+
+    // A planned ride's path (the approach line, the bus's heading): Tramite's
+    // where it knows the ride, as Transitous may give a bus's whole day.
+    Leg ride(String trip) => Leg(
+        mode: 'BUS', transit: true, start: DateTime(2026, 12, 4, 16), end: DateTime(2026, 12, 4, 16, 30),
+        fromName: '', toName: '', from: const LatLng(43.7, 10.4), to: const LatLng(43.72, 10.4), points: const [],
+        distanceMeters: 0, routeShortName: '5', backendTripId: trip, tripId: trip, fromStopId: '${_p}_137929');
+
+    test('ridePath: Tramite\'s shape; the planner not asked', () async {
+      final planner = _Paths();
+      final p = await ridePath(ride(id), tramite: await tramite(), planner: planner);
+      expect(p, hasLength(3));
+      expect(p.last.longitude, closeTo(10.4, 1e-6));
+      expect(planner.asked, isEmpty);
+    });
+
+    test('ridePath: no shape, straight through the stops', () async {
+      final t = await tramite(shape6603: false);
+      final p = await ridePath(ride(id), tramite: t, planner: _Paths());
+      final stops = (await lineTrip(id, tramite: t, planner: _Planner({}), line: '5')).info.stops;
+      expect(p, [for (final s in stops) s.position]);
+    });
+
+    test('ridePath: not known to or covered by Tramite: the planner', () async {
+      final planner = _Paths();
+      expect(await ridePath(ride(id), tramite: await tramite(knowsTrip: false), planner: planner), _Paths.path);
+      expect(await ridePath(ride('20261204_16:16_it-Other_1'), tramite: await tramite(), planner: planner), _Paths.path);
+      expect(planner.asked, hasLength(2));
+      expect(await ridePath(ride('20261204_16:16_it-Other_1'), tramite: await tramite()), isEmpty);
     });
   });
 }

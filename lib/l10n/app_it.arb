@@ -132,6 +132,7 @@
   "noDeparturesFromStop": "Nessuna partenza da questa fermata nella prossima ora.",
   "noStopsInArea": "Nessuna fermata in questa zona.",
   "noDeparturesHere": "Nessuna partenza qui nella prossima ora.",
+  "zoomInForDepartures": "Fai zoom sulla mappa per vedere le partenze in un'area, oppure cerca una destinazione, una linea o una fermata.",
 
   "routesByArrival": "{count, plural, =0{Percorsi · per arrivo} =1{Percorsi · per arrivo} other{{count} percorsi · per arrivo}}",
   "comparingRoutes": "Confronto dei percorsi con gli orari in tempo reale",

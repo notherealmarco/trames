@@ -52,7 +52,7 @@ const kSheetMaxWidth = 640.0;
 /// sheet to sit in the bottom corners instead of above it.
 const _kCornerSpace = 140.0;
 
-/// Below this zoom the map shows no stops and the sheet only the search bar.
+/// Below this zoom the map shows no stops and the sheet asks to zoom in.
 const kMinStopsZoom = 14.0;
 
 /// A stop farther than this from you offers Directions to it.
@@ -1002,9 +1002,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
     final far = zoom < kMinStopsZoom;
     if (far && filterStop == null) {
-      // Only the search bar is left: drop the sheet to its lowest height
-      // (dragging is disabled while in this state, see build()).
-      if (!zoomedOut) sheet.animateTo(M3EBottomSheetValue.preview);
+      // No departures to show: the sheet says to zoom in or search, and
+      // stays where the user left it.
       _boardTopics.clear();
       setState(() {
         zoomedOut = true;
@@ -1022,7 +1021,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final center = camera?.target ?? here ?? _fallback.position;
     _switchCityFor(center);
     final home = here ?? _fallback.position;
-    if (zoomedOut) sheet.animateTo(M3EBottomSheetValue.collapsed); // content is back
     setState(() {
       zoomedOut = false;
       // "near you" while the view is still around your position.
@@ -3248,8 +3246,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   onPointerCancel: (_) => _sheetTouched = false,
                   child: M3EBottomSheet.standard(
                     controller: sheet,
-                    // Nothing to reveal when only the search bar is shown.
-                    enableDrag: !_onlySearchBar,
                     previewHeight: kSheetPeek + MediaQuery.paddingOf(context).bottom,
                     initialValue: M3EBottomSheetValue.collapsed,
                     onValueChanged: (v) {
@@ -3341,9 +3337,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     return _certainty(realtime, tripId);
   }
 
-  /// Zoomed out on the stops view: the sheet holds just the search bar.
-  bool get _onlySearchBar => selected == null && to == null && line == null && filterStop == null && zoomedOut;
-
   List<Widget> _content() {
     if (line case final l?) {
       return lineSlivers(
@@ -3364,7 +3357,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
     if (selected != null) return _tripSlivers(selected!);
     if (to != null) return _routeSlivers();
-    if (zoomedOut && filterStop == null) return const []; // only the search bar
+    if (zoomedOut && filterStop == null) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(padding: const EdgeInsets.all(24), child: Text(context.l10n.zoomInForDepartures)),
+        ),
+      ];
+    }
     return _nearbySlivers();
   }
 

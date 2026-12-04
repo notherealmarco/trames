@@ -158,6 +158,7 @@
   "noDeparturesFromStop": "No departures from this stop in the next hour.",
   "noStopsInArea": "No stops in this area.",
   "noDeparturesHere": "No departures in the next hour here.",
+  "zoomInForDepartures": "Zoom in to see departures in the area, or search for a journey, a line or a stop.",
 
   "routesByArrival": "{count, plural, =0{Routes · by arrival} =1{Routes · by arrival} other{{count} routes · by arrival}}",
   "@routesByArrival": {"placeholders": {"count": {"type": "int"}}},

@@ -25,6 +25,7 @@ import 'bus_cone.dart';
 import 'favorites.dart';
 import 'l10n.dart';
 import 'line_view.dart';
+import 'map_touch.dart';
 import 'on_board_bar.dart';
 import 'live_buses.dart';
 import 'near_buses.dart';
@@ -635,6 +636,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _lifecycle;
+    _mapTouches = MapTouches(onLongPress: _onWebLongPress);
     if (BoardLog.enabled) BoardLog.open();
     sheet.addListener(_followSheet);
     appSettings.addListener(_onSettingsChanged);
@@ -670,6 +672,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
+    _mapTouches.dispose();
     _directionsFab.dispose();
     refreshTimer?.cancel();
     clock?.cancel();
@@ -1638,6 +1641,28 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       destinationId: v.destinationId,
       hint: stop == null ? null : (stopId: stop, at: DateTime.now()),
     );
+  }
+
+  /// Web: a finger held on the map (the map's own "long click" there is a
+  /// double click, see [MapTouches]).
+  late final MapTouches _mapTouches;
+
+  /// The map's long click: on the web a double click, kept for a mouse; a
+  /// finger's double tap is a zoom, its long press comes from [_mapTouches].
+  void _onMapLongClick(math.Point<double> point, LatLng ll) {
+    if (_mapTouches.lastWasTouch) return;
+    _onMapLongPress(point, ll);
+  }
+
+  Future<void> _onWebLongPress(math.Point<double> point) async {
+    final m = map;
+    if (m == null) return;
+    try {
+      final ll = await m.toLatLng(point);
+      if (mounted) _onMapLongPress(point, ll);
+    } catch (_) {
+      // the map went away
+    }
   }
 
   /// A map long press: on a bus, you're riding it ([_board]); elsewhere,
@@ -2824,7 +2849,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               // Keeps controller.cameraPosition (centre, zoom) current; the
               // area logic reads it after every move.
               trackCameraPosition: true,
-              onMapLongClick: _onMapLongPress,
+              onMapLongClick: _onMapLongClick,
               myLocationEnabled: locationGranted,
               // Which way the phone faces: MapLibre's own heading marker on
               // the location dot (Android, iOS; nothing on web).

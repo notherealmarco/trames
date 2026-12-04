@@ -233,8 +233,9 @@ class RouteSearch {
           trimAlternatives(split, rides: rides),
       ],
     ];
-    final cache = walks, details = trips;
+    final cache = walks;
     if (cache != null) all = await applyWalkRules(all, when: when);
+    // final details = trips;
     // if (cache != null && details != null) {
     //   all = await checkStayingOn(
     //     all,
@@ -385,8 +386,9 @@ class RouteSearch {
     return [
       for (final it in all)
         () {
-          if (it.walkOnly || it.hiddenBecause != null || it.legs.any((l) => l.onBoard) || _allLive(it, sureness))
+          if (it.walkOnly || it.hiddenBecause != null || it.legs.any((l) => l.onBoard) || _allLive(it, sureness)) {
             return it;
+          }
           final far = arriveBy
               ? it.end.isBefore(best.subtract(kArrivalWindow))
               : it.end.isAfter(best.add(kArrivalWindow));

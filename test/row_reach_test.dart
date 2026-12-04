@@ -46,10 +46,11 @@ void main() {
                   if (!v.isWalk(s, x) && boardsAtSameStop(v.rideOf(s, x), ride)) v.rideOf(s, x).label,
               };
               final missing = lines.difference(pill[k].map((l) => l.label).toSet());
-              if (missing.isNotEmpty)
+              if (missing.isNotEmpty) {
                 problems.add(
                   'row ${g.signature}: pill ${pill[k].map((l) => l.label).toList()} lacks $missing of ride ${k + 1}',
                 );
+              }
             }
             k++;
           }

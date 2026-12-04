@@ -82,8 +82,9 @@ class TripVariants {
       // be among them.
       final ownBus = bus(leg);
       final versions = <String, List<List<Leg>>>{};
-      if ((keep(leg) || inUse(leg)) && !hide.contains(rideKey(leg)))
+      if ((keep(leg) || inUse(leg)) && !hide.contains(rideKey(leg))) {
         versions[ownBus] = [base.legs.sublist(start, end + 1)];
+      }
       for (final alt in leg.alternatives) {
         if (pinned || hide.contains(rideKey(alt.ride))) continue;
         if (!inUse(alt.ride) && (!keep(alt.ride) || !alt.reachableFrom(now))) continue;

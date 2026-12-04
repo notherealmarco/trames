@@ -35,8 +35,9 @@ class RecordingClient extends http.BaseClient {
     // Asked again (e.g. by another walking setting): the same answer, so
     // every run sees one moment and the replay gives each what it saw.
     final seen = callKey(request.method, request.url, body);
-    if (calls[seen] case final hit?)
+    if (calls[seen] case final hit?) {
       return http.StreamedResponse(Stream.value(utf8.encode(hit)), 200, request: request);
+    }
     if (failed[seen] case final status?) {
       return http.StreamedResponse(Stream.value(utf8.encode('failed when recorded')), status, request: request);
     }

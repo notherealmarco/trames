@@ -116,8 +116,9 @@ http.Response tramiteOk(http.Request req) {
       200,
     );
   }
-  if (req.url.path == '/v1/places/google:P1')
+  if (req.url.path == '/v1/places/google:P1') {
     return http.Response(jsonEncode({'id': 'google:P1', 'lat': 41.8902, 'lon': 12.4922}), 200);
+  }
   return http.Response('{"error":"not_found"}', 404);
 }
 

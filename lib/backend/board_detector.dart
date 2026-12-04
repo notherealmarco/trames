@@ -261,11 +261,12 @@ class BoardDetector {
     final journeyBus = open.where(journey.contains).firstOrNull;
     // Buses the estimate moves beat those it holds (waiting at their first
     // stop, off route): you're moving.
-    if (open.any((id) => _buses[id]!.estimated))
+    if (open.any((id) => _buses[id]!.estimated)) {
       open = [
         for (final id in open)
           if (_buses[id]!.estimated) id,
       ];
+    }
     String? clearlyNearest() {
       final byDistance = [for (final id in open) (id: id, m: distanceMeters(here, _buses[id]!.drawn!))]
         ..sort((a, b) => a.m.compareTo(b.m));

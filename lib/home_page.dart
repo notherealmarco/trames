@@ -789,13 +789,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             if (from.isMyLocation) from = _myLocation(here!);
           });
           _showWebPuck(pos);
-          if (BoardLog.enabled)
+          if (BoardLog.enabled) {
             BoardLog.write('pos', {
               'p': [pos.latitude, pos.longitude],
               'acc': pos.accuracy,
               'speed': pos.speed,
               'time': pos.timestamp.toUtc().toIso8601String(),
             });
+          }
           _boardDetector.addPosition(
             LatLng(pos.latitude, pos.longitude),
             pos.timestamp,
@@ -822,8 +823,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// while a ride is loading.
   void _checkBoarding() {
     if (here == null || from.onBoard != null || _boarding != null) {
-      if (BoardLog.enabled)
+      if (BoardLog.enabled) {
         BoardLog.write('skip', {'here': here != null, 'onBoard': from.onBoard != null, 'loading': _boarding != null});
+      }
       return;
     }
     // Every bus around you, whatever the map shows, by vehicle id (one bus
@@ -1063,8 +1065,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               next.add(d);
             }
           }
-          if (next.isNotEmpty)
+          if (next.isNotEmpty) {
             rows.add(BoardRow(stop: r.stop, line: r.line, mode: r.mode, headsign: r.headsign, next: next));
+          }
         }
       }
       for (final s in pins) {
@@ -1777,28 +1780,32 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       info = await trips.trip(id);
       if (BoardLog.enabled) BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch?.elapsedMilliseconds, 'ok': true});
     } catch (e) {
-      if (BoardLog.enabled)
+      if (BoardLog.enabled) {
         BoardLog.write('boardLoad', {'step': 'trip', 'ms': watch?.elapsedMilliseconds, 'ok': false, 'error': '$e'});
+      }
       try {
         final stop = v.stopId;
         plannerId = stop == null ? null : await trips.sameRun(id, stopId: stop, at: DateTime.now(), line: name);
-        if (BoardLog.enabled)
+        if (BoardLog.enabled) {
           BoardLog.write('boardLoad', {
             'step': 'sameRun',
             'ms': watch?.elapsedMilliseconds,
             'found': plannerId != null,
           });
+        }
         if (plannerId != null) info = await trips.trip(plannerId);
-        if (BoardLog.enabled)
+        if (BoardLog.enabled) {
           BoardLog.write('boardLoad', {'step': 'trip2', 'ms': watch?.elapsedMilliseconds, 'ok': info != null});
+        }
       } catch (e) {
-        if (BoardLog.enabled)
+        if (BoardLog.enabled) {
           BoardLog.write('boardLoad', {
             'step': 'sameRun',
             'ms': watch?.elapsedMilliseconds,
             'ok': false,
             'error': '$e',
           });
+        }
       }
     }
     if (!mounted || !current()) return; // cancelled

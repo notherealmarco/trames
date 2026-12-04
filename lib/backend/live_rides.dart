@@ -260,8 +260,10 @@ Itinerary applyLiveTimes(
         if (chosen(s) case final ride? when gone(ride)) s,
   ];
   bool ok() => tv.feasible && goneSlots().isEmpty;
-  if (!moved && !hiddenChanged() && !usedHidden() && !it.transitLegs.any(gone) && !ok())
+  if (!moved && !hiddenChanged() && !usedHidden() && !it.transitLegs.any(gone) && !ok()) {
     return it; // nothing live to re-plan around
+  }
+
   /// How sure the rides in use are: the least sure one, then all together
   /// (a walked ride is as sure as it gets).
   const top = 1 << 20;

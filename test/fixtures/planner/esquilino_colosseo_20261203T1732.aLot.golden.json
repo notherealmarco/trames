@@ -134,7 +134,7 @@
   {
    "signature": "MEA › 87",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -254,8 +254,9 @@
   {
    "signature": "MEA › 85",
    "section": "live",
-   "showMore": "StayOnReason",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [
@@ -297,27 +298,24 @@
   }
  ],
  "leftOut": [
-  "lastBusOfNoUse: MEA@17:37[50818_1000000102944_65820_21] it-Lazio-Rome_AD14>it-Lazio-Rome_AD14 17:36-17:55",
-  "lastBusOfNoUse: MEA@17:40[50818_1000000102944_66000_22] it-Lazio-Rome_AD14>it-Lazio-Rome_AD14 17:39-17:58",
   "littleWalkSaved: MEB@17:49[50820_1000000103053_66780_5] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13 17:36-17:57",
-  "lastBusOfNoUse: 40@17:43[0#4866-14] it-Lazio-Rome_79353>it-Lazio-Rome_79353 17:35-18:03",
   "littleWalkSaved: MEB1@17:51[56083_1000000103055_66960_6] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13 17:38-17:59",
-  "lastBusOfNoUse: MEA@17:46[50818_1000000102944_66360_24] it-Lazio-Rome_AD14>it-Lazio-Rome_AD14 17:45-18:04",
   "littleWalkSaved: MEC@17:53[66324_1000000103057_66000_207] it-Lazio-Rome_CP22>it-Lazio-Rome_CP24 17:38-18:02",
-  "littleWalkSaved: 360@17:52[0#1541-16] it-Lazio-Rome_70432>it-Lazio-Rome_70432 17:48-18:11",
   "littleWalkSaved: MEB@17:58[50820_1000000103053_67320_7] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13 17:45-18:06",
   "littleWalkSaved: MEB1@18:00[56083_1000000103055_67500_8] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13 17:47-18:08",
-  "lastBusOfNoUse: MEA@17:55[50818_1000000102944_66900_27] it-Lazio-Rome_AD14>it-Lazio-Rome_AD14 17:54-18:13",
   "littleWalkSaved: MEC@18:02[66324_1000000103057_66540_208] it-Lazio-Rome_CP22>it-Lazio-Rome_CP24 17:47-18:11",
   "lastBusOfNoUse: MEA@17:43[50817_1000000102944_66180_8] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 17:41-18:07",
   "littleWalkSaved: MEA@17:46[50817_1000000102944_66360_9] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 + 714@17:52[0#2791-5] it-Lazio-Rome_80785>it-Lazio-Rome_70682 17:44-18:12",
   "littleWalkSaved: MEA@17:43[50817_1000000102944_66180_8] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 + 714@17:52[0#2791-5] it-Lazio-Rome_80785>it-Lazio-Rome_70682 17:41-18:12",
   "lastBusOfNoUse: MEA@17:46[50817_1000000102944_66360_9] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 17:44-18:10",
   "littleWalkSaved: MEB@18:07[50820_1000000103053_67860_9] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13 17:54-18:15",
+  "lastBusOfNoUse: MEA@17:46[50818_1000000102944_66360_24] it-Lazio-Rome_AD13>it-Lazio-Rome_AD15 17:45-18:09",
   "littleWalkSaved: MEB1@18:09[56083_1000000103055_68040_10] it-Lazio-Rome_BD11>it-Lazio-Rome_BD13 17:56-18:17",
+  "lastBusOfNoUse: MEA@17:55[50818_1000000102944_66900_27] it-Lazio-Rome_AD13>it-Lazio-Rome_AD15 17:54-18:18",
   "littleWalkSaved: MEA@17:55[50817_1000000102944_66900_12] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 + 714@18:01[0#2793-17] it-Lazio-Rome_80785>it-Lazio-Rome_70682 17:53-18:21",
   "littleWalkSaved: 360@17:52[0#1541-16] it-Lazio-Rome_70431>it-Lazio-Rome_78886 + 714@18:01[0#2793-17] it-Lazio-Rome_80785>it-Lazio-Rome_70682 17:48-18:21",
   "lastBusOfNoUse: MEA@17:55[50817_1000000102944_66900_12] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 17:53-18:19",
+  "lastBusOfNoUse: 360@17:52[0#1541-16] it-Lazio-Rome_70431>it-Lazio-Rome_78886 17:48-18:19",
   "littleWalkSaved: MEA@18:05[50817_1000000102944_67500_15] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 + 714@18:11[0#2797-15] it-Lazio-Rome_80785>it-Lazio-Rome_70682 18:03-18:31",
   "littleWalkSaved: MEA@18:01[50817_1000000102944_67260_14] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 + 714@18:11[0#2797-15] it-Lazio-Rome_80785>it-Lazio-Rome_70682 17:59-18:31",
   "lastBusOfNoUse: MEA@18:01[50817_1000000102944_67260_14] it-Lazio-Rome_AP15>it-Lazio-Rome_AP16 17:59-18:25",
@@ -325,11 +323,8 @@
   "lastBusOfNoUse: 360@17:52[0#1541-16] it-Lazio-Rome_70431>it-Lazio-Rome_78886 17:48-18:20"
  ],
  "liveNotRecorded": [
-  "20261203_18:07_it-Lazio-Rome_0#587-10",
   "20261203_18:27_it-Lazio-Rome_0#3467-5",
-  "20261203_18:41_it-Lazio-Rome_50817_1000000102944_67260_14",
   "20261203_18:43_it-Lazio-Rome_0#3555-16",
-  "20261203_18:45_it-Lazio-Rome_50817_1000000102944_67500_15",
   "20261203_18:54_it-Lazio-Rome_0#4880-16",
   "20261203_19:10_it-Lazio-Rome_0#4881-8"
  ]

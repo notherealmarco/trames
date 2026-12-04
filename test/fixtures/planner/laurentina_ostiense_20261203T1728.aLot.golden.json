@@ -52,33 +52,6 @@
    ]
   },
   {
-   "signature": "MEB1",
-   "section": "live",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "MEB1@17:54[56082_1000000103055_68040_20] it-Lazio-Rome_BP2>it-Lazio-Rome_BP7 scheduled"
-     ],
-     "start": "17:46",
-     "end": "18:17",
-     "missed": false,
-     "swipe": [
-      [
-       "MEB1@17:54[56082_1000000103055_68040_20] it-Lazio-Rome_BP2>it-Lazio-Rome_BP7"
-      ]
-     ],
-     "opened": [
-      "MEB1@17:54[56082_1000000103055_68040_20] it-Lazio-Rome_BP2>it-Lazio-Rome_BP7"
-     ],
-     "openedLive": [
-      "MEB1@17:54[56082_1000000103055_68040_20] it-Lazio-Rome_BP2>it-Lazio-Rome_BP7"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
    "signature": "ROMALIDO",
    "section": "scheduled",
    "tags": [],
@@ -327,7 +300,6 @@
  ],
  "leftOut": [],
  "liveNotRecorded": [
-  "20261203_18:36_it-Lazio-Rome_0#1312-13",
   "20261203_18:41_it-Lazio-Rome_0#2832-17"
  ]
 }

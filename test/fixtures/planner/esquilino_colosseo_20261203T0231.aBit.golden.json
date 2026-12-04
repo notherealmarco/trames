@@ -124,7 +124,7 @@
   {
    "signature": "nMA › nMC",
    "section": "predicted",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -204,7 +204,7 @@
   {
    "signature": "nMA › 8",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {

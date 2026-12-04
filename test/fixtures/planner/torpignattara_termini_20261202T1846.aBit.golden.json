@@ -242,8 +242,9 @@
   {
    "signature": "409 › IC 541",
    "section": "predicted",
-   "showMore": "MoreChangesThanLive",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [
@@ -411,9 +412,7 @@
   {
    "signature": "409 › MEA",
    "section": "live",
-   "tags": [
-    "leastWalking"
-   ],
+   "tags": [],
    "options": [
     {
      "rides": [
@@ -466,7 +465,6 @@
   {
    "signature": "409 › MEB",
    "section": "predicted",
-   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {

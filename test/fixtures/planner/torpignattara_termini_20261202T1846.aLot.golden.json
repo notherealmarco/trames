@@ -220,6 +220,7 @@
   {
    "signature": "409 › 492",
    "section": "predicted",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -291,7 +292,7 @@
   {
    "signature": "409 › 71",
    "section": "predicted",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {

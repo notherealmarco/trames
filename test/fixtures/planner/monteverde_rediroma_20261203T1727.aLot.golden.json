@@ -135,6 +135,51 @@
    ]
   },
   {
+   "signature": "REG 12573",
+   "section": "live",
+   "tags": [
+    "fewestChanges"
+   ],
+   "options": [
+    {
+     "rides": [
+      "REG 12573@18:08[0083_10083_0_v_1-12573-A3E-0083_v_1-12573-A3E-0083] it-trenitalia_08406>it-trenitalia_08408 moving"
+     ],
+     "start": "17:28",
+     "end": "18:25",
+     "missed": false,
+     "swipe": [
+      [
+       "719@17:38[0#2853-10] it-Lazio-Rome_75183>it-Lazio-Rome_70788",
+       "walk"
+      ],
+      [
+       "REG 12573@18:08[0083_10083_0_v_1-12573-A3E-0083_v_1-12573-A3E-0083] it-trenitalia_08406>it-trenitalia_08408",
+       "REG 20373@18:08[0083_10083_0_v_1-20373-11B8-0083_v_1-20373-11B8-0083] it-trenitalia_08406>it-trenitalia_08408",
+       "REG 23271@18:28[0083_10083_0_v_1-23271-255-0083_v_1-23271-255-0083] it-trenitalia_08406>it-trenitalia_08408"
+      ],
+      [
+       "671@18:28[0#2604-15] it-Lazio-Rome_80717>it-Lazio-Rome_75584",
+       "671@18:43[0#2608-13] it-Lazio-Rome_80717>it-Lazio-Rome_75584",
+       "671@18:59[0#2613-15] it-Lazio-Rome_80717>it-Lazio-Rome_75584",
+       "671@19:14[0#2614-14] it-Lazio-Rome_80717>it-Lazio-Rome_75584",
+       "671@19:28[0#2619-14] it-Lazio-Rome_80717>it-Lazio-Rome_75584",
+       "671@19:43[0#2623-15] it-Lazio-Rome_80717>it-Lazio-Rome_75584",
+       "671@19:57[0#2626-14] it-Lazio-Rome_80717>it-Lazio-Rome_75584",
+       "walk"
+      ]
+     ],
+     "opened": [
+      "REG 12573@18:08[0083_10083_0_v_1-12573-A3E-0083_v_1-12573-A3E-0083] it-trenitalia_08406>it-trenitalia_08408"
+     ],
+     "openedLive": [
+      "REG 12573@18:08[0083_10083_0_v_1-12573-A3E-0083_v_1-12573-A3E-0083] it-trenitalia_08406>it-trenitalia_08408"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
    "signature": "REG 20373",
    "section": "live",
    "tags": [
@@ -406,19 +451,6 @@
    ]
   },
   {
-   "signature": "",
-   "section": "walk",
-   "tags": [],
-   "options": [
-    {
-     "rides": [],
-     "start": "17:27",
-     "end": "18:37",
-     "missed": false
-    }
-   ]
-  },
-  {
    "signature": "719 › MEB › MEA",
    "section": "live",
    "tags": [
@@ -525,8 +557,9 @@
   {
    "signature": "REG 20373 › 671",
    "section": "scheduled",
-   "showMore": "StayOnReason",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [
@@ -1072,9 +1105,5 @@
    ]
   }
  ],
- "leftOut": [],
- "liveNotRecorded": [
-  "20261203_18:33_it-Lazio-Rome_0#4818-23",
-  "20261203_18:42_it-trenitalia_0083_10083_0_v_1-20719-5647-0083_v_1-20719-5647-0083"
- ]
+ "leftOut": []
 }

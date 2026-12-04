@@ -178,9 +178,8 @@
   {
    "signature": "716 › 23",
    "section": "scheduled",
-   "tags": [
-    "leastWalking"
-   ],
+   "showMore": "MoreChangesThanLive",
+   "tags": [],
    "options": [
     {
      "rides": [
@@ -299,9 +298,8 @@
   {
    "signature": "716 › 30 › 492",
    "section": "scheduled",
-   "tags": [
-    "leastWalking"
-   ],
+   "showMore": "MoreChangesThanLive",
+   "tags": [],
    "options": [
     {
      "rides": [
@@ -764,7 +762,6 @@
   "20261202_22:06_it-Lazio-Rome_0#2845-20",
   "20261202_22:09_it-Lazio-Rome_0#2819-23",
   "20261202_22:11_it-Lazio-Rome_0#2842-20",
-  "20261202_22:23_it-Lazio-Rome_0#1208-15",
   "20261202_22:25_it-Lazio-Rome_0#2829-22",
   "20261202_22:27_it-Lazio-Rome_0#2821-26",
   "20261202_22:27_it-Lazio-Rome_0#4775-17",
@@ -779,7 +776,6 @@
   "20261202_22:48_it-Lazio-Rome_0#4936-21",
   "20261202_22:50_it-Lazio-Rome_0#2811-27",
   "20261202_22:51_it-Lazio-Rome_0#4920-22",
-  "20261202_23:00_it-Lazio-Rome_0#3148-23",
   "20261202_23:14_it-Lazio-Rome_0#4923-22",
   "20261202_23:17_it-Lazio-Rome_0#4935-21",
   "20261202_23:24_it-Lazio-Rome_0#2661-10",

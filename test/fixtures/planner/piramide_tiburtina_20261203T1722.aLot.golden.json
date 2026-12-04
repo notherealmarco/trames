@@ -93,7 +93,7 @@
   {
    "signature": "MEB1 › FR 9432",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -141,7 +141,6 @@
   {
    "signature": "MEB1 › MEB",
    "section": "live",
-   "showMore": "StayOnReason",
    "tags": [],
    "options": [
     {
@@ -239,7 +238,7 @@
   {
    "signature": "MEB1 › 310",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -311,7 +310,6 @@
   {
    "signature": "MEB1 › 492",
    "section": "live",
-   "showMore": "StayOnReason",
    "tags": [],
    "options": [
     {
@@ -359,9 +357,5 @@
    ]
   }
  ],
- "leftOut": [],
- "liveNotRecorded": [
-  "20261203_17:41_it-Lazio-Rome_0#3136-17",
-  "20261203_18:25_it-Lazio-Rome_0#2844-17"
- ]
+ "leftOut": []
 }

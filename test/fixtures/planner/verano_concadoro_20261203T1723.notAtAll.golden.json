@@ -243,6 +243,7 @@
   {
    "signature": "163 › REG 20711 › 88",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -322,6 +323,7 @@
   {
    "signature": "545 › REG 20711 › 88",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -479,6 +481,7 @@
   {
    "signature": "163 › REG 20711 › 338",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -608,6 +611,7 @@
   {
    "signature": "545 › REG 20711 › 338",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1149,7 +1153,7 @@
   {
    "signature": "492 › PL2D › 337",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1204,7 +1208,7 @@
   {
    "signature": "163 › PL2D › 337",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1261,7 +1265,7 @@
   {
    "signature": "545 › PL2D › 337",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1614,7 +1618,6 @@
   {
    "signature": "545 › MR1D › 337",
    "section": "live",
-   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1699,6 +1702,7 @@
   {
    "signature": "492 › MR1D › 311",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1869,7 +1873,6 @@
   "lastBusOfNoUse: 492@17:48[0#1957-13] it-Lazio-Rome_74415>it-Lazio-Rome_70581 + MR1D@18:00[159334235] it-Lazio-Cotral_f15136>it-Lazio-Cotral_f13892 + 60@18:07[0#5104-18] it-Lazio-Rome_71543>it-Lazio-Rome_71544 17:47-18:20"
  ],
  "liveNotRecorded": [
-  "20261203_18:47_it-Lazio-Rome_0#4657-30",
   "20261203_19:27_it-Lazio-Rome_0#3643-16",
   "20261203_19:41_it-Lazio-Rome_0#1016-26"
  ]

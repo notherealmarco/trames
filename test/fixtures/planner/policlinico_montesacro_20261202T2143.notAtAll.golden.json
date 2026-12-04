@@ -305,7 +305,7 @@
   {
    "signature": "60 › 90",
    "section": "predicted",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -891,7 +891,6 @@
  ],
  "leftOut": [],
  "liveNotRecorded": [
-  "20261202_22:37_it-Lazio-Rome_0#2545-21",
   "20261202_23:20_it-Lazio-Rome_0#3621-10"
  ]
 }

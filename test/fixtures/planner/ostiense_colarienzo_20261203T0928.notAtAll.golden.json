@@ -205,21 +205,25 @@
    "options": [
     {
      "rides": [
-      "23@09:49[0#4921-8] it-Lazio-Rome_70810>it-Lazio-Rome_72334 waiting"
+      "23@09:48[0#4921-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334 waiting"
      ],
-     "start": "09:41",
+     "start": "09:40",
      "end": "10:24",
      "missed": false,
      "swipe": [
       [
-       "23@09:49[0#4921-8] it-Lazio-Rome_70810>it-Lazio-Rome_72334"
+       "23@09:48[0#4921-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:03[0#4922-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:14[0#4920-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:25[0#4923-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:36[0#4924-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
       ]
      ],
      "opened": [
-      "23@09:49[0#4921-8] it-Lazio-Rome_70810>it-Lazio-Rome_72334"
+      "23@09:48[0#4921-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
      ],
      "openedLive": [
-      "23@09:49[0#4921-8] it-Lazio-Rome_70810>it-Lazio-Rome_72334"
+      "23@09:48[0#4921-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
      ],
      "openedLiveMissed": false
     }
@@ -569,6 +573,62 @@
    ]
   },
   {
+   "signature": "23",
+   "section": "scheduled",
+   "showMore": "FarFromBestArrival",
+   "tags": [],
+   "options": [
+    {
+     "rides": [
+      "23@10:03[0#4922-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334 scheduled"
+     ],
+     "start": "09:55",
+     "end": "10:37",
+     "missed": false,
+     "swipe": [
+      [
+       "23@09:48[0#4921-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:03[0#4922-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:14[0#4920-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:25[0#4923-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:36[0#4924-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
+      ]
+     ],
+     "opened": [
+      "23@10:03[0#4922-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
+     ],
+     "openedLive": [
+      "23@10:03[0#4922-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
+     ],
+     "openedLiveMissed": false
+    },
+    {
+     "rides": [
+      "23@10:14[0#4920-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334 scheduled"
+     ],
+     "start": "10:06",
+     "end": "10:48",
+     "missed": false,
+     "swipe": [
+      [
+       "23@09:48[0#4921-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:03[0#4922-8] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:14[0#4920-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:25[0#4923-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@10:36[0#4924-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
+      ]
+     ],
+     "opened": [
+      "23@10:14[0#4920-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
+     ],
+     "openedLive": [
+      "23@10:14[0#4920-10] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
+     ],
+     "openedLiveMissed": false
+    }
+   ]
+  },
+  {
    "signature": "280",
    "section": "scheduled",
    "showMore": "FarFromBestArrival",
@@ -737,7 +797,6 @@
   {
    "signature": "23 › MEB1 › MEA",
    "section": "live",
-   "showMore": "StayOnReason",
    "tags": [],
    "options": [
     {
@@ -955,7 +1014,7 @@
   {
    "signature": "716 › 23",
    "section": "scheduled",
-   "showMore": "MoreChangesThanLive",
+   "showMore": "FarFromBestArrival",
    "tags": [],
    "options": [
     {
@@ -1282,15 +1341,14 @@
  ],
  "leftOut": [],
  "liveNotRecorded": [
-  "20261203_09:56_it-Lazio-Rome_0#2832-9",
   "20261203_10:22_it-Lazio-Rome_0#2839-9",
   "20261203_10:33_it-Lazio-Rome_0#2819-8",
-  "20261203_10:46_it-Lazio-Rome_0#4944-8",
   "20261203_10:51_it-Lazio-Rome_50817_1000000102944_39060_14",
   "20261203_10:55_it-Lazio-Rome_50817_1000000102944_39300_15",
   "20261203_10:59_it-Lazio-Rome_50817_1000000102944_39540_16",
   "20261203_11:01_it-Lazio-Rome_0#2854-7",
   "20261203_11:05_it-Lazio-Rome_50817_1000000102944_39900_18",
-  "20261203_11:08_it-Lazio-Rome_50817_1000000102944_40080_19"
+  "20261203_11:08_it-Lazio-Rome_50817_1000000102944_40080_19",
+  "20261203_11:20_it-Lazio-Rome_0#4924-10"
  ]
 }

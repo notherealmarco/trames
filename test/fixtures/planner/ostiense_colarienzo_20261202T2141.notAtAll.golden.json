@@ -53,21 +53,24 @@
    "options": [
     {
      "rides": [
-      "23@22:02[0#4920-22] it-Lazio-Rome_70810>it-Lazio-Rome_72334 scheduled"
+      "23@22:02[0#4920-22] it-Lazio-Rome_71936>it-Lazio-Rome_72334 scheduled"
      ],
      "start": "21:54",
-     "end": "22:27",
+     "end": "22:28",
      "missed": false,
      "swipe": [
       [
-       "23@22:02[0#4920-22] it-Lazio-Rome_70810>it-Lazio-Rome_72334"
+       "23@22:02[0#4920-22] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@22:25[0#4923-22] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@22:48[0#4929-22] it-Lazio-Rome_71936>it-Lazio-Rome_72334",
+       "23@23:11[0#4930-22] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
       ]
      ],
      "opened": [
-      "23@22:02[0#4920-22] it-Lazio-Rome_70810>it-Lazio-Rome_72334"
+      "23@22:02[0#4920-22] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
      ],
      "openedLive": [
-      "23@22:02[0#4920-22] it-Lazio-Rome_70810>it-Lazio-Rome_72334"
+      "23@22:02[0#4920-22] it-Lazio-Rome_71936>it-Lazio-Rome_72334"
      ],
      "openedLiveMissed": false
     }
@@ -430,9 +433,8 @@
   {
    "signature": "716 › 30 › 492",
    "section": "scheduled",
-   "tags": [
-    "leastWalking"
-   ],
+   "showMore": "MoreChangesThanLive",
+   "tags": [],
    "options": [
     {
      "rides": [
@@ -601,7 +603,7 @@
   {
    "signature": "23 › MEB › MEA",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1152,12 +1154,10 @@
   "20261202_22:06_it-Lazio-Rome_0#2845-20",
   "20261202_22:09_it-Lazio-Rome_0#2819-23",
   "20261202_22:11_it-Lazio-Rome_0#2842-20",
-  "20261202_22:23_it-Lazio-Rome_0#1208-15",
   "20261202_22:25_it-Lazio-Rome_0#2829-22",
   "20261202_22:27_it-Lazio-Rome_0#2821-26",
   "20261202_22:27_it-Lazio-Rome_0#4775-17",
   "20261202_22:30_it-Lazio-Rome_0#2844-21",
-  "20261202_22:31_it-Lazio-Rome_0#3150-20",
   "20261202_22:33_it-Lazio-Rome_0#3591-18",
   "20261202_22:41_it-Lazio-Rome_0#3381-16",
   "20261202_22:44_it-Lazio-Rome_0#2832-21",

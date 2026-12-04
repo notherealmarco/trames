@@ -121,6 +121,7 @@
   {
    "signature": "657 › MEA",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -631,9 +632,5 @@
    ]
   }
  ],
- "leftOut": [],
- "liveNotRecorded": [
-  "20261203_18:31_it-Lazio-Rome_0#1644-23",
-  "20261203_18:51_it-Lazio-Rome_0#574-16"
- ]
+ "leftOut": []
 }

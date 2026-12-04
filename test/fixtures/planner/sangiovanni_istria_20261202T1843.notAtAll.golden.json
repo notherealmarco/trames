@@ -1919,6 +1919,7 @@
   {
    "signature": "MEA › MEB › 168",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -2204,6 +2205,7 @@
   {
    "signature": "714 › MEB › 168",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -2334,7 +2336,7 @@
   {
    "signature": "MEA › MEB › 310",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -2490,8 +2492,6 @@
  ],
  "liveNotRecorded": [
   "20261202_19:08_it-Lazio-Rome_101908235R65695",
-  "20261202_19:39_it-Lazio-Rome_0#1553-14",
-  "20261202_19:39_it-Lazio-Rome_56082_1000000103055_70740_10",
   "20261202_19:41_it-Lazio-Rome_0#3302-4",
   "20261202_19:44_it-Lazio-Rome_0#3632-17",
   "20261202_19:46_it-Lazio-Rome_101946235R65695",

@@ -334,7 +334,9 @@
   {
    "signature": "64 › 51",
    "section": "predicted",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [
@@ -674,7 +676,9 @@
   {
    "signature": "916 › 87",
    "section": "scheduled",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [
@@ -1265,7 +1269,9 @@
   {
    "signature": "64 › 87",
    "section": "scheduled",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [
@@ -1313,9 +1319,8 @@
   {
    "signature": "64 › 85 › 118",
    "section": "scheduled",
-   "tags": [
-    "leastWalking"
-   ],
+   "showMore": "MoreChangesThanLive",
+   "tags": [],
    "options": [
     {
      "rides": [
@@ -1365,6 +1370,7 @@
   {
    "signature": "46 › 85 › 118",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1525,7 +1531,7 @@
   {
    "signature": "64 › 781 › 118",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1576,7 +1582,7 @@
   {
    "signature": "46 › 781 › 118",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1626,7 +1632,7 @@
   {
    "signature": "64 › 781 › 81",
    "section": "scheduled",
-   "showMore": "FarFromBestArrival",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1744,7 +1750,6 @@
  "leftOut": [],
  "liveNotRecorded": [
   "20261203_10:16_it-Lazio-Rome_0#4863-6",
-  "20261203_10:32_it-Lazio-Rome_0#4797-8",
   "20261203_11:16_it-Lazio-Rome_0#3354-7"
  ]
 }

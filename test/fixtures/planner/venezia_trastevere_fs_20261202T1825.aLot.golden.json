@@ -191,37 +191,9 @@
    ]
   },
   {
-   "signature": "23",
-   "section": "scheduled",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "23@18:48[0#4931-15] it-Lazio-Rome_79490>it-Lazio-Rome_71898 noBus"
-     ],
-     "start": "18:34",
-     "end": "19:13",
-     "missed": false,
-     "swipe": [
-      [
-       "23@18:48[0#4931-15] it-Lazio-Rome_79490>it-Lazio-Rome_71898",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "23@18:48[0#4931-15] it-Lazio-Rome_79490>it-Lazio-Rome_71898"
-     ],
-     "openedLive": [
-      "23@18:48[0#4931-15] it-Lazio-Rome_79490>it-Lazio-Rome_71898"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
    "signature": "716 › 775",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -262,7 +234,7 @@
   {
    "signature": "23 › 775",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -304,7 +276,7 @@
   {
    "signature": "716 › 23",
    "section": "predicted",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -341,7 +313,7 @@
   {
    "signature": "716 › 3",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {

@@ -169,6 +169,7 @@
   {
    "signature": "913 › 49 › 81",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -225,6 +226,7 @@
   {
    "signature": "990 › 49 › 81",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {

@@ -39,34 +39,6 @@
    ]
   },
   {
-   "signature": "982",
-   "section": "live",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "982@09:39[100959982R66515] it-Lazio-Rome_71964>it-Lazio-Rome_70039 moving"
-     ],
-     "start": "09:36",
-     "end": "09:53",
-     "missed": false,
-     "swipe": [
-      [
-       "982@09:39[100959982R66515] it-Lazio-Rome_71964>it-Lazio-Rome_70039",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "982@09:39[100959982R66515] it-Lazio-Rome_71964>it-Lazio-Rome_70039"
-     ],
-     "openedLive": [
-      "982@09:39[100959982R66515] it-Lazio-Rome_71964>it-Lazio-Rome_70039"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
    "signature": "",
    "section": "walk",
    "tags": [],

@@ -137,29 +137,30 @@ void main() {
     expect(all.map(_describe), isNot(contains(startsWith('walk RI403A>a1 walk PL2D>p2 X>'))));
   });
 
-  test('a walked bus with a change after it yields "take it and stay on" (added, hides nothing)', () async {
-    // PL2D > X (50 s, walked: not slower on foot) > Y. Staying on the X
-    // instead of changing to the Y must be offered.
-    final near = LatLng(_p(2).latitude, _p(2).longitude - 0.0007); // ~60 m from P2
-    Itinerary journey() {
-      final legs = [
-        _walk(0, 4, _origin, _p(-2)),
-        _ride('RI403A', 4, 6, _p(-2), _p(-1), 'a0', 'a1'),
-        _walk(6, 10, _p(-1), _p(0)),
-        _ride('PL2D', 10, 16, _p(0), _p(2), 'p0', 'p2'),
-        _ride('X', 16.5, 18, _p(2), near, 'p2', 'q'),
-        _ride('Y', 19, 22, near, _dest, 'q', 'd'),
-      ];
-      return Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: 3);
-    }
-
-    final groups = await _search(() => [journey()]).search(_origin, _dest);
-    final all = [for (final g in groups) ...g.options];
-    // The X really went through the walking rule (slot 2 = third bus).
-    expect(all.any((it) => it.walkSlots.contains(2)), isTrue);
-    expect(all.map(_describe), contains(startsWith('walk RI403A>a1 walk PL2D>p2 X>')));
-    expect(all.where((it) => _describe(it).contains('X>')).every((it) => it.hiddenBecause == null), isTrue);
-  });
+  // Off while the stay-on check is off (see RouteSearch._finish).
+  //  test('a walked bus with a change after it yields "take it and stay on" (added, hides nothing)', () async {
+  //    // PL2D > X (50 s, walked: not slower on foot) > Y. Staying on the X
+  //    // instead of changing to the Y must be offered.
+  //    final near = LatLng(_p(2).latitude, _p(2).longitude - 0.0007); // ~60 m from P2
+  //    Itinerary journey() {
+  //      final legs = [
+  //        _walk(0, 4, _origin, _p(-2)),
+  //        _ride('RI403A', 4, 6, _p(-2), _p(-1), 'a0', 'a1'),
+  //        _walk(6, 10, _p(-1), _p(0)),
+  //        _ride('PL2D', 10, 16, _p(0), _p(2), 'p0', 'p2'),
+  //        _ride('X', 16.5, 18, _p(2), near, 'p2', 'q'),
+  //        _ride('Y', 19, 22, near, _dest, 'q', 'd'),
+  //      ];
+  //      return Itinerary(start: legs.first.start, end: legs.last.end, legs: legs, transfers: 3);
+  //    }
+  //
+  //    final groups = await _search(() => [journey()]).search(_origin, _dest);
+  //    final all = [for (final g in groups) ...g.options];
+  //    // The X really went through the walking rule (slot 2 = third bus).
+  //    expect(all.any((it) => it.walkSlots.contains(2)), isTrue);
+  //    expect(all.map(_describe), contains(startsWith('walk RI403A>a1 walk PL2D>p2 X>')));
+  //    expect(all.where((it) => _describe(it).contains('X>')).every((it) => it.hiddenBecause == null), isTrue);
+  //  });
 
   test('the same journey shown and hidden: the shown one is kept', () {
     final it = _pl2dJourney();

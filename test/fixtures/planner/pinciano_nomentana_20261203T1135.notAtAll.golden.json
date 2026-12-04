@@ -178,7 +178,6 @@
   {
    "signature": "495 › 19L",
    "section": "predicted",
-   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -296,7 +295,6 @@
   {
    "signature": "160 › 60",
    "section": "scheduled",
-   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -454,7 +452,7 @@
   {
    "signature": "63 › 19L",
    "section": "scheduled",
-   "showMore": "MoreChangesThanLive",
+   "showMore": "FarFromBestArrival",
    "tags": [],
    "options": [
     {
@@ -679,7 +677,6 @@
  "liveNotRecorded": [
   "20261203_12:15_it-Lazio-Rome_0#4854-10",
   "20261203_12:20_it-Lazio-Rome_0#5926-7",
-  "20261203_12:34_it-Lazio-Rome_0#1539-9",
   "20261203_12:43_it-Lazio-Rome_0#2406-9"
  ]
 }

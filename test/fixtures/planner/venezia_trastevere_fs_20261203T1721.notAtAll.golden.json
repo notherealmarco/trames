@@ -317,6 +317,7 @@
   {
    "signature": "8 › 8",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1124,6 +1125,7 @@
   {
    "signature": "85 › MEB1 › 96",
    "section": "scheduled",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -1502,13 +1504,9 @@
  "leftOut": [],
  "liveNotRecorded": [
   "20261203_17:32_it-Lazio-Rome_0#4921-15",
-  "20261203_17:36_it-Lazio-Rome_0#3557-15",
   "20261203_18:08_it-Lazio-Rome_0#4923-17",
-  "20261203_18:12_it-Lazio-Rome_0#686-9",
   "20261203_18:20_it-Lazio-Rome_0#4924-17",
-  "20261203_18:23_it-Lazio-Rome_0#1722-17",
   "20261203_18:24_it-Lazio-Rome_0#5075-13",
-  "20261203_18:39_it-Lazio-Rome_0#4902-16",
   "20261203_18:57_it-Lazio-Rome_0#4929-17",
   "20261203_19:10_it-Lazio-Rome_0#4930-17",
   "20261203_19:24_it-Lazio-Rome_0#2829-19",

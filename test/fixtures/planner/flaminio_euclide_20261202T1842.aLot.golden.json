@@ -43,64 +43,6 @@
      "missed": false
     }
    ]
-  },
-  {
-   "signature": "RVURB",
-   "section": "scheduled",
-   "showMore": "FarFromBestArrival",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "RVURB@19:30[160_8982156] it-Lazio-Cotral-Ferrovie_RN_EUCLIDE>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE scheduled"
-     ],
-     "start": "19:26",
-     "end": "19:41",
-     "missed": false,
-     "swipe": [
-      [
-       "RVURB@19:30[160_8982156] it-Lazio-Cotral-Ferrovie_RN_EUCLIDE>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "RVURB@19:30[160_8982156] it-Lazio-Cotral-Ferrovie_RN_EUCLIDE>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
-     ],
-     "openedLive": [
-      "RVURB@19:30[160_8982156] it-Lazio-Cotral-Ferrovie_RN_EUCLIDE>it-Lazio-Cotral-Ferrovie_RN_EUCLIDE"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
-   "signature": "982",
-   "section": "scheduled",
-   "showMore": "FarFromBestArrival",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "982@19:40[101954982R66515] it-Lazio-Rome_70041>it-Lazio-Rome_72015 scheduled"
-     ],
-     "start": "19:32",
-     "end": "19:56",
-     "missed": false,
-     "swipe": [
-      [
-       "982@19:40[101954982R66515] it-Lazio-Rome_70041>it-Lazio-Rome_72015",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "982@19:40[101954982R66515] it-Lazio-Rome_70041>it-Lazio-Rome_72015"
-     ],
-     "openedLive": [
-      "982@19:40[101954982R66515] it-Lazio-Rome_70041>it-Lazio-Rome_72015"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
   }
  ],
  "leftOut": [

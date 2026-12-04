@@ -22,6 +22,11 @@
        "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "MEB@09:56[50820_1000000103053_38700_1] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB@10:05[50820_1000000103053_39240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@10:06[56083_1000000103055_39420_4] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB@10:14[50820_1000000103053_39780_5] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@10:15[56083_1000000103055_39960_6] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@10:24[56083_1000000103055_40500_8] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "walk"
       ]
      ],
@@ -45,7 +50,13 @@
        "MEB1@09:39[56083_1000000103055_37800_18] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "MEB@09:47[50820_1000000103053_38160_19] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB@09:56[50820_1000000103053_38700_1] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB@10:05[50820_1000000103053_39240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@10:06[56083_1000000103055_39420_4] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB@10:14[50820_1000000103053_39780_5] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@10:15[56083_1000000103055_39960_6] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
+       "MEB1@10:24[56083_1000000103055_40500_8] it-Lazio-Rome_BD8>it-Lazio-Rome_BD9",
        "walk"
       ]
      ],
@@ -110,35 +121,6 @@
    ]
   },
   {
-   "signature": "MEB1",
-   "section": "live",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9 scheduled"
-     ],
-     "start": "09:47",
-     "end": "10:01",
-     "missed": false,
-     "swipe": [
-      [
-       "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9",
-       "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9",
-       "walk"
-      ]
-     ],
-     "opened": [
-      "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9"
-     ],
-     "openedLive": [
-      "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD9>it-Lazio-Rome_BD9"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
    "signature": "649",
    "section": "live",
    "tags": [],
@@ -172,7 +154,7 @@
   {
    "signature": "MEB1 › 310",
    "section": "scheduled",
-   "showMore": "StayOnReason",
+   "showMore": "MoreChangesThanLive",
    "tags": [],
    "options": [
     {
@@ -191,6 +173,8 @@
        "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
        "MEB@09:56[50820_1000000103053_38700_1] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
        "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
+       "MEB@10:05[50820_1000000103053_39240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
+       "MEB1@10:06[56083_1000000103055_39420_4] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
        "walk"
       ],
       [
@@ -210,7 +194,14 @@
       "310@10:05[0#4851-7] it-Lazio-Rome_70567>it-Lazio-Rome_73368"
      ],
      "openedLiveMissed": false
-    },
+    }
+   ]
+  },
+  {
+   "signature": "MEB1 › 649",
+   "section": "live",
+   "tags": [],
+   "options": [
     {
      "rides": [
       "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10 scheduled",
@@ -227,6 +218,8 @@
        "MEB1@09:48[56083_1000000103055_38340_20] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
        "MEB@09:56[50820_1000000103053_38700_1] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
        "MEB1@09:57[56083_1000000103055_38880_2] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
+       "MEB@10:05[50820_1000000103053_39240_3] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
+       "MEB1@10:06[56083_1000000103055_39420_4] it-Lazio-Rome_BD8>it-Lazio-Rome_BD10",
        "walk"
       ],
       [

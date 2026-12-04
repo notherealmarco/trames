@@ -236,34 +236,6 @@
    ]
   },
   {
-   "signature": "90",
-   "section": "scheduled",
-   "showMore": "FarFromBestArrival",
-   "tags": [],
-   "options": [
-    {
-     "rides": [
-      "90@12:11[0#3678-9] it-Lazio-Rome_71505>it-Lazio-Rome_73035 scheduled"
-     ],
-     "start": "12:10",
-     "end": "12:49",
-     "missed": false,
-     "swipe": [
-      [
-       "90@12:11[0#3678-9] it-Lazio-Rome_71505>it-Lazio-Rome_73035"
-      ]
-     ],
-     "opened": [
-      "90@12:11[0#3678-9] it-Lazio-Rome_71505>it-Lazio-Rome_73035"
-     ],
-     "openedLive": [
-      "90@12:11[0#3678-9] it-Lazio-Rome_71505>it-Lazio-Rome_73035"
-     ],
-     "openedLiveMissed": false
-    }
-   ]
-  },
-  {
    "signature": "80",
    "section": "predicted",
    "showMore": "FarFromBestArrival",
@@ -569,7 +541,6 @@
  ],
  "leftOut": [],
  "liveNotRecorded": [
-  "20261203_12:09_it-Lazio-Rome_0#5197-8",
-  "20261203_12:44_it-Lazio-Rome_0#3299-10"
+  "20261203_12:09_it-Lazio-Rome_0#5197-8"
  ]
 }

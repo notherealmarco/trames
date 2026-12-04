@@ -385,7 +385,7 @@
   {
    "signature": "MEA › 53",
    "section": "scheduled",
-   "showMore": "MoreChangesThanLive",
+   "showMore": "FarFromBestArrival",
    "tags": [],
    "options": [
     {
@@ -487,7 +487,7 @@
   {
    "signature": "MEA › 223",
    "section": "scheduled",
-   "showMore": "MoreChangesThanLive",
+   "showMore": "FarFromBestArrival",
    "tags": [],
    "options": [
     {
@@ -675,7 +675,6 @@
  ],
  "liveNotRecorded": [
   "20261203_10:13_it-Lazio-Rome_0#2192-4",
-  "20261203_10:36_it-Lazio-Rome_0#2195-6",
-  "20261203_10:47_it-Lazio-Rome_0#2406-7"
+  "20261203_10:36_it-Lazio-Rome_0#2195-6"
  ]
 }

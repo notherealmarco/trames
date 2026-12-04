@@ -327,8 +327,9 @@
   {
    "signature": "REG 20341 › 671",
    "section": "scheduled",
-   "showMore": "StayOnReason",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [

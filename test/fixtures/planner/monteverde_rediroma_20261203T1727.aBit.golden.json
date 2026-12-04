@@ -800,8 +800,9 @@
   {
    "signature": "REG 20373 › 671",
    "section": "scheduled",
-   "showMore": "MoreChangesThanLive",
-   "tags": [],
+   "tags": [
+    "leastWalking"
+   ],
    "options": [
     {
      "rides": [
@@ -1821,8 +1822,5 @@
   "lastBusOfNoUse: REG 20373@18:01[0083_10083_0_v_1-20373-11B8-0083_v_1-20373-11B8-0083] it-trenitalia_08005>it-trenitalia_08408 + 16@18:17[0#789-11] it-Lazio-Rome_70414>it-Lazio-Rome_70398 17:55-18:31",
   "lastBusOfNoUse: REG 20373@18:01[0083_10083_0_v_1-20373-11B8-0083_v_1-20373-11B8-0083] it-trenitalia_08005>it-trenitalia_08408 + 85@18:18[0#3454-14] it-Lazio-Rome_70399>it-Lazio-Rome_70400 17:55-18:36",
   "lastBusOfNoUse: REG 23271@18:19[0083_10083_0_v_1-23271-255-0083_v_1-23271-255-0083] it-trenitalia_08005>it-trenitalia_08408 + 412@18:39[0#1688-16] it-Lazio-Rome_70414>it-Lazio-Rome_70398 18:13-18:53"
- ],
- "liveNotRecorded": [
-  "20261203_18:33_it-Lazio-Rome_0#4818-23"
  ]
 }
